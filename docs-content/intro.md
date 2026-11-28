@@ -12,7 +12,7 @@ serializes and builds the records an analyzer sends (ASTM E1394, now CLSI LIS02-
 composes the frames they travel in (ASTM E1381, now CLSI LIS01-A2), and maps an analyzer's local
 test codes to LOINC from a catalog you supply. It has no runtime dependencies and follows the same
 shape as our HL7 v2 parser, `@cosyte/hl7`: a lenient parser, an immutable model, a serializer that
-writes only spec-clean output, and vendor profiles.
+normalizes delimiters and escapes, and vendor profiles.
 
 > **Status:** published on npm, and the public API is settled and stable: the exported names,
 > options, return shapes, and warning codes are the surface a release keeps. Before the first major version every release
@@ -42,8 +42,8 @@ moving the values on. You do not need to have read the standard to use it.
   and a frame the codec cannot vouch for never reaches a record.
 - **Models the transfer protocol.** `ltpReduce` is a pure receiver state machine for the
   `ENQ`/`ACK`/`NAK`/`EOT` handshake; you own the connection.
-- **Writes spec-clean output.** The serializer writes canonical delimiters and re-escapes every
-  value, and the builder writes only the values you supply.
+- **Writes records back out.** The serializer writes canonical delimiters and re-escapes every
+  value, and the builder writes spec-clean records from only the values you supply.
 - **Maps local codes to LOINC from your catalog**, additively, and never guesses a LOINC.
 
 ```ts runnable
