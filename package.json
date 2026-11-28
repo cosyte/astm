@@ -43,7 +43,8 @@
       "js-yaml@>=4.0.0 <4.3.2": "4.3.2",
       "js-yaml@>=3.0.0 <3.15.2": "3.15.2",
       "minimatch@>=10.0.0 <11.0.1": "11.0.1",
-      "qs@>=6.7.0 <6.16.1": "6.16.1"
+      "qs@>=6.7.0 <6.16.1": "6.16.1",
+      "typedoc>minimatch": "10.2.6"
     }
   },
   "main": "./dist/index.cjs",
@@ -90,6 +91,8 @@
     "check:claude-card": "cosyte-claude-card",
     "check:catalog": "cosyte-catalog",
     "check:documents": "pnpm check:readme && pnpm check:claude-card && pnpm check:catalog",
+    "check:docs-content": "cosyte-docs-content",
+    "check:docs-reference": "cosyte-docs-reference --check",
     "lint": "cosyte-process lint",
     "lint:fix": "cosyte-process lint --fix",
     "format": "cosyte-process format",
@@ -118,7 +121,7 @@
     "attw": "cosyte-attw",
     "api-surface": "tsx scripts/api-surface.ts",
     "smoke": "node scripts/smoke.mjs",
-    "version": "changeset version && cosyte-process sync-version && prettier --write package.json CHANGELOG.md src/index.ts",
+    "version": "changeset version && cosyte-process sync-version && prettier --write package.json CHANGELOG.md src/index.ts && cosyte-docs-reference",
     "release": "changeset publish",
     "prepublishOnly": "pnpm clean && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm attw && pnpm check:dependency-inventory",
     "prepare": "command -v simple-git-hooks >/dev/null 2>&1 && simple-git-hooks 1>&2 || true"
@@ -132,7 +135,7 @@
     "@cosyte/bench": "^0.1.1",
     "@cosyte/eslint-config": "^0.1.4",
     "@cosyte/prettier-config": "^0.1.2",
-    "@cosyte/process": "^0.1.6",
+    "@cosyte/process": "^0.1.10",
     "@cosyte/script-utils": "^0.1.15",
     "@cosyte/test-utils": "^0.1.4",
     "@cosyte/tsconfig": "^0.1.2",

@@ -39,6 +39,8 @@ pnpm phi-scan:examples
 pnpm check:readme
 pnpm check:claude-card
 pnpm check:catalog
+pnpm check:docs-content
+pnpm check:docs-reference
 pnpm check:no-emdash
 pnpm check:no-internal-refs
 ```
