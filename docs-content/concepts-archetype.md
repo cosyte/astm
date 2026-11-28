@@ -2,7 +2,7 @@
 id: concepts-archetype
 title: The parser archetype
 sidebar_label: The parser archetype
-description: "The model every Cosyte parser shares: a lenient parse, a strict emit, an immutable model, warnings with stable codes, and profiles."
+description: "The model every Cosyte parser shares: a lenient parse, a strict mode, an immutable model, warnings with stable codes, and profiles."
 ---
 
 # The parser archetype
@@ -10,13 +10,14 @@ description: "The model every Cosyte parser shares: a lenient parse, a strict em
 `@cosyte/astm` follows the model every Cosyte parser shares, so what you learn here carries over to
 the others. `@cosyte/hl7` is the reference implementation, and this package follows its shape.
 
-## Lenient parse, strict emit
+## Lenient parse, normalized emit
 
-The parser is liberal in what it accepts and the serializer is conservative in what it writes. A
-vendor quirk or a tolerated deviation does not fail a parse; it becomes a warning. Anything the
-serializer writes is spec-clean, so a quirk read on the way in is not passed on downstream. A
-`{ strict: true }` option turns every tolerated deviation into a thrown error, for callers who want
-the parse to stop instead.
+The parser is liberal in what it accepts. A vendor quirk or a tolerated deviation does not fail a
+parse; it becomes a warning. The serializer normalizes what it writes: it uses the canonical
+delimiters and re-escapes every value, so the bytes it writes can differ from the bytes it read, and
+a quirk read on the way in is not written back out. The builder writes spec-clean records from the
+values you supply. A `{ strict: true }` option turns every tolerated deviation into a thrown error,
+for callers who want the parse to stop instead.
 
 ## Three tiers of deviation
 
