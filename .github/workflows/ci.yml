@@ -123,7 +123,9 @@ jobs:
 
   # The repository's documents, each checked by the shared checker in @cosyte/script-utils: the
   # README against the house skeleton and npm's size limit, the CLAUDE.md card against its spec,
-  # and the package.json description against the catalog of our libraries.
+  # the package.json description against the catalog of our libraries, and docs-content/ against
+  # the docs structure. Last, docs-content/api/ against what cosyte-docs-reference (from
+  # @cosyte/process) generates from the TSDoc comments in src/.
   documents:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -141,3 +143,5 @@ jobs:
       - run: pnpm check:readme
       - run: pnpm check:claude-card
       - run: pnpm check:catalog
+      - run: pnpm check:docs-content
+      - run: pnpm check:docs-reference
