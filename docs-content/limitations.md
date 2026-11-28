@@ -21,7 +21,7 @@ value.**
   positional context (record + field/component index, or frame number + byte offset): not thrown
   errors and not silent data loss. A `{ strict: true }` mode escalates every tolerated deviation to a
   thrown error at an integration boundary.
-- **Conservative emit.** The serializer always produces spec-clean output: canonical `H|\^&`
+- **Normalized emit.** The serializer writes canonical `H|\^&`
   delimiters, every embedded delimiter re-escaped, every checksum and frame number computed, never
   faked. A header declaration carrying characters beyond the three that hold a delimiter role
   keeps them rather than being truncated, since deleting bytes is the larger claim. Emit returns a

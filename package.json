@@ -1,7 +1,7 @@
 {
   "name": "@cosyte/astm",
   "version": "0.1.8",
-  "description": "ASTM parser, serializer, and builder for Node.js and TypeScript: lenient on parse, spec-clean on emit.",
+  "description": "ASTM parser, serializer, and builder for Node.js and TypeScript: lenient on parse, with a builder that writes spec-clean records.",
   "keywords": [
     "astm",
     "astm-e1394",
@@ -43,6 +43,7 @@
       "js-yaml@>=4.0.0 <4.3.2": "4.3.2",
       "js-yaml@>=3.0.0 <3.15.2": "3.15.2",
       "minimatch@>=10.0.0 <11.0.1": "11.0.1",
+      "qs@>=6.7.0 <6.16.1": "6.16.1",
       "typedoc>minimatch": "10.2.6"
     }
   },
@@ -118,6 +119,7 @@
     "clean": "rm -rf dist coverage",
     "pack:docs": "bash scripts/build-docs-artifacts.sh",
     "attw": "cosyte-attw",
+    "api-surface": "tsx scripts/api-surface.ts",
     "smoke": "node scripts/smoke.mjs",
     "version": "changeset version && cosyte-process sync-version && cosyte-process format && cosyte-docs-reference",
     "release": "changeset publish",

@@ -35,14 +35,15 @@ The published version is the `version` field of `package.json`, `0.1.8`. The pen
 every file matching `.changeset/*.md` other than `README.md` (`config.json` is the tool's
 configuration and carries no bump).
 
-One changeset is pending, and it arrived carrying `patch`. It is applied as written, because its own
-text and the change it documents both support `patch`, as read below.
+Two changesets are pending, and both arrived carrying `patch`. Each is applied as written, because
+its own text and the change it documents both support `patch`, as read below.
 
 <!-- audit:begin -->
 
-| pending changeset                | bump as written | applied bump |
-| -------------------------------- | --------------- | ------------ |
-| `source-comments-plain-words.md` | `patch`         | `patch`      |
+| pending changeset                  | bump as written | applied bump |
+| ---------------------------------- | --------------- | ------------ |
+| `source-comments-plain-words.md`   | `patch`         | `patch`      |
+| `description-names-the-builder.md` | `patch`         | `patch`      |
 
 <!-- audit:end -->
 
@@ -59,6 +60,14 @@ source text. `src/index.ts` is unchanged, so section 3's enumeration holds witho
 
 It adds no value, removes none, renames none and changes no exported type, so `patch` is what it
 keeps.
+
+### `description-names-the-builder.md`: `patch`
+
+Its own text says the package description and the README line under the badges now say the builder
+writes spec-clean records, and that nothing in the code changes. Checked against the tree: the
+`description` field of `package.json`, that README line, `.github/repo-description.md`, and four
+`docs-content/` pages change. No file under `src/` is touched, so section 3's enumeration holds
+without a line moved, and `patch` is what it keeps.
 
 ## 2. Why no changeset in this set is classified `major`
 
