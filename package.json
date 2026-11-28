@@ -115,6 +115,7 @@
     "clean": "rm -rf dist coverage",
     "pack:docs": "bash scripts/build-docs-artifacts.sh",
     "attw": "cosyte-attw",
+    "api-surface": "tsx scripts/api-surface.ts",
     "smoke": "node scripts/smoke.mjs",
     "version": "changeset version && cosyte-process sync-version && prettier --write package.json CHANGELOG.md src/index.ts",
     "release": "changeset publish",
