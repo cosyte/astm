@@ -118,7 +118,7 @@ const CI_GATES_OUTSIDE_A_NAME_PREFIX: { script: string; runBy: string }[] = [
   },
   { script: "pack:docs", runBy: "the shared release pipeline's docs-artifact step" },
   {
-    script: "test:properties",
+    script: "test:property",
     runBy:
       ".github/workflows/nightly-properties.yml (scheduled, through the shared nightly-properties.yml)",
   },

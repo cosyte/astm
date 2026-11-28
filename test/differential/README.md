@@ -7,13 +7,13 @@ decode/encode against an independent codec, not only against our own fixtures.
 
 ## What is here
 
-| File | Role |
-|------|------|
+| File                            | Role                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `generate-reference-vectors.py` | Imports python-astm and captures its outputs for a fixed synthetic corpus. **Run once, firsthand.** |
-| `reference-vectors.json` | The captured reference outputs (checksums, record field splits, frame splits) + provenance. |
-| `differential.test.ts` | Runs `@cosyte/astm` over the same inputs and asserts agreement, plus the documented divergences. |
+| `reference-vectors.json`        | The captured reference outputs (checksums, record field splits, frame splits) + provenance.         |
+| `differential.test.ts`          | Runs `@cosyte/astm` over the same inputs and asserts agreement, plus the documented divergences.    |
 
-**No python-astm code is vendored.** We capture its *outputs* once, pinned to a commit, and the
+**No python-astm code is vendored.** We capture its _outputs_ once, pinned to a commit, and the
 TypeScript test consumes only the JSON, so CI needs no Python and no network.
 
 ## Reference
@@ -27,7 +27,7 @@ TypeScript test consumes only the JSON, so CI needs no Python and no network.
 1. **Checksum**: the modulo-256 frame checksum over identical byte spans (the most safety-critical
    byte-level computation).
 2. **Record field/component split**: the `|`/`\`/`^` tokenizer on escape-free, non-header records.
-3. **Cross-implementation frame decode**: python-astm *encodes and splits* a record into frames; our
+3. **Cross-implementation frame decode**: python-astm _encodes and splits_ a record into frames; our
    decoder verifies every checksum, follows the frame sequence, and reassembles the exact original
    bytes. This exercises encode (python) against decode (us).
 
@@ -37,9 +37,9 @@ The two codecs are **not** expected to agree everywhere; where they differ, we a
 fail-safe one, and the test asserts the difference on purpose:
 
 - **Escape decoding.** python-astm has no escape decode: an embedded `&S&` stays literal and a value
-  carrying an escaped component delimiter mis-splits. We un-escape *before* splitting, so the value
+  carrying an escaped component delimiter mis-splits. We un-escape _before_ splitting, so the value
   reads as one component.
-- **Header declaration.** The `H` record's `\^&` is a delimiter *declaration*, not data; the two
+- **Header declaration.** The `H` record's `\^&` is a delimiter _declaration_, not data; the two
   codecs model that boundary differently by design, so the header is excluded from the split corpus.
 - **Checksum validation.** python-astm computes the checksum but does not verify it on decode; we flag
   a bad-checksum frame `trusted: false` and never merge it (the "checksums routinely not validated"
