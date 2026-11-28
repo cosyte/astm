@@ -6,7 +6,7 @@ import { comments, parseAstmRecords, patient, parseAstmDate } from "../../src/in
 import { checkProperty } from "./_property.js";
 
 /**
- * Phase-3 headline safety properties, over arbitrary input:
+ * The identity and comment safety properties, over arbitrary input:
  *
  *   1. A comment always attaches to the immediately-preceding `H`/`P`/`O`/`R`
  *      record: never a later one, never a floated one (there is always the

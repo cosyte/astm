@@ -12,7 +12,7 @@ import {
 } from "../../src/index.js";
 
 /**
- * Integration coverage: the Phase-2 result semantics wired through
+ * Integration coverage: the modeled result semantics wired through
  * `parseAstmRecords`, over the Tier-2 result-semantics fixture. Verifies the raw
  * strings and the modeled views coexist, and that every safety warning fires
  * with a value-free position (record + field index only).

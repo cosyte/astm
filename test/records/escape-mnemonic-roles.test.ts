@@ -200,7 +200,7 @@ describe("the pre-fix encoder altered values, which is why this is a fix and not
  * the encoder change. That bound is written down rather than closed because this is
  * the SECOND time this reconstruction has silently diverged from the real one: the
  * verbatim `M`/`S` path below was missing on the first draft, with the same effect. If
- * you give either corpus a header surplus, which the other half of this slice makes a
+ * you give either corpus a header surplus, which the encoder change makes a
  * natural thing to want, reproduce the residual here first or the sweep starts lying.
  */
 function legacyLine(msg: AstmMessage, index: number, d: Delimiters): string {
@@ -410,7 +410,7 @@ describe("the emitted bytes themselves, pinned as literals", () => {
   /**
    * Every other assertion in this file reads the emitted stream back through this
    * package's own parser. That is a real constraint (the decoder is not what this
-   * slice changed), but it cannot see an encoder and decoder that agree with each
+   * file's change touched), but it cannot see an encoder and decoder that agree with each
    * other and are both wrong: a sibling repo shipped an off-byte element map whose
    * whole suite stayed green for exactly that reason, because every assertion was
    * write-then-read. These literals are transcribed bytes, and each is derived in

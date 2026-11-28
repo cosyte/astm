@@ -392,7 +392,7 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     // scheme and a given name as a middle name. This code cannot cover that, because what it
     // reports is a reading cut short and there the reading is complete and misaligned. That is why
     // closing it took a sink on a third split, which is another criterion and took its own
-    // population measurement. Both cases below reproduced on this slice's base reported by nothing;
+    // population measurement. Both cases below reproduced, before this code existed, reported by nothing;
     // the closure is asserted alongside this code's silence so that silence stays a statement about
     // THIS code rather than a stale claim that nothing reports these streams.
     const utid = "H|\\^&\rP|1||MRN-0001\rR|1|&F&^&GLU^L^687|28.6|U/L||||F\rL|1|N\r";

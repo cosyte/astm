@@ -21,7 +21,7 @@ import type {
 } from "../../src/index.js";
 
 /**
- * Phase-9 LIVD-aware LOINC recognition. The safety-critical contract: an additive,
+ * LIVD-aware LOINC recognition. The safety-critical contract: an additive,
  * advisory annotation layer that maps a consumer-supplied vendor-code → LOINC and
  * **never** guesses a LOINC (a wrong LOINC mis-identifies a test), never mutates
  * the raw reported code/value, and bundles no terminology data.

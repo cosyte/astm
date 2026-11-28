@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * The shape of the sidebar this package SHIPS, held to the docs-content standard (cosyte/config,
- * `documentation/decisions/0006-the-docs-content-standard.md`, section 3).
+ * The shape of the sidebar this package SHIPS, held to the docs-content standard that
+ * docs.cosyte.com renders a package's pages under.
  *
  * `docs-content/sidebars.json` is packed verbatim into the `docs-content.tar.gz` release asset that
  * docs.cosyte.com renders, so it is a published contract, not a local build detail. A released

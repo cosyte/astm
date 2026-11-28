@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * heading shape, their internal links and anchors, the quality pages' generated section, or the one
  * rule this repo has broken before and will break again, which is naming a release version in
  * prose. This file is that gate. The front matter and link rules follow the docs-content standard
- * (cosyte/config, `documentation/decisions/0006-the-docs-content-standard.md`, sections 4, 5 and 8).
+ * that docs.cosyte.com renders a package's pages under.
  *
  * WHY IT IS A GATE AND NOT A REVIEW NOTE. The bundle is tarred into a release asset that
  * docs.cosyte.com re-fetches forever. A released tarball is IMMUTABLE: a wrong page cannot be
@@ -267,7 +267,7 @@ const TOP_LEVEL = "(top level)";
 // ---------------------------------------------------------------------------
 
 /**
- * `scripts/build-docs-artifacts.sh` refuses a bundle missing either of these, and the docs repo
+ * `scripts/build-docs-artifacts.sh` refuses a bundle missing either of these, and the docs site
  * validates the same contract on ingest. Reporting it from the TEST SUITE rather than at artifact
  * build time is the whole point: the build runs on a release, and a release is where the defect
  * becomes permanent.
@@ -743,7 +743,7 @@ function checkQualityPages(bundle: Bundle): string[] {
 // ---------------------------------------------------------------------------
 
 describe("the shipped docs bundle conforms", () => {
-  it("ships the two artifacts the release build and the docs repo both require", () => {
+  it("ships the two artifacts the release build and the docs site both require", () => {
     expect(checkRequiredArtifacts(shipped)).toEqual([]);
   });
 

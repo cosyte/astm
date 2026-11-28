@@ -16,7 +16,7 @@
  * allow-list, so a gate-legal profile naming them left `{ strict: true }` accepting the altered
  * reading.
  *
- * **This slice adds a second, narrower code and changes nothing else.** The split is untouched, every
+ * **This code is a second, narrower code and changes nothing else.** The split is untouched, every
  * decoded byte is identical, and both tolerable codes still fire and stay tolerable, because each
  * remains true and benign of the cases that cost nothing. Picking the other alignment was considered
  * and is not what happens here: it is a different guess with no more evidence behind it, and it would
@@ -116,8 +116,8 @@ const MNEMONICS = ["F", "S", "R", "E"] as const;
 /**
  * The codes that landed **after** this one and ask a different question about the same contested
  * position: what the reading taken makes of the bytes past the boundary. They are held out of this
- * file's tier wherever it measures what THIS code moved, so those figures stay the ones this slice
- * took rather than being re-cut every time another code lands on the same corpus. Each one's own
+ * file's tier wherever it measures what THIS code moved, so those figures stay the ones first
+ * measured rather than being re-cut every time another code lands on the same corpus. Each one's own
  * delta is measured separately, below.
  */
 const LATER_TAIL_CODES = [
@@ -129,7 +129,7 @@ const LATER_TAIL_CODES = [
 describe("the measured fixture: a boundary the leftmost alignment gained", () => {
   it("reads a value and units the bytes do not unambiguously carry, and now says so", () => {
     const [only] = results(parseAstmRecords(GAINED));
-    // The reading is unchanged by this slice. Under the competing alignment there is no second
+    // The reading is unchanged by this code. Under the competing alignment there is no second
     // field at all, so neither of these two strings is a reading the bytes force.
     expect(only?.value).toBe("28.6&Z&");
     expect(only?.units).toBe("&U/L");
@@ -235,7 +235,7 @@ describe("the sweep over the committed alignment alphabet", () => {
     // LATER codes refuse some of the same tuples on a different test. A figure quoted against a
     // moving base goes stale without anyone being wrong, so every later code is held out of the
     // tier explicitly rather than the numbers being re-cut each time one lands. Held out, every
-    // figure below is the one this slice measured. The list is derived rather than typed twice:
+    // figure below is the one first measured for this code. The list is derived rather than typed twice:
     // both later codes ask about the same contested position and are named together below.
     let acceptedNow = 0;
     let newlyRefused = 0;
@@ -245,7 +245,7 @@ describe("the sweep over the committed alignment alphabet", () => {
         const seen = codes(raw);
         const fired = seen.includes(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
         const heldOut = seen.filter((c) => !(LATER_TAIL_CODES as readonly string[]).includes(c));
-        // What the parse would have been before this code existed: the slice is purely additive, so
+        // What the parse would have been before this code existed: the code is purely additive, so
         // dropping the new code from the list reconstructs the previous warning set exactly.
         const acceptedBefore = heldOut
           .filter((c) => c !== WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT)
@@ -386,7 +386,7 @@ describe("what it deliberately does not report", () => {
     // (`&F&` is the sender escaping a field separator) while the competitor's body is a delimiter
     // character this codec cannot interpret, so its own vocabulary prefers the reading taken, and
     // reporting it would report the mechanism working. That exclusion is unchanged by the later
-    // slice and is pinned here so a widening of THIS test cannot land silently.
+    // codes and is pinned here so a widening of THIS test cannot land silently.
     const raw = "H|\\^&\rP|1||LAB-0001\rR|1|^^^687|28.6&F&|&U/L||||F\rL|1|N\r";
     expect(codes(raw)).not.toContain(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
     // What it never followed from that argument is that the reading taken is CONFORMANT. It is not:

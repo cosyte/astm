@@ -210,7 +210,7 @@ describe("the fabricated status, measured against both alignments of the same by
     expect(acceptedUnderMaximalTolerance(FABRICATED)).toBe(false);
 
     // The earlier alignment report stays silent here: its recognized-body exclusion is unchanged by
-    // this slice, and this code is not a widening of it.
+    // this code, and this code is not a widening of it.
     expect(seen).not.toContain(ALIGNMENT);
 
     const w = parseAstmRecords(FABRICATED).warnings.find((x) => x.code === SHIFT);
@@ -292,7 +292,7 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     // a patient name's three are last, first and middle. A gained component boundary shifts those
     // exactly as a gained field boundary shifts fields.
     //
-    // Both cases below were `PRE-EXISTING` on this slice's base and reported by NOTHING. They have
+    // Both cases below were `PRE-EXISTING` before this code existed and reported by NOTHING. They have
     // since been closed, by a third code on this same tail test wired to the component split, which
     // is the different criterion this comment used to say they needed and which took its own
     // population measurement. THIS file's code is still silent on them, and that silence is what is

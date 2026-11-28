@@ -1,6 +1,6 @@
 /**
- * Test-only frame encoder. The real spec-clean encoder is Phase 7; this helper
- * exists so the Phase 5 decoder tests can build well-formed (and deliberately
+ * Test-only frame encoder, independent of the package's own encoder, so the
+ * decoder tests can build well-formed (and deliberately
  * malformed) `<STX> FN text <ETB|ETX> CS <CR><LF>` frames from synthetic record
  * text. All content here is synthetic: plain `H`/`O`/`R`/`L` record bytes with no
  * patient identifiers.

@@ -10,7 +10,7 @@ import {
 import { checkProperty } from "./_property.js";
 
 /**
- * Phase-4 headline safety properties, over arbitrary input:
+ * The host-query safety properties, over arbitrary input:
  *
  *   1. **A Q-bearing message is always a request, never a result set.** Whenever
  *      any `Q` record is present, `classification.kind` is `host-query` and

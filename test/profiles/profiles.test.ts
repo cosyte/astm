@@ -31,7 +31,7 @@ import {
 } from "../../src/index.js";
 
 /**
- * Phase-8 coverage: the vendor-profile engine, `defineAstmProfile`, the
+ * Coverage of the vendor-profile engine, `defineAstmProfile`, the
  * definition-time safety gate, the quirk-tolerance transform, the registry, the
  * transport override, and the built-ins. The load-bearing claims: a profile can
  * NEVER tolerate a safety-critical deviation, and a tolerated deviation is
@@ -207,7 +207,7 @@ describe("the safety gate: a profile can never tolerate a safety-critical deviat
     ).toThrow(/safety-critical/u);
   });
 
-  it("cannot make a bad checksum 'ok': the exact roadmap example", () => {
+  it("cannot make a bad checksum 'ok'", () => {
     expect(() =>
       defineAstmProfile({
         name: "bad",

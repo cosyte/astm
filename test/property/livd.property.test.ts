@@ -7,7 +7,7 @@ import type { LivdEntry } from "../../src/index.js";
 import { checkProperty } from "./_property.js";
 
 /**
- * The Phase-9 headline safety properties, over arbitrary vendor codes and catalogs.
+ * The LIVD lookup safety properties, over arbitrary vendor codes and catalogs.
  * The whole layer exists to hold these, a wrong LOINC mis-identifies a test:
  *
  *   1. NEVER-FABRICATE: any LOINC in an annotation is one the catalog held for

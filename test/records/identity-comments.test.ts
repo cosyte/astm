@@ -18,8 +18,9 @@ import {
 } from "../../src/index.js";
 
 /**
- * Phase-3 coverage: patient/order identity depth, the `C` comment record attached
- * by position, and partial-timestamp hardening, the misfiling-prevention slice.
+ * Coverage of patient and order identity depth, the `C` comment record attached
+ * by position, and partial-timestamp hardening: the checks that keep a result from
+ * being filed under the wrong patient.
  */
 const FIXTURES = join(import.meta.dirname, "..", "fixtures");
 const fixture = (name: string): string => readFileSync(join(FIXTURES, name), "latin1");

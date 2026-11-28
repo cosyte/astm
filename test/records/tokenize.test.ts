@@ -75,12 +75,12 @@ describe("tokenizeHeader", () => {
 
   it("reads a non-canonical declaration and splits on that set", () => {
     const d = { field: "#", repeat: "~", component: "*", escape: "\\" };
-    expect(tokenizeHeader("H#~*\\###SYNTH-LAB", d).map((f) => f.raw)).toEqual([
+    expect(tokenizeHeader("H#~*\\###SYNTHETIC-LAB", d).map((f) => f.raw)).toEqual([
       "H",
       "~*\\",
       "",
       "",
-      "SYNTH-LAB",
+      "SYNTHETIC-LAB",
     ]);
   });
 

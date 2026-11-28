@@ -635,7 +635,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
 // caller's default, the caller's `diff.ignoreSubmodules` honored) and green on
 // the shipped one. That is 6 of the 11 cases in this block, and "every case below
 // is red" would be FALSE of the other 5: they are premises and negative controls
-// that measure git itself or a scope this slice does not move, so they are green
+// that measure git itself or a scope this change does not move, so they are green
 // on both by design. They are here because a widening case alone cannot tell you
 // whether its premise still holds. The mechanisms are written out once, in the
 // argv comment inside `buildTargetsForStaged`; this block is where they are
@@ -1589,8 +1589,8 @@ describe("phi-scan index corpus: reconciling path SETS is not reading BYTES", ()
     // AND IT IS PRINTED FIRST, pinned rather than left to containment for the
     // same reason as the empty-index case: containment alone stays green if a
     // refactor prints the refusal ahead of the hits. All three
-    // `if (hits.length > 0) report(hits)` sites are new in this slice, so a new
-    // guard going unpinned is exactly the shape this whole slice is about.
+    // `if (hits.length > 0) report(hits)` sites were added together, so a new
+    // guard going unpinned is exactly the shape these cases exist to catch.
     expect(r.stderr.indexOf(SSN_HIT), "the hit must be printed BEFORE the refusal").toBeLessThan(
       r.stderr.indexOf("a gitlink"),
     );
@@ -1734,7 +1734,7 @@ describe("phi-scan index corpus: the positive control on the corpus it claims to
     );
 
     // With the index route removed, the undeclared address is still green,
-    // because no route reaches the path. That is the state this slice closes.
+    // because no route reaches the path. That is the state the index route closes.
     const base = variantIn(root, "phi-scan-base.ts", SHIPPED_INDEX_ROUTE, NO_INDEX_ROUTE);
     const before = runVariant(root, base);
     expect(before.code, `stderr: ${before.stderr}`).toBe(0);

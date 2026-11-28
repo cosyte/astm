@@ -105,7 +105,7 @@ describe("serializeAstmRecords: one delimiter set for the whole stream", () => {
   // every field of those rows into one with no warning. On the analyzer/LIS path that is a lost
   // result or a lost specimen identifier with no signal to the caller.
   const raw =
-    "H#~*\\###SYNTH-LAB\rP#1#PRAC-1#LAB-1\rM#1#QC*LEVEL2*LOT-88#4.21*mmol/L*ACCEPT\rS#1#CALIB*SLOPE*0.998\rL#1\r";
+    "H#~*\\###SYNTHETIC-LAB\rP#1#PRAC-1#LAB-1\rM#1#QC*LEVEL2*LOT-88#4.21*mmol/L*ACCEPT\rS#1#CALIB*SLOPE*0.998\rL#1\r";
 
   it("normalizes M/S to the declared delimiters instead of leaving them mixed", () => {
     const out = serializeAstmRecords(parseAstmRecords(raw));
@@ -164,12 +164,12 @@ describe("serializeAstmRecord: the header follows the model", () => {
   });
 
   it("always declares the delimiters it emits with, never a set taken from the model", () => {
-    const msg = parseAstmRecords("H#~*\\###SYNTH-LAB\rL#1\r");
-    expect(serializeAstmRecord(def(msg.records[0]))).toBe("H|\\^&|||SYNTH-LAB");
+    const msg = parseAstmRecords("H#~*\\###SYNTHETIC-LAB\rL#1\r");
+    expect(serializeAstmRecord(def(msg.records[0]))).toBe("H|\\^&|||SYNTHETIC-LAB");
   });
 
   it("declares the canonical set for a header model that carries no declaration field", () => {
-    const msg = parseAstmRecords("H|\\^&|||SYNTH-LAB\rL|1\r");
+    const msg = parseAstmRecords("H|\\^&|||SYNTHETIC-LAB\rL|1\r");
     const header = def(msg.records[0]);
     expect(serializeAstmRecord({ ...header, fields: header.fields.slice(0, 1) })).toBe("H|\\^&");
   });

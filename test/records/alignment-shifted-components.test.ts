@@ -40,7 +40,7 @@
  * end of the component list, so **every** boundary **at or before the last modeled component index**
  * moves a named slot, not only the first.
  *
- * **It does NOT follow that every gained boundary moves one, and writing that down was this slice's
+ * **It does NOT follow that every gained boundary moves one, and writing that down was this code's
  * own first refutation.** A model reads a **fixed** number of components: a patient name three
  * (last, first, middle), a Universal Test ID four. A contested boundary further right than that
  * still shifts the list and leaves every named slot byte-identical under both alignments. "The

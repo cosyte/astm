@@ -1,32 +1,24 @@
 name: Public-surface gate
 
-# Founder directive 2026-07-27: no internal project bookkeeping on any surface a consumer
-# reads. Item identifiers (`ASTM-7`, `REAL-CORPUS`), phase and wave language, ADR numbers,
-# meta-repo paths, prose citations of the roadmap and process commentary belong in the
-# changeset, CHANGELOG.md, the commit, the PR and the umbrella's plans/, never in README.md,
-# docs-content/, the npm description, a JSDoc block a consumer's editor renders, or a
-# message string a consumer reads in their logs. The shared internal-reference gate in
-# `@cosyte/script-utils` enforces it over the public surface, the npm metadata, the doc
-# comments in `src/` and the string literals in `src/`, with this repository's axes in
-# `scripts/internal-refs.json`.
+# No internal project bookkeeping anywhere in this public repository. Work item and decision
+# identifiers, phase and wave language, decision record numbers, private repository names and
+# paths, and process commentary point at records a reader cannot open, so they appear nowhere
+# here: not in README.md, docs-content/, the npm description, a comment or string in src/ or
+# test/, a changeset, CLAUDE.md, AGENTS.md, or a workflow. Say what the software does instead.
 #
-# WHY A GATE AND NOT A NOTE. The founder, on the sweep that removed 149 of these across the
-# ecosystem: "it needs to not just be a memory note, but something that is addressed in the
-# workflow accordingly. This needs to not happen again." A sweep regresses the first time
-# someone writes `(ASTM-10)` into a doc comment; a job that reds does not. THIS REPO HAD NO
-# SUCH GATE AT ALL until this workflow landed, which is why the class had regrown into the
-# doc comments of fifteen source files and into the published `dist/index.d.ts`.
+# WHY A GATE AND NOT A NOTE. A one-time sweep regresses the first time someone writes an
+# internal identifier into a doc comment; a job that fails does not.
 #
-# WHAT ACTUALLY SCANS, AND WHERE THE RULE LIVES. `pnpm check:no-internal-refs`, which runs
-# the shared gate, `cosyte-internal-refs`. The shared gate lives
-# in node_modules, so the job below calls the shared gate workflow's INSTALLING form, which
-# installs from the committed lockfile before it scans and carries no pattern, no allow-list
-# and no file selection of its own. The rules and their self-tests live in
-# `@cosyte/script-utils`; the project prefixes, the standards designations they collide
-# with, the surface, both source passes, two added rules and this package's own self-test
-# samples live in `scripts/internal-refs.json`, because what
-# counts as a project prefix and what counts as a domain designator is a property of this
-# package.
+# WHAT ACTUALLY SCANS. `pnpm check:no-internal-refs`, which is `cosyte-internal-refs`, the
+# internal-reference gate `@cosyte/script-utils` publishes, with its shared rule set. The gate
+# always reads .changeset/, CLAUDE.md, AGENTS.md, .github/workflows/, and every comment and
+# string literal under src/ and test/. This repository adds its own configuration in
+# `scripts/internal-refs.json`: the project prefixes, the standards designations that must never
+# be flagged (`ASTM-E1394`), the published surface it adds (README.md, LICENSE, TRADEMARKS.md,
+# docs-content/, and the npm description and keywords), and its own self-test samples. The gate
+# lives in node_modules, so the job below calls the shared gate workflow's INSTALLING form, which
+# installs from the committed lockfile before it scans and carries no pattern, no allow-list and
+# no file selection of its own.
 #
 # THE JOB ID IS LOAD-BEARING. A called job's check run is named
 # `<caller job id> / <inner job id>`, so the job id `no-internal-refs` below publishes
@@ -42,10 +34,9 @@ name: Public-surface gate
 # satisfy. Keeping it out of ci.yml also keeps it cheap: this job is one install and two
 # scans, while ci.yml drives the full Node 22, 24 and 26 matrix.
 #
-# WHAT THIS DOES NOT CHECK, deliberately: the PR title, the PR body, and commit messages.
-# THIS rule says identifiers BELONG in the commit, the PR and the changeset, so a PR-text
-# half here would red on correct work. That is also why there is no `edited` trigger:
-# nothing here reads PR text, so retitling a PR cannot change the result.
+# WHAT THIS DOES NOT CHECK: the PR title, the PR body, and commit messages, which are not
+# files in the tree. That is also why there is no `edited` trigger: nothing here reads PR
+# text, so retitling a PR cannot change the result.
 #
 # The other half of this rule, the one that keeps identifiers out of a published RELEASE
 # BODY, lives in the shared pipeline: `cosyte/.github` `scripts/release-notes.mjs assert`

@@ -149,7 +149,7 @@ export function parseAstmRecords(
     throw new AstmParseError(FATAL_CODES.EMPTY_INPUT, "Input is empty.", { recordIndex: 0 });
   }
 
-  // Records are CR-delimited (LF / CRLF tolerated). Phase 1 assumes de-framed record bytes.
+  // Records are CR-delimited (LF / CRLF tolerated). This reader takes de-framed record bytes.
   const lines = text.split(/\r\n|\r|\n/u).filter((l) => l.length > 0);
 
   const first = lines[0];
@@ -192,7 +192,7 @@ export function parseAstmRecords(
   // several messages back to back, each header declaring its own set. The active set is therefore
   // re-read at every `H` and governs that header and the records that follow it. Reading the whole
   // stream with the FIRST header's set is what silently merged every field of a redeclared message
-  // into one (ASTM-SECOND-HEADER-COLLAPSE): a lost result, with no warning.
+  // into one: a lost result, with no warning.
   //
   // Forward scoping is also the only reading that never reinterprets bytes it has already consumed:
   // records before a redeclaration keep the set they were read with, so the two sets never disagree
@@ -225,7 +225,7 @@ export function parseAstmRecords(
     warnings.push(ambiguousMessageKind({ recordIndex: 0, recordType: "H" }));
   }
 
-  // ── Phase 8: vendor profile tolerance. The profile transform runs LAST, over the
+  // ── Vendor profile tolerance. The profile transform runs LAST, over the
   // fully-accumulated warnings: it only ever re-badges a warning it *expects* to a
   // PROFILE_QUIRK_APPLIED (values, records, and delimiters are already built and are
   // never touched). A safety-critical deviation can never be tolerated (enforced at
@@ -782,7 +782,7 @@ function buildResult(
     warnings.push(ambiguousValueSplit({ recordIndex, recordType: "R", fieldIndex: 4 }));
   }
 
-  // ── Phase 2: modeled, fail-safe result semantics (raw fields still surfaced alongside). ──
+  // ── Modeled, fail-safe result semantics (raw fields still surfaced alongside). ──
   const units = slotScalar(slots, 5);
   // Reference range is surfaced from the FULL field text (not the first component), so a
   // component-delimited value (`low^high`) is preserved verbatim and read as `unparsed` + warned,

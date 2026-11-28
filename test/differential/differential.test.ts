@@ -1,7 +1,7 @@
 /**
  * Differential conformance test against **python-astm**, the BSD-licensed reference ASTM/CLSI-LIS02
- * codec (https://github.com/kxepal/python-astm, commit `4170ce0c`). This is the advantage the
- * roadmap calls out (§6): a permissively-licensed reference corpus exists, so `@cosyte/astm` can be
+ * codec (https://github.com/kxepal/python-astm, commit `4170ce0c`). A
+ * permissively-licensed reference corpus exists, so `@cosyte/astm` can be
  * differentially tested against a second, independent implementation, not just against its own
  * fixtures.
  *

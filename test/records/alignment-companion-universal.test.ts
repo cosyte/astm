@@ -496,7 +496,7 @@ describe("what replaces it, and it is weaker in exactly one place", () => {
   it("never fires a tail code alone: an escape companion or the collision, on every firing tuple", () => {
     // Read on `anyTail` rather than on the code each tuple was BUILT to observe, so a tuple that
     // raises a tail code the arm was not aimed at is inside the claim too. Reading it on `fires`
-    // would let exactly that kind of tuple out through the same door this slice is closing.
+    // would let exactly that kind of tuple out through the same door this code closes.
     for (const t of corpus.filter((x) => x.anyTail)) {
       expect({
         raw: t.raw,
@@ -530,7 +530,7 @@ describe("what replaces it, and it is weaker in exactly one place", () => {
     // And a clean tuple needs both bodies recognized, so the population is the mnemonic square of
     // the tail axis's distinct arm. DERIVED from the alphabets, never typed in, and pinned rather
     // than merely bounded: a lower bound of one cannot go red when the population moves, which is
-    // the whole defect this slice is closing on its sibling file.
+    // the whole defect this code closes on its sibling file.
     expect(clean).toHaveLength(
       MNEMONICS.length ** 2 * DECLARATION_ALPHABET.length * COLLIDABLE_ROLES.length,
     );
@@ -622,7 +622,7 @@ describe("negative controls, run rather than declared", () => {
   });
 
   it("fails when the field arm is perturbed back to a distinct escape role", () => {
-    // The same two-sided control on the axis this slice adds, and it is not the same control: the
+    // The same two-sided control on the axis this code adds, and it is not the same control: the
     // field arm's payload is built from the DECLARED escape character, so perturbing the role
     // perturbs the bytes with it. That is deliberate. A carrier that kept emitting the collided
     // character while the header declared `&` would carry no escape sequences at all and report a
