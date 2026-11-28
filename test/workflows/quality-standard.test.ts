@@ -143,25 +143,18 @@ describe("the property suites", () => {
 });
 
 describe("the workflow callers", () => {
-  it("ci.yml turns on macOS, Bun, Deno, the coverage ratchet and the mutation job", () => {
+  it("ci.yml turns on Windows, macOS, Bun, Deno, the coverage ratchet and the mutation job", () => {
     const ci = read(".github", "workflows", "ci.yml");
     for (const input of ["run-bun", "run-deno", "run-coverage-ratchet", "run-mutation"]) {
       expect(ci).toMatch(new RegExp(`^      ${input}: true$`, "mu"));
     }
-    // Windows runs in its own job: the shared attw gate cannot start attw there (see ci.yml).
-    expect(ci).toMatch(/^ {6}os: '\["ubuntu-latest", "macos-latest"\]'$/mu);
+    // The shared `verify` runs on each system named here, attw and the packed smoke included.
+    expect(ci).toMatch(/^ {6}os: '\["ubuntu-latest", "windows-latest", "macos-latest"\]'$/mu);
   });
 
-  it("ci.yml runs the suite on Windows on Node 22, 24 and 26", () => {
+  it("ci.yml keeps no Windows job of its own beside the shared verify", () => {
     const ci = read(".github", "workflows", "ci.yml");
-    const job = /^ {2}windows:\n((?: {4}.*\n|\n)+)/mu.exec(ci)?.[1];
-    expect(job).toBeDefined();
-    expect(job).toMatch(/^ {4}runs-on: windows-latest$/mu);
-    expect(job).toMatch(/^ {8}node: \["22", "24", "26"\]$/mu);
-    expect(job).toMatch(/^ {10}node-version: \$\{\{ matrix\.node \}\}$/mu);
-    for (const step of ["typecheck", "lint", "test", "test:coverage", "build"]) {
-      expect(job, step).toMatch(new RegExp(`^ {6}- run: pnpm ${step}$`, "mu"));
-    }
+    expect(ci).not.toMatch(/^ {2}windows:$/mu);
   });
 
   it("the nightly property run and the sharded weekly mutation run are scheduled, at the reference ci.yml uses", () => {
