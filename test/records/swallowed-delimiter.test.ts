@@ -11,7 +11,7 @@
  * allow-list, so the shipped `referenceCorpus` profile left `{ strict: true }` accepting a record
  * whose units were gone and whose status read `unspecified` rather than `final`.
  *
- * **This slice adds a second, narrower code and changes nothing else.** The split is untouched, the
+ * **This code is a second, narrower code and changes nothing else.** The split is untouched, the
  * decoded value is byte-identical, and `ASTM_UNKNOWN_ESCAPE_SEQUENCE` still fires and is still
  * tolerable, because it remains true and benign of every unrecognized body that is *not* a
  * delimiter in force. What is new is that the subset which costs a boundary also raises

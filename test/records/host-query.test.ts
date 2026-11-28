@@ -16,7 +16,7 @@ import {
 } from "../../src/index.js";
 
 /**
- * Phase-4 coverage: the `Q` (request-information) record, the host-query flow
+ * Coverage of the `Q` (request-information) record, the host-query flow
  * classification (a `Q`-bearing message is a request, never a result set), and the
  * `M`/`S` records surfaced verbatim (never interpreted into clinical fields).
  */

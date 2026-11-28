@@ -8,11 +8,11 @@ line makes; every break a consumer would see; and what has to happen before anyt
 It was first taken for `0.1.0`. It was taken again on 2026-11-07 for the first set pending after
 `0.1.0` published, on 2026-11-08 for the first sets pending after `0.1.1`, after `0.1.2`, after
 `0.1.3` and after `0.1.4`, and on 2026-11-10 for the first sets pending after `0.1.5`, after
-`0.1.6` and after `0.1.7`, because
+`0.1.6` and after `0.1.7`, and on 2026-11-28 for the first set pending after `0.1.8`, because
 `test/scripts/release-readiness.test.ts` fails on such a set until it is audited and the published
 base is moved. The `0.1.0` audit as it stood when that version shipped is this file at the `v0.1.0`
-tag, and the `0.1.1`, `0.1.2`, `0.1.3`, `0.1.4`, `0.1.5`, `0.1.6` and `0.1.7` audits are this file at the
-`v0.1.1`, `v0.1.2`, `v0.1.3`, `v0.1.4`, `v0.1.5`, `v0.1.6` and `v0.1.7` tags. What it found that still matters to a consumer, the breaks `0.1.0` shipped, is
+tag, and the `0.1.1`, `0.1.2`, `0.1.3`, `0.1.4`, `0.1.5`, `0.1.6`, `0.1.7` and `0.1.8` audits are this file at the
+`v0.1.1`, `v0.1.2`, `v0.1.3`, `v0.1.4`, `v0.1.5`, `v0.1.6`, `v0.1.7` and `v0.1.8` tags. What it found that still matters to a consumer, the breaks `0.1.0` shipped, is
 kept in section 4.
 
 It is bookkeeping, not consumer documentation. It is deliberately not `README.md` and not
@@ -31,49 +31,34 @@ wrong.
 
 ## 1. The pending changeset audit
 
-The published version is the `version` field of `package.json`, `0.1.7`. The pending set below is
+The published version is the `version` field of `package.json`, `0.1.8`. The pending set below is
 every file matching `.changeset/*.md` other than `README.md` (`config.json` is the tool's
 configuration and carries no bump).
 
-Two changesets are pending, and both arrived carrying `patch`. Each is applied as written, because
-its own text and the change it documents both support `patch`, as read below.
+One changeset is pending, and it arrived carrying `patch`. It is applied as written, because its own
+text and the change it documents both support `patch`, as read below.
 
 <!-- audit:begin -->
 
-| pending changeset                       | bump as written | applied bump |
-| --------------------------------------- | --------------- | ------------ |
-| `patch-only-readme.md`                  | `patch`         | `patch`      |
-| `examples-print-nothing-identifying.md` | `patch`         | `patch`      |
+| pending changeset                | bump as written | applied bump |
+| -------------------------------- | --------------- | ------------ |
+| `source-comments-plain-words.md` | `patch`         | `patch`      |
 
 <!-- audit:end -->
 
-Highest bump in the set: `patch`. Applied to the published `0.1.7`, Changesets resolves
-`@cosyte/astm` to **`0.1.8`**.
+Highest bump in the set: `patch`. Applied to the published `0.1.8`, Changesets resolves
+`@cosyte/astm` to **`0.1.9`**.
 
-### `patch-only-readme.md`: `patch`
+### `source-comments-plain-words.md`: `patch`
 
-Its own text says the README now states that below 1.0 every release is a patch and that a breaking
-or narrowing change ships as a patch whose changeset states the change and what a caller must do,
-that the limitations page now sits under Reference in the docs, and that nothing in the code
-changes. Each claim was checked against the tree rather than taken from the text.
-
-- **What changed.** `README.md` gains the patch-only paragraph in its status section and the same
-  sentence in its contributing section; `.changeset/README.md` states the rule for a contributor;
-  `docs-content/` files the limitations page under Reference and says the rule in its introduction
-  and installation pages. No file under `src/` changes.
-- **What the tests show.** No file under `src/` is touched, so `src/index.ts` is the entry point it
-  was at `0.1.7`, and section 3's enumeration holds without a line moved.
+Its own text says four comments inside the record parser now describe what the code does in plain
+words, and that nothing in the code changes. Checked against the tree: the only file under `src/`
+that changes is `src/records/parse.ts`, and only in four `//` comments. The built `.mjs`, `.cjs`
+and `.d.ts` files are byte-identical to `0.1.8`'s; the source maps differ, since they carry the
+source text. `src/index.ts` is unchanged, so section 3's enumeration holds without a line moved.
 
 It adds no value, removes none, renames none and changes no exported type, so `patch` is what it
 keeps.
-
-### `examples-print-nothing-identifying.md`: `patch`
-
-Its own text says the README and docs samples no longer print a value that identifies a person, that
-the handle-warnings page gains a section on what is safe to log, that the README install section
-states the exact-version install, and that nothing in the code changes. Only `README.md`,
-`docs-content/`, `examples/`, the docs check's configuration and a development dependency change. No
-file under `src/` is touched, so it adds, removes and renames no value, and `patch` is what it keeps.
 
 ## 2. Why no changeset in this set is classified `major`
 

@@ -229,15 +229,15 @@ describe("buildAstmMessage: every record kind and every optional field", () => {
         {
           type: "R",
           value: "28.6",
-          operator: "SYNTH-OP",
+          operator: "SYNTHETIC-OP",
           startedAt: "20260101080000",
           completedAt: "20260101081500",
-          instrument: "SYNTH-ANALYZER",
+          instrument: "SYNTHETIC-ANALYZER",
         },
       ],
     });
     expect(raw).toContain(
-      "\rR|1||28.6|||||||SYNTH-OP|20260101080000|20260101081500|SYNTH-ANALYZER\r",
+      "\rR|1||28.6|||||||SYNTHETIC-OP|20260101080000|20260101081500|SYNTHETIC-ANALYZER\r",
     );
   });
 

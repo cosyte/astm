@@ -54,7 +54,7 @@ const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) 
 const unpaired = (raw: string): number =>
   codes(raw).filter((c) => c === WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER).length;
 
-const HEADER = "H|\\^&|||SYNTH-LAB";
+const HEADER = "H|\\^&|||SYNTHETIC-LAB";
 const stream = (...lines: string[]): string => [...lines, ""].join("\r");
 
 /** The measured fixture: one unescaped `&` inside an otherwise conformant result value. */
@@ -162,12 +162,12 @@ describe("the negative controls: what must NOT report, and must not change", () 
     // The declaration carries the escape character literally, by construction. Reporting it would
     // fire on every conformant stream in existence.
     expect(unpaired(RESULT_CLEAN)).toBe(0);
-    expect(tokenizeHeader("H|\\^&|||SYNTH-LAB", D).map((f) => f.raw)).toEqual([
+    expect(tokenizeHeader("H|\\^&|||SYNTHETIC-LAB", D).map((f) => f.raw)).toEqual([
       "H",
       "\\^&",
       "",
       "",
-      "SYNTH-LAB",
+      "SYNTHETIC-LAB",
     ]);
   });
 

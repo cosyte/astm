@@ -12,7 +12,7 @@ import {
 } from "../../src/index.js";
 
 /**
- * Unit coverage for the Phase-2 result semantics. The headline safety invariants
+ * Unit coverage for the modeled result semantics. The headline safety invariants
  * (a `C`/`X` never reads as active-final; an unrecognized flag never becomes
  * `normal`; an unparseable range never fabricates a bound) are re-asserted as
  * fast-check properties in `../property/result-semantics.property.test.ts`.

@@ -13,8 +13,8 @@ import {
 import { checkProperty } from "./_property.js";
 
 /**
- * The Phase-2 headline safety properties, over arbitrary input. These are the
- * "never a confident wrong value" invariants the whole phase exists to hold:
+ * The result-semantics safety properties, over arbitrary input. These are the
+ * "never a confident wrong value" invariants the result model exists to hold:
  *
  *   1. A `C` (correction) or `X` (cancellation) result NEVER reads as active-final.
  *   2. An abnormal flag reads as `normal` ONLY for the exact letter `N`: an

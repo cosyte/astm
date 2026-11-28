@@ -1,5 +1,5 @@
 /**
- * Tier-3 golden-file round-trip (roadmap Phase 7). For every synthetic fixture,
+ * Tier-3 golden-file round-trip. For every synthetic fixture,
  * assert **structural** round-trip through both emit layers:
  *
  *   1. record layer: `parse → serialize → re-parse` reproduces the decoded field

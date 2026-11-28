@@ -14,7 +14,7 @@ import {
 import { checkProperty } from "./_property.js";
 
 /**
- * Phase-8 headline safety properties, over arbitrary input:
+ * The vendor-profile safety properties, over arbitrary input:
  *
  *   1. **A profile never changes a message's parse.** For any input and any
  *      (safety-valid) profile, the parsed `records` and `delimiters` are deep-equal

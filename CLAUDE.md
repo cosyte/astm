@@ -7,27 +7,9 @@ framing, E1394 records, LIVD-based LOINC lookup). Public on npm, it copies the A
 
 ## Gate
 
-Required: `ci / verify` (Node 22, 24), `ci / actionlint`, `no-internal-refs / public-surface`; CI
-also runs Node 26, macOS, Windows, Bun and Deno, `coverage-ratchet` and `mutation`. From the repo
-root, in this order, with the pnpm `packageManager` pins first on PATH: a newer one refuses the
-install, and `test/docs-content.test.ts` runs a bare `pnpm build`.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm lint
-pnpm format:check
-pnpm phi-scan
-pnpm test:coverage && pnpm quality:check --base origin/main
-pnpm build
-pnpm attw
-pnpm typecheck:examples && pnpm lint:examples && pnpm examples && pnpm phi-scan:examples
-pnpm check:no-emdash && pnpm check:no-internal-refs
-pnpm check:documents
-```
-
-CI adds an ESM/CJS import check (`pnpm smoke` locally) and the shared pre-publish checks. On a PR
-the em dash gate also reads the title, body and commits.
+The gate is written once, in AGENTS.md under `## The gate`. Run it from the repository
+root with the pnpm `packageManager` pins first on PATH: a newer one refuses the install, and
+`test/docs-content.test.ts` runs a bare `pnpm build`.
 
 ## Hazard
 

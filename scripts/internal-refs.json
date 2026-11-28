@@ -1,5 +1,5 @@
 {
-  "$comment": "This repository's axes for the shared internal-reference gate in @cosyte/script-utils (README, runInternalRefsScan). The prefixes, the standards designations that collide with them, and the surface are the ones the retired scripts/check-no-internal-refs.sh carried. Its roadmap-citation rule, which the canonical set lacks, is added below, and so is its reading of slice after the and each, which the canonical jargon rule narrowed in 0.1.6 and which in this package is only ever our word for a unit of work. The samples are that script's self-tests: the public-surface, doc-comment and runtime-message sentences each rule must catch and the astm reference vocabulary (SPEC-7, ACC-42, E1381 protocol phases, the warning codes) it must let through.",
+  "$comment": "This repository's axes for the shared internal-reference gate in @cosyte/script-utils (README, runInternalRefsScan). The gate reads .changeset/, CLAUDE.md, AGENTS.md, .github/workflows/ and every comment and string literal under src/ and test/ by default, so they are not listed here; surfacePaths adds what the package publishes. The shared rule set covers every roadmap citation this repository used to catch with its own rule, so that rule is gone. The slice-determiner rule stays: the shared jargon rule no longer reads a bare `the slice` or `each slice`, and in this package slice is only ever our word for a unit of work, so its two positives below pass the shared set. The samples are the public-surface, doc-comment and runtime-message sentences each rule must catch and the astm reference vocabulary (SPEC-7, ACC-42, E1381 protocol phases, the warning codes) it must let through.",
   "projectPrefixes": [
     "PARSERS-PUBLIC",
     "DOCS-CONTENT",
@@ -79,28 +79,6 @@
     ]
   },
   "extraRules": [
-    {
-      "id": "roadmap-citation",
-      "name": "internal roadmap citation",
-      "pattern": {
-        "source": "\\b(?:astm|cli|hl7|fhir|mllp|dicom|x12|ccda|ncpdp|transform|terminology|synth|deid|pathways|docs|website|iac|crew|knowledgebase|config|the|this|our) roadmap(?:'s)?\\b|\\broadmaps?(?:'s)?[ ]?§",
-        "flags": "i"
-      },
-      "positives": [
-        "Grounded in the astm roadmap §5",
-        "refined from the roadmap sketch",
-        "and the deid roadmap forbids it",
-        "unsupported for this record type; see the astm roadmap for when it lands",
-        "Grounded in the astm roadmap §5, refined from the roadmap sketch, and the deid roadmap forbids it"
-      ],
-      "negatives": [
-        "## Roadmap",
-        "a product roadmap and the vendor roadmap",
-        "roadmapping the migration",
-        "the roadmaps of other projects",
-        "## Roadmap; a product roadmap and the vendor roadmap; roadmapping the migration; the roadmaps of other projects"
-      ]
-    },
     {
       "id": "slice-determiner",
       "name": "internal jargon (\"the slice\", \"each slice\")",

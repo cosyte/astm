@@ -375,7 +375,7 @@ const SPLITTING_ROLES = ["field", "repeat", "component"] as const;
 const BODY_ALPHABET = ["F", "S", "R", "E", "|", "\\", "^", "&", "~", ":", "#", "*"] as const;
 
 /**
- * **The axis this slice turns on, and the one the shared 864-tuple corpus fixes to a single
+ * **The axis this code turns on, and the one the shared 864-tuple corpus fixes to a single
  * character.** That corpus varies whether the tail is bare, recognized or unrecognized, but the one
  * unrecognized body it uses is `Z`, so it can say nothing about which bodies the widened criterion
  * fires on. This is the same alphabet, used as the body of the tail sequence.
