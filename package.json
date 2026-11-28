@@ -42,7 +42,8 @@
       "esbuild@>=0.27.3 <0.28.1": "0.28.1",
       "js-yaml@>=4.0.0 <4.3.2": "4.3.2",
       "js-yaml@>=3.0.0 <3.15.2": "3.15.2",
-      "minimatch@>=10.0.0 <11.0.1": "11.0.1"
+      "minimatch@>=10.0.0 <11.0.1": "11.0.1",
+      "qs@>=6.7.0 <6.16.1": "6.16.1"
     }
   },
   "main": "./dist/index.cjs",
@@ -115,6 +116,7 @@
     "clean": "rm -rf dist coverage",
     "pack:docs": "bash scripts/build-docs-artifacts.sh",
     "attw": "cosyte-attw",
+    "api-surface": "tsx scripts/api-surface.ts",
     "smoke": "node scripts/smoke.mjs",
     "version": "changeset version && cosyte-process sync-version && prettier --write package.json CHANGELOG.md src/index.ts",
     "release": "changeset publish",

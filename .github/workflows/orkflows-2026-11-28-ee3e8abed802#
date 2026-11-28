@@ -1,0 +1,10 @@
+    uses: cosyte/.github/.github/workflows/ci.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/codeql.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/nightly-fuzz.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/nightly-properties.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/gate-no-emdash-install.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/gate-no-internal-refs-install.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/pr-title.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/release.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/scorecard.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 
+    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 

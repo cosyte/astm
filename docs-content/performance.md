@@ -15,14 +15,31 @@ The numbers for the current release are in [Current numbers](#current-numbers) b
 
 ## What is measured today
 
-This package has no benchmark of its own yet, so throughput, latency, memory, import time and bundle
-size are not measured for it. Until they are, [Current numbers](#current-numbers) says "not
-measured" for each, with the reason.
+`bench/astm.bench.mjs` measures the built package on synthetic traffic in the shapes an analyzer
+interface sees: the small result message an analyzer sends all day, a long result session of 100 to
+10,000 results across many patients and orders, that session framed for the wire, and a result with
+a large base64 payload over many frames. Each is parsed, validated (the strict parse, then the stream
+split into messages) and built. `bench/shapes.mjs` builds every input in code, and
+`test/perf/bench-shapes.test.ts` holds that each is what `buildAstmMessage` and
+`serializeFramedAstm` write, and that each reads with no warning under `strict`.
 
-What does run on every pull request is a set of guards that fail when the parser or the frame decoder
-takes time or memory out of proportion to its input. They catch the regressions that matter most for
-a byte-level parser, a hang or a path slower than linear on hostile input, without asserting a
-throughput figure that would depend on the machine.
+A reading reports throughput, latency at the 50th, 95th and 99th percentiles, allocations, peak
+heap, a long run for leaks, and the cold import with its gzip size. `pnpm bench:profile` measures
+each size of 64 KiB or more in a fresh process (peak resident memory and single-call time), then
+profiles the hottest paths. On a pull request CI compares the base build with the head at each
+shape's first size, and `.github/workflows/bench.yml` takes a reading and a profile on a hosted
+runner when `bench/` changes. Both are advisory: neither fails a pull request.
+
+What does fail a pull request is the scaling gate and a set of guards that fail when the parser or
+the frame decoder takes time or memory out of proportion to its input. They catch the regressions
+that matter most for a byte-level parser, a hang or a path slower than linear on hostile input,
+without asserting a throughput figure that would depend on the machine.
+
+## The scaling gate
+
+`pnpm test:perf` runs the scaling gates in `test/perf/scaling-gate.perf.ts` on every pull request.
+They fail when the record parse, the strict validation, the record build or the framed parse grows
+faster than its input. They run apart from `pnpm test` and never under coverage.
 
 ## The guards in the test suite
 
@@ -55,6 +72,14 @@ pnpm install --frozen-lockfile
 pnpm fuzz                                                      # the fuzz targets, with their budgets
 ASTM_FUZZ_SEED=12345 ASTM_FUZZ_SECONDS=120 pnpm fuzz           # a longer run, as the nightly does
 pnpm exec vitest run test/records/numeric-value-backtracking.test.ts   # the linear numeric check
+pnpm test:perf                                                 # the scaling gate
+
+# A benchmark reading and a profile of the built package, and a comparison of two builds.
+pnpm build
+pnpm bench:reading --out bench-results/reading.json --summary bench-results/reading.md
+node bench/budgets.mjs bench-results/reading.json
+pnpm bench:compare --base <base checkout>/dist/index.mjs --head dist/index.mjs
+pnpm bench:profile --out bench-results/profile
 ```
 
 ## Current numbers

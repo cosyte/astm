@@ -33,7 +33,14 @@ jobs:
       contents: write # create tags / the GitHub release
       id-token: write # npm provenance
       pull-requests: write # open the "Version Packages" PR
-    uses: cosyte/.github/.github/workflows/release.yml@c0db8d8e5927269820de4401b3b5ad6141854b76 # workflows-2026-11-08-c0db8d8e5927
+    uses: cosyte/.github/.github/workflows/release.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
       package-name: "@cosyte/astm"
+      # Before the publish, the version job packs the package and checks the tarball: every file
+      # the manifest declares and every `exports` target is in it, it installs into a clean
+      # directory, and each entry point loads.
+      run-package-checks: true
+      # Before the publish, the packed tarball is installed into a clean directory, and every sample
+      # on the docs-content pages runs against it.
+      run-tarball-samples: true
     secrets: inherit

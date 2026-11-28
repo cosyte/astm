@@ -7,11 +7,15 @@ is the changelog entry**. Write it there and do not hand-edit `CHANGELOG.md`, wh
 `## Released before this file was generated` are generated output. The first sentence of a summary
 also becomes the release headline, so write it for a consumer, with no internal identifier.
 
-Add a changeset for every meaningful change:
+A change to anything in the npm tarball gets a changeset: `src/`, `README.md`, or a `package.json`
+field npm shows. Create it with:
 
 ```bash
 pnpm changeset
 ```
+
+A change to `docs-content/`, tests, CI, or scripts gets none, and an empty changeset
+(`changeset add --empty`) is never written.
 
 Below `1.0.0` every release is a patch, so write `patch` for every changeset. A breaking or
 narrowing change to the public surface, which is everything `src/index.ts` exports and the
