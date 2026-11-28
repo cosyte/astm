@@ -40,6 +40,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { astmPatientDetector } from "../../scripts/phi-scan.js";
 import { TSX_COMMAND, TSX_PREFIX } from "../_helpers/runtime.js";
 
+/** The manifest of a throwaway repository: it declares the engine the scanner imports. */
+const FIXTURE_MANIFEST = `${JSON.stringify({
+  name: "phi-scan-fixture",
+  private: true,
+  type: "module",
+  devDependencies: { "@cosyte/script-utils": "*" },
+})}\n`;
+
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 
@@ -306,6 +314,8 @@ function makeRepo(): string {
   copyFileSync(SCANNER_PATH, join(root, "scripts", "phi-scan.ts"));
   symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"), "junction");
   writeFileSync(join(root, ".gitignore"), "node_modules\n");
+  // Deno resolves a bare import only from a package the nearest manifest declares.
+  writeFileSync(join(root, "package.json"), FIXTURE_MANIFEST);
   writeFileSync(join(root, "src", "ordinary.ts"), "export const answer = 42;\n");
   writeFileSync(join(root, "test", "ordinary.test.ts"), "export const cases = 1;\n");
   writeFileSync(join(root, "docs-content", "intro.md"), "# Intro\n\nOrdinary prose.\n");
