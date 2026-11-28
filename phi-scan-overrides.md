@@ -8,12 +8,9 @@ creates an audit trail. Prefer extending `scripts/phi-allow-list.txt` (a
 token-level, reviewed declaration) over a whole-file bypass, which silences
 _every_ check for that file.
 
-> **This is the STARTER template.** `scripts/phi-scan.ts` ships with the shared
-> machinery and a cross-cutting SSN/email floor ONLY. Before you rely on
-> `pnpm phi-scan` as a real PHI gate for this standard, add structured,
-> field-level detection (names, DOB, MRN / member id, address, phone) in the
-> fenced TODO section of `scripts/phi-scan.ts`: see the sibling parsers
-> (`hl7` / `dicom` / `x12` / `ccda` / `ncpdp`) for worked examples.
+`scripts/phi-scan.ts` runs the shared PHI scan engine from `@cosyte/script-utils` with this
+repository's `P`-record detector. A logged bypass is recorded, and the engine then refuses the
+run, because a scan that never opened a file has no clean verdict to give about it.
 
 ## Format
 

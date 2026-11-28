@@ -26,11 +26,20 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { TSX_COMMAND, TSX_PREFIX } from "./_helpers/runtime.js";
+
+/** The manifest of a throwaway repository: it declares the engine the scanner imports. */
+const FIXTURE_MANIFEST = `${JSON.stringify({
+  name: "phi-scan-fixture",
+  private: true,
+  type: "module",
+  devDependencies: { "@cosyte/script-utils": "*" },
+})}\n`;
 
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
@@ -104,6 +113,11 @@ function makeDocsRepo(pageBody: (page: string, index: number) => string): string
     join(root, "scripts", "phi-allow-list.txt"),
   );
   copyFileSync(SCANNER_PATH, join(root, "scripts", "phi-scan.ts"));
+  // The scanner runs the shared engine, so the copy needs this repository's installed packages.
+  symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"), "junction");
+  writeFileSync(join(root, ".gitignore"), "node_modules\n");
+  // Deno resolves a bare import only from a package the nearest manifest declares.
+  writeFileSync(join(root, "package.json"), FIXTURE_MANIFEST);
   writeFileSync(join(root, "src", "ordinary.ts"), "export const answer = 42;\n");
   writeFileSync(join(root, "test", "ordinary.test.ts"), "export const cases = 1;\n");
   writeFileSync(join(root, "docs-content", "sidebars.json"), '{ "docs": ["intro"] }\n');
@@ -116,8 +130,8 @@ function makeDocsRepo(pageBody: (page: string, index: number) => string): string
 }
 
 /** The shipped enumeration rule, and the blanket exemption it superseded. */
-const SHIPPED_MARKDOWN_RULE = `  return !p.startsWith(\`\${DOCS_BUNDLE_ROOT}/\`);`;
-const SUPERSEDED_MARKDOWN_RULE = `  return true;`;
+const SHIPPED_MARKDOWN_RULE = `  return !p.endsWith(".md") || p.startsWith(DOCS_BUNDLE_ROOT);`;
+const SUPERSEDED_MARKDOWN_RULE = `  return !p.endsWith(".md");`;
 
 /**
  * A copy of the shipped scanner with one fragment replaced, written into `root`'s own `scripts/`.
