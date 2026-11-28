@@ -45,14 +45,9 @@ jobs:
   # A skipped job satisfies a required check, so require `bun`, `deno`, `coverage-ratchet`,
   # `mutation` or `scaling-gate` only while its input below stays on.
   #
-  # This caller, nightly-properties.yml and weekly-mutation.yml name the newest release, whose weekly
-  # run is sharded; the other callers move to it with the next change to them. A
-  # release's name carries its date, which a PHI scan of a changed file reads as a date of service,
-  # so the comment names its commit instead.
-  #
   # Windows runs the suite in the `windows` job below rather than in `verify`: see there.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/ci.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
       os: '["ubuntu-latest", "macos-latest"]'
       run-phi-scan: true
