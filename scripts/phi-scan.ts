@@ -239,6 +239,11 @@ function isMarkdownExempt(repoRelPath: string): boolean {
 interface Hit {
   path: string;
   segment: string; // locator (e.g. "(ssn)" / "(email)" or your field id)
+  /**
+   * The matched text. It is held so two findings can be told apart (`hitKey`)
+   * and for nothing else: `report` prints the path, the locator and the reason,
+   * and never this.
+   */
   value: string;
   reason: string;
   /**
@@ -1457,8 +1462,8 @@ function readAstmDelims(records: string[]): AstmDelims {
  *     found. What it can cost is a record whose own content carries a quote,
  *     which is read short, so a value can be MISSED at the margin but the line
  *     view's findings are unaffected;
- *   - every reported value is a SUBSTRING OF THE FILE. Nothing is synthesized,
- *     so a hit always names bytes a reader can go and look at.
+ *   - every value a hit is raised on is a SUBSTRING OF THE FILE. Nothing is
+ *     synthesized, so a hit is always about bytes a reader can go and look at.
  *
  * Delimiters are deliberately NOT read from this view (see
  * `scanAstmPatientLoci`): a quote-split segment of ordinary prose beginning with
@@ -1762,9 +1767,12 @@ function report(hits: Hit[]): void {
     const where = first.origin === undefined ? "" : ` (${first.origin})`;
     process.stderr.write(`[phi-scan] HIT: ${first.path}${where}\n`);
     for (const h of group) {
-      process.stderr.write(
-        `  segment=${h.segment} value=${JSON.stringify(h.value)} (${h.reason})\n`,
-      );
+      // THE PLACE AND THE RULE, NEVER THE MATCHED TEXT. stderr is a CI log, so
+      // printing `h.value` would copy a real identifier this scan caught into
+      // that log, a second copy of the leak that stays after the file is fixed.
+      // The path above and the locator here say where to look, and the reason
+      // says what for.
+      process.stderr.write(`  segment=${h.segment} (${h.reason})\n`);
     }
   }
   process.stderr.write(

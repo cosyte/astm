@@ -47,7 +47,10 @@ const SSN_AREA = "1" + "23";
 const SSN_GROUP = "4" + "5";
 const NON_TEST_EMAIL = "records.desk@" + "example-hospital.org";
 
-/** A distinct dashed SSN per page, so a hit can be attributed to the page that carries it. */
+/**
+ * A distinct dashed SSN per page. The scanner never prints it: a hit is attributed to the page that
+ * carries it by the path on the `HIT:` line above the finding.
+ */
 function ssnFor(index: number): string {
   return [SSN_AREA, SSN_GROUP, String(6000 + index).padStart(4, "0")].join("-");
 }
@@ -146,9 +149,13 @@ describe("phi gate enumeration: the all-mode sweep opens the shipped docs bundle
 
     const shipped = run(join(root, "scripts", "phi-scan.ts"), root);
     expect(shipped.code, `stdout: ${shipped.stdout}`).toBe(1);
-    for (const [index, page] of SHIPPED_PAGES.entries()) {
+    for (const page of SHIPPED_PAGES) {
       expect(shipped.stderr, `page not opened: ${page}`).toContain(`docs-content/${page}`);
-      expect(shipped.stderr, `value not reported for: ${page}`).toContain(ssnFor(index));
+      // A finding names its file and its rule and never the text it matched, so a hit belongs to
+      // the page whose `HIT:` line it sits under.
+      expect(shipped.stderr, `finding not reported for: ${page}`).toContain(
+        `[phi-scan] HIT: docs-content/${page}\n  segment=(ssn) (dashed SSN pattern)\n`,
+      );
     }
     expect(shipped.stderr).toMatch(/dashed SSN/);
 
@@ -167,7 +174,7 @@ describe("phi gate enumeration: the all-mode sweep opens the shipped docs bundle
     const r = run(join(root, "scripts", "phi-scan.ts"), root);
     expect(r.code, `stdout: ${r.stdout}`).toBe(1);
     expect(r.stderr).toContain("docs-content/intro.md");
-    expect(r.stderr).toContain(NON_TEST_EMAIL);
+    expect(r.stderr).toContain("segment=(email) (email with non-test domain)");
     expect(r.stderr).toMatch(/non-test domain/);
   }, 120_000);
 

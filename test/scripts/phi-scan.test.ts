@@ -61,6 +61,26 @@ const UNDECLARED_GIVEN = "JUAN" + "ITA";
 const UNDECLARED_MAIDEN = "WEL" + "DON";
 const UNDECLARED_DOB = "1978" + "0314";
 
+/**
+ * A FINDING AS THE SCANNER PRINTS IT, one constant per rule: the locus, then the
+ * rule in parentheses, and nothing between the two. The file it is in is named
+ * on the `[phi-scan] HIT:` line above it.
+ *
+ * The text the rule matched is not part of the line. The report goes to stderr,
+ * which in CI is a log, so a real value caught by the scan would be copied into
+ * that log by the gate meant to keep it out of the tree. A case that needs to
+ * know a token was caught asserts the whole line for its rule, which no output
+ * carrying anything else between the locus and the rule can satisfy.
+ */
+const SSN_HIT = "segment=(ssn) (dashed SSN pattern)";
+const EMAIL_HIT = "segment=(email) (email with non-test domain)";
+const NAME_HIT =
+  "segment=P-6 (name) (patient name token not declared synthetic in phi-allow-list.txt)";
+const MAIDEN_HIT =
+  "segment=P-7 (mother's-maiden) (patient name token not declared synthetic in phi-allow-list.txt)";
+const DOB_HIT =
+  "segment=P-8 (dob) (patient birthdate not declared synthetic in phi-allow-list.txt)";
+
 let dir: string;
 
 interface RunResult {
@@ -97,14 +117,14 @@ describe("phi-scan starter: the cross-cutting floor catches SSN + email", () => 
   it("catches a dashed SSN (exit 1)", () => {
     const r = scan("ssn.txt", `patient ssn ${SSN} on file\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
     expect(r.stderr).toMatch(/dashed SSN/);
   });
 
   it("catches an email at a non-test domain (exit 1)", () => {
     const r = scan("email.txt", `contact ${NON_TEST_EMAIL} for records\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(NON_TEST_EMAIL);
+    expect(r.stderr).toContain(EMAIL_HIT);
     expect(r.stderr).toMatch(/non-test domain/);
   });
 });
@@ -131,7 +151,7 @@ describe("phi-scan ASTM extension: the P-record loci (name + mother's maiden + D
       `${HEADER}P|1|A|B||${UNDECLARED_SURNAME}^${UNDECLARED_GIVEN}||20200101|F\r`,
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
+    expect(r.stderr).toContain(NAME_HIT);
     expect(r.stderr).toMatch(/P-6 \(name\)/);
   });
 
@@ -142,14 +162,14 @@ describe("phi-scan ASTM extension: the P-record loci (name + mother's maiden + D
       `${HEADER}P|1|A|B||DOE^JANE^Q|${UNDECLARED_MAIDEN}|20200101|F\r`,
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(UNDECLARED_MAIDEN);
+    expect(r.stderr).toContain(MAIDEN_HIT);
     expect(r.stderr).toMatch(/P-7 \(mother's-maiden\)/);
   });
 
   it("catches an undeclared birthdate in P field 8 (exit 1)", () => {
     const r = scan("undeclared-dob.astm", `${HEADER}P|1|A|B||DOE^JANE||${UNDECLARED_DOB}|F\r`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(UNDECLARED_DOB);
+    expect(r.stderr).toContain(DOB_HIT);
     expect(r.stderr).toMatch(/P-8 \(dob\)/);
   });
 
@@ -166,7 +186,7 @@ describe("phi-scan ASTM extension: the P-record loci (name + mother's maiden + D
       `H#~*!\rP#1#A#B##${UNDECLARED_SURNAME}*${UNDECLARED_GIVEN}##20200101#F\r`,
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
+    expect(r.stderr).toContain(NAME_HIT);
   });
 
   it("does not treat a stream without a P record as ASTM PHI (exit 0)", () => {
@@ -322,10 +342,10 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
-    expect(r.stderr).toContain(SYNTHETIC_CONTACT_EMAIL);
+    expect(r.stderr).toContain(SSN_HIT);
+    expect(r.stderr).toContain(EMAIL_HIT);
     expect(r.stderr).toContain("P-6 (name)");
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
+    expect(r.stderr).toContain(NAME_HIT);
     expect(r.stderr).toContain("P-8 (dob)");
   });
 
@@ -334,6 +354,44 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     expect(r.stdout).toMatch(/OK: no hits/);
+  });
+});
+
+describe("phi-scan: a finding names the place and the rule, never the matched text", () => {
+  /** Every token in the payload that the scanner raises a finding on. */
+  const FLAGGED_TOKENS = [
+    UNDECLARED_SURNAME,
+    UNDECLARED_GIVEN,
+    UNDECLARED_MAIDEN,
+    UNDECLARED_DOB,
+    SSN,
+    SYNTHETIC_CONTACT_EMAIL,
+  ];
+
+  it("prints none of the tokens it flagged, on stdout or stderr, on any route", () => {
+    const root = makeRepo();
+    writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
+    git(root, ["add", "src/violator.ts"]);
+
+    for (const args of [[], ["--staged"], ["src/violator.ts"]]) {
+      const label = `route: ${args.length === 0 ? "all" : args.join(" ")}`;
+      const r = runIn(root, args);
+
+      // The absence asserted next is not a scan that found nothing: every token
+      // is a finding, and the file that carries them is named.
+      expect(r.code, `${label}, stderr: ${r.stderr}`).toBe(1);
+      expect(r.stderr, label).toContain("[phi-scan] HIT: src/violator.ts\n");
+      expect(r.stderr, label).toContain(`${String(FLAGGED_TOKENS.length)} hit(s) across 1 file(s)`);
+
+      // None of them is anywhere in what the scanner printed.
+      const output = r.stdout + r.stderr;
+      for (const token of FLAGGED_TOKENS) expect(output, label).not.toContain(token);
+
+      // What a finding does carry is its locus and its rule.
+      for (const line of [SSN_HIT, EMAIL_HIT, NAME_HIT, MAIDEN_HIT, DOB_HIT]) {
+        expect(r.stderr, label).toContain(line);
+      }
+    }
   });
 });
 
@@ -496,7 +554,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
 
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
   });
 
   it("refuses a staged gitlink under a scanned prefix (exit 2)", () => {
@@ -527,7 +585,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("src/violator.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
   });
 
   it("still enumerates several staged files at once (the two-field stride is right)", () => {
@@ -542,7 +600,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test/fixtures/c.astm");
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
   });
 
   it("passes a staged ordinary clean file (exit 0)", () => {
@@ -651,7 +709,7 @@ describe("phi-scan: the --staged route enumerates a staged RENAME", () => {
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test/fixtures/renamed.astm");
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
     expect(r.stderr).toContain("P-6 (name)");
     expect(r.stderr).toContain("P-8 (dob)");
   });
@@ -678,8 +736,8 @@ describe("phi-scan: the --staged route enumerates a staged RENAME", () => {
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test/fixtures/renamed.astm");
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
-    expect(r.stderr).toContain(UNDECLARED_DOB);
+    expect(r.stderr).toContain(NAME_HIT);
+    expect(r.stderr).toContain(DOB_HIT);
   });
 
   it("refuses a symbolic link `git mv`d under a scan root (exit 2), and reports no PHI", () => {
@@ -1073,7 +1131,7 @@ describe("phi-scan walk-root scope: ENUMERATION, measured against the superseded
     const after = runIn(root, []);
     expect(after.code, `stderr: ${after.stderr}`).toBe(1);
     expect(after.stderr).toContain("test/records/inline.test.ts");
-    expect(after.stderr).toContain(UNDECLARED_SURNAME);
+    expect(after.stderr).toContain(NAME_HIT);
   });
 
   it("still opens everything the superseded roots did (the new scope is a SUPERSET)", () => {
@@ -1102,7 +1160,7 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
     const after = runIn(root, []);
     expect(after.code, `stderr: ${after.stderr}`).toBe(1);
     expect(after.stderr).toContain("P-6 (name)");
-    expect(after.stderr).toContain(UNDECLARED_SURNAME);
+    expect(after.stderr).toContain(NAME_HIT);
     expect(after.stderr).toContain("P-8 (dob)");
   });
 
@@ -1118,8 +1176,8 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
 
     const after = runIn(root, []);
     expect(after.code, `stderr: ${after.stderr}`).toBe(1);
-    expect(after.stderr).toContain(UNDECLARED_SURNAME);
-    expect(after.stderr).toContain(UNDECLARED_DOB);
+    expect(after.stderr).toContain(NAME_HIT);
+    expect(after.stderr).toContain(DOB_HIT);
   });
 
   it("reads records written as ARRAY ELEMENTS and joined at run time", () => {
@@ -1131,7 +1189,7 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
 
     const after = runIn(root, []);
     expect(after.code, `stderr: ${after.stderr}`).toBe(1);
-    expect(after.stderr).toContain(UNDECLARED_SURNAME);
+    expect(after.stderr).toContain(NAME_HIT);
   });
 
   it("ANTI-FABRICATION: a quote-split segment never redefines the delimiter set", () => {
@@ -1147,7 +1205,7 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
     );
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
+    expect(r.stderr).toContain(NAME_HIT);
     expect(r.stderr).toContain("P-6 (name)");
   });
 
@@ -1171,7 +1229,7 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
     const greedy = variantIn(root, "phi-scan-greedy.ts", SHIPPED_BACKSLASH_PAIR, GREEDY_BACKSLASH);
     const fabricated = runVariant(root, greedy);
     expect(fabricated.code, "the control must reproduce the fabrication").toBe(1);
-    expect(fabricated.stderr).toContain(UNDECLARED_SURNAME);
+    expect(fabricated.stderr).toContain(NAME_HIT);
   });
 
   it("ANTI-FABRICATION: wire data is not decoded, because its backslash is a DELIMITER", () => {
@@ -1198,7 +1256,7 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
     );
     const fabricated = runVariant(root, wide);
     expect(fabricated.code, "the control must reproduce the fabrication").toBe(1);
-    expect(fabricated.stderr).toContain(UNDECLARED_SURNAME);
+    expect(fabricated.stderr).toContain(NAME_HIT);
   });
 
   it("a line that merely starts with `P` is not read as a patient record", () => {
@@ -1223,7 +1281,7 @@ describe("phi-scan walk-root scope: DETECTION, because enumerating a file is not
     );
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
+    expect(r.stderr).toContain(NAME_HIT);
   });
 });
 
@@ -1363,8 +1421,8 @@ describe("phi-scan index corpus: reconciling path SETS is not reading BYTES", ()
     const after = runIn(root, []);
     expect(after.code, `stderr: ${after.stderr}`).toBe(1);
     expect(after.stderr).toContain("test/fixtures/patient.astm");
-    expect(after.stderr).toContain(SSN);
-    expect(after.stderr).toContain(UNDECLARED_SURNAME);
+    expect(after.stderr).toContain(SSN_HIT);
+    expect(after.stderr).toContain(NAME_HIT);
     expect(after.stderr).toContain("P-8 (dob)");
   });
 
@@ -1389,7 +1447,7 @@ describe("phi-scan index corpus: reconciling path SETS is not reading BYTES", ()
     const after = runIn(root, []);
     expect(after.code, `stderr: ${after.stderr}`).toBe(1);
     expect(after.stderr).toContain("examples/data/capture.txt");
-    expect(after.stderr).toContain(UNDECLARED_SURNAME);
+    expect(after.stderr).toContain(NAME_HIT);
     // The walk never reached it, so the file on disk is not "divergent" and the
     // re-staging sentence would be false of it. The origin label still says where
     // the bytes were read.
@@ -1487,12 +1545,12 @@ describe("phi-scan index corpus: reconciling path SETS is not reading BYTES", ()
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("no entries");
     expect(r.stderr).toContain("test/fixtures/patient.astm");
-    expect(r.stderr).toContain(SSN);
-    expect(r.stderr).toContain(UNDECLARED_SURNAME);
+    expect(r.stderr).toContain(SSN_HIT);
+    expect(r.stderr).toContain(NAME_HIT);
     // THE ORDER IS THE FIX, so it is asserted rather than left to containment.
     // Presence alone stays green if a refactor prints the refusal first and the
     // hits after, which is the state this case exists to refuse.
-    expect(r.stderr.indexOf(SSN), "the hit must be printed BEFORE the refusal").toBeLessThan(
+    expect(r.stderr.indexOf(SSN_HIT), "the hit must be printed BEFORE the refusal").toBeLessThan(
       r.stderr.indexOf("no entries"),
     );
   });
@@ -1527,13 +1585,13 @@ describe("phi-scan index corpus: reconciling path SETS is not reading BYTES", ()
     // ...but the finding is still printed, so the route is never strictly worse
     // than the base commit's output for the same input.
     expect(r.stderr).toContain("src/violator.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
     // AND IT IS PRINTED FIRST, pinned rather than left to containment for the
     // same reason as the empty-index case: containment alone stays green if a
     // refactor prints the refusal ahead of the hits. All three
     // `if (hits.length > 0) report(hits)` sites are new in this slice, so a new
     // guard going unpinned is exactly the shape this whole slice is about.
-    expect(r.stderr.indexOf(SSN), "the hit must be printed BEFORE the refusal").toBeLessThan(
+    expect(r.stderr.indexOf(SSN_HIT), "the hit must be printed BEFORE the refusal").toBeLessThan(
       r.stderr.indexOf("a gitlink"),
     );
   });
@@ -1550,7 +1608,7 @@ describe("phi-scan index corpus: it is a UNION, and it adds nothing that was not
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     // Tracked AND on disk with identical bytes: the byte comparison skips the
     // blob, so the SSN is reported once rather than twice.
-    expect(r.stderr.split(SSN)).toHaveLength(2);
+    expect(r.stderr.split(SSN_HIT)).toHaveLength(2);
     expect(r.stderr).not.toContain("git index");
   });
 
@@ -1744,7 +1802,7 @@ describe("phi-scan: a target enumerated and never read refuses (exit 2)", () => 
     const { root, violator, decoy } = bypassRepo();
     const r = runIn(root, [violator, decoy]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
   });
 
   it("refuses the graded run, AND still prints the hit it already found", () => {
@@ -1756,7 +1814,7 @@ describe("phi-scan: a target enumerated and never read refuses (exit 2)", () => 
     // A REFUSAL MUST NOT SWALLOW A REAL HIT.
     expect(r.stderr).toContain("[phi-scan] HIT:");
     expect(r.stderr).toContain(violator);
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
     // ...and it names the path nobody opened, rather than counting them.
     expect(r.stderr).toContain(decoy);
     expect(r.stderr).toMatch(/enumerated for this run and never read/);
@@ -1771,7 +1829,7 @@ describe("phi-scan: a target enumerated and never read refuses (exit 2)", () => 
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain(decoy);
     expect(r.stderr).toMatch(/enumerated for this run and never read/);
-    expect(r.stderr).toContain(SSN);
+    expect(r.stderr).toContain(SSN_HIT);
   });
 
   it("MUTATION CONTROL: strike the reconciliation and the graded run reports only the hits code", () => {
@@ -1833,7 +1891,7 @@ describe("phi-scan: the scan is about THIS package, whatever directory it is run
     });
     expect(r.status, `stderr: ${r.stderr ?? ""}`).toBe(0);
     expect(r.stdout ?? "").toMatch(/OK: no hits/);
-    expect(r.stderr ?? "").not.toContain(UNDECLARED_SURNAME);
+    expect(r.stderr ?? "").not.toContain("[phi-scan] HIT:");
     // ...and the copy that DOES live in that tree finds it, so the zero above is
     // a statement about which repo was read, not about the payload.
     expect(runIn(elsewhere, []).code).toBe(1);
