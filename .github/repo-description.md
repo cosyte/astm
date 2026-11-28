@@ -11,7 +11,7 @@ family rather than as independently worded projects.
 ## Proposed line
 
 ```text
-ASTM parser, serializer, and builder for Node.js and TypeScript: lenient on parse, spec-clean on emit.
+ASTM parser, serializer, and builder for Node.js and TypeScript: lenient on parse, with a builder that writes spec-clean records.
 ```
 
 It is byte-identical to the `description` field in `package.json`, which is the
@@ -30,9 +30,10 @@ same sentence npm renders on the package page.
   It is the phrase that makes them read as one family.
 - `<differentiator>`: one short clause on what this implementation is like, with
   no marketing superlatives, no version numbers and no links. Here:
-  `lenient on parse, spec-clean on emit`, the clause the package `description`
-  already carried, which names the two directions the package works in rather
-  than praising it.
+  `lenient on parse, with a builder that writes spec-clean records`, which names
+  what the parse and the builder each do rather than praising them. It says
+  nothing about the serializer's output, which normalizes delimiters and escapes
+  rather than repeating the bytes it read.
 - Terminated by a single `.`.
 
 ## Constraints
@@ -41,18 +42,17 @@ Every one of these is checkable by reading the fenced line above.
 
 1. Exactly one line, with no embedded newline.
 2. Between 40 and 140 characters inclusive. Counted from the fenced line above,
-   this one is 102.
+   this one is 129.
 3. Printable US-ASCII only: no en dash, no em dash, no smart quotes, no emoji.
 4. Begins with `ASTM ` and contains `for Node.js and TypeScript`.
 5. Ends with a `.`, and carries no leading or trailing whitespace.
 
 ## Was a rewrite required?
 
-No. The `description` already in `package.json` was checked against all five
-constraints and against every clause of the formula, and it satisfies each one,
-so it is proposed verbatim and the field was left byte-unchanged. The field was
-present and non-empty, so no line had to be derived to replace an absent one. No
-constraint failed, so there is no failing constraint to name here.
+Yes, once. The earlier line called the serializer's output spec-clean. The
+differentiator now names the parse and the builder instead. The new line
+satisfies all five constraints above and every clause of the formula, and it is
+byte-identical to the `description` in `package.json`.
 
 ## Application status
 

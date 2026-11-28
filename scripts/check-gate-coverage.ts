@@ -95,7 +95,13 @@ const DECLARED_UNREACHABLE: { match: string; why: string }[] = [
  * runtime; `coverage-ratchet` runs the coverage suite and holds it to
  * `quality-floor.json`, which `pnpm test:coverage && pnpm quality:check`
  * reproduces; `mutation` runs `cosyte-mutate changed`, which
- * `pnpm mutate changed --base origin/main` reproduces.
+ * `pnpm mutate changed --base origin/main` reproduces. The release steps:
+ * `package-checks` packs the package, installs the tarball into a clean
+ * directory and loads each entry point, which `pnpm smoke` reproduces against
+ * the built `dist/` (ESM and CJS), not against a packed tarball;
+ * `tarball-samples` runs every docs-content sample against the packed tarball,
+ * which `pnpm test` reproduces against the built package through
+ * `test/docs-content.test.ts`.
  */
 const SHARED_STEP_SCRIPTS: Record<string, string> = {
   "scaling-gate": "test:perf",
@@ -104,6 +110,8 @@ const SHARED_STEP_SCRIPTS: Record<string, string> = {
   deno: "test",
   "coverage-ratchet": "quality:check",
   mutation: "mutate",
+  "package-checks": "smoke",
+  "tarball-samples": "test",
 };
 
 /**
@@ -118,7 +126,7 @@ const CI_GATES_OUTSIDE_A_NAME_PREFIX: { script: string; runBy: string }[] = [
   },
   { script: "pack:docs", runBy: "the shared release pipeline's docs-artifact step" },
   {
-    script: "test:properties",
+    script: "test:property",
     runBy:
       ".github/workflows/nightly-properties.yml (scheduled, through the shared nightly-properties.yml)",
   },

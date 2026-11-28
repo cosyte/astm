@@ -32,8 +32,8 @@ Each names its failure and the pull request that fixed it.
   grep your replacement (#61).
 - `pnpm attw` runs the shared attw gate, never the bare `attw` CLI, which exits 0 when the types
   are missing (#41).
-- `docs-content/` ships in an immutable release asset, and its sidebar left the spine twice (#18);
-  no version number there or in `README.md`.
+- `docs-content/` ships in an immutable release asset, and its sidebar twice broke the structure
+  the docs site requires (#18); no version number there or in `README.md`.
 - No task ids, phase language or private paths in `README.md`, `docs-content/`, `/** */` comments
   or strings; reword, never delete (#20).
 - Never hand-edit `CHANGELOG.md`: a release writes it from the changeset summaries (#101). Kept by

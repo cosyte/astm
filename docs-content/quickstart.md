@@ -106,8 +106,8 @@ parser. [Decode a framed byte stream](./decode-framed-streams.md) has the detail
 
 ## Write records back out
 
-`serializeAstmRecords` writes a message back as spec-clean text, and `buildAstmMessage` writes
-records from values you supply. Neither invents a value:
+`serializeAstmRecords` writes a message back with the canonical delimiters, and `buildAstmMessage`
+writes records from values you supply. Neither invents a value:
 
 ```ts runnable
 import { buildAstmMessage, parseAstmRecords, results, serializeAstmRecords } from "@cosyte/astm";
