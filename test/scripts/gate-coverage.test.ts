@@ -44,7 +44,7 @@ interface RunResult {
 const BASE_PREFIXLESS_GATES: Record<string, string> = {
   fuzz: "vitest run test/property",
   "pack:docs": "bash scripts/build-docs-artifacts.sh",
-  "test:properties": "vitest run test/property",
+  "test:property": "vitest run test/property",
   "mutate:full": "cosyte-mutate full",
 };
 
@@ -318,12 +318,12 @@ describe("check-gate-coverage: a gate whose name carries no recognisable prefix"
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     expect(r.stdout).toContain("pnpm run fuzz");
     expect(r.stdout).toContain("pack:docs");
-    expect(r.stdout).toContain("pnpm run test:properties");
+    expect(r.stdout).toContain("pnpm run test:property");
     expect(r.stdout).toContain("pnpm run mutate:full");
   });
 
   it("reds when the nightly property run's or the weekly mutation run's script is dropped", () => {
-    for (const script of ["test:properties", "mutate:full"]) {
+    for (const script of ["test:property", "mutate:full"]) {
       const r = run(makeTree({}, {}, [script]));
       expect(r.code, `stdout: ${r.stdout}`).toBe(1);
       expect(r.stderr).toContain(script);

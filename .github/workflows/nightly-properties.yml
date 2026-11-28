@@ -31,5 +31,5 @@ jobs:
   nightly:
     uses: cosyte/.github/.github/workflows/nightly-properties.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
-      test-cmd: "pnpm test:properties --testTimeout=600000"
+      test-cmd: "pnpm test:property --testTimeout=600000"
       property-runs: "10000"

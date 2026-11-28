@@ -80,7 +80,7 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { describe, it, expect, afterAll } from "vitest";
 
@@ -116,6 +116,16 @@ const roots: string[] = [];
 afterAll(() => {
   for (const dir of roots) rmSync(dir, { recursive: true, force: true });
 });
+
+/**
+ * The Prettier this repository formats with: the one `@cosyte/process` pins, since the repository
+ * declares no Prettier of its own.
+ */
+const PRETTIER_DIR = dirname(
+  createRequire(
+    createRequire(join(REPO_ROOT, "package.json")).resolve("@cosyte/process/package.json"),
+  ).resolve("prettier/package.json"),
+);
 
 /**
  * Build a throwaway single-package repo and run the real `changeset version` in it.
@@ -170,7 +180,7 @@ function runVersion(opts: {
   // without these two links would exercise a formatter no release ever uses. Links rather
   // than copies: pnpm's own `node_modules` entries are links already.
   mkdirSync(join(dir, "node_modules", "@cosyte"), { recursive: true });
-  symlinkSync(join(REPO_ROOT, "node_modules", "prettier"), join(dir, "node_modules", "prettier"));
+  symlinkSync(PRETTIER_DIR, join(dir, "node_modules", "prettier"));
   symlinkSync(
     join(REPO_ROOT, "node_modules", "@cosyte", "prettier-config"),
     join(dir, "node_modules", "@cosyte", "prettier-config"),

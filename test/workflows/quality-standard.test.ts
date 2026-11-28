@@ -85,11 +85,9 @@ describe("the scripts", () => {
     expect(scripts["quality:raise"]).toBe("cosyte-ratchet raise");
     expect(scripts["mutate"]).toBe("cosyte-mutate");
     expect(scripts["mutate:full"]).toBe("cosyte-mutate full");
-    expect(scripts["test:properties"]).toMatch(/^vitest run test\/property /u);
+    expect(scripts["test:property"]).toMatch(/^vitest run test\/property /u);
     for (const target of FUZZ_TARGETS) {
-      expect(scripts["test:properties"], target).toContain(
-        target.replace(/^[a-z]+-fuzz/u, "*-fuzz"),
-      );
+      expect(scripts["test:property"], target).toContain(target.replace(/^[a-z]+-fuzz/u, "*-fuzz"));
     }
   });
 });
@@ -168,7 +166,7 @@ describe("the workflow callers", () => {
     }
     const nightly = read(".github", "workflows", "nightly-properties.yml");
     expect(nightly).toContain('property-runs: "10000"');
-    expect(nightly).toMatch(/^ {6}test-cmd: "pnpm test:properties /mu);
+    expect(nightly).toMatch(/^ {6}test-cmd: "pnpm test:property /mu);
     const weekly = read(".github", "workflows", "weekly-mutation.yml");
     expect(weekly).toMatch(/^ {6}mutate-cmd: "pnpm mutate:full"$/mu);
     expect(weekly).toMatch(/^ {6}shard-count: \d+$/mu);

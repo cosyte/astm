@@ -9,3 +9,19 @@ bench-results/
 # Mutation testing (StrykerJS): the reports and the sandbox it runs in.
 reports/
 .stryker-tmp/
+
+# The lockfile is tool-owned and never formatted.
+pnpm-lock.yaml
+
+# Written by `pnpm api-surface --write` and compared with a fresh build, so never formatted here.
+release/
+
+# The shared CI, release and mutation workflows check their tooling out inside the workspace for
+# the length of a job. Those checkouts are another repository's files, never formatted here.
+.cosyte-ci-tooling/
+.cosyte-mutation-tooling/
+.cosyte-release-tooling/
+
+# Written once by test/differential/generate-reference-vectors.py from python-astm's own outputs,
+# and kept byte for byte as captured.
+test/differential/reference-vectors.json
