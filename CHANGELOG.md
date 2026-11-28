@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9
+
+### Patch Changes
+
+- 3c908fe: The package description and the README line under the badges now say the builder writes spec-clean records, in place of "spec-clean on emit", since the serializer normalizes delimiters and escapes rather than writing back the bytes it read. No code changes.
+- c864ecc: Four comments inside the record parser, which ship in the source maps under `dist/`, now describe what the code does in plain words in place of internal planning labels. No code changes.
+
 ## 0.1.8
 
 ### Patch Changes
