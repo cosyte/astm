@@ -8,13 +8,15 @@ description: "Serialize a parsed message, build records from values you supply, 
 # Write records and frames
 
 Emit is the strict half of the library: whatever it writes reads back as the records that produced
-it, and when it cannot promise that, it throws a typed error instead of writing. This page writes
+it, and when it cannot promise that, it throws a typed error instead of writing. By default it gives
+back what was read; `{ normalize: true }` rewrites it spec-clean. This page writes
 records as text, builds them from values, frames them, and handles each refusal.
 
 ## Serialize a parsed message
 
-`serializeAstmRecords` writes a message back as text with the canonical delimiters `H|\^&`, every
-record ended by `CR`:
+`serializeAstmRecords` writes a message back as text, every record ended by `CR`. By default it is
+faithful: a parsed message comes back as it was read, in the delimiter set it was read with, and a
+field you changed is re-encoded:
 
 ```ts runnable
 import { parseAstmRecords, serializeAstmRecords } from "@cosyte/astm";
@@ -22,27 +24,29 @@ import { parseAstmRecords, serializeAstmRecords } from "@cosyte/astm";
 const raw = "H|\\^&\rP|1|PRAC|LAB\rR|1|^^^687|28.6|U/L||N||F\rL|1\r";
 serializeAstmRecords(parseAstmRecords(raw)) === raw; // => true
 
-// A literal escape character is written the spec-clean way.
-serializeAstmRecords(parseAstmRecords("H|\\^&\rP|1||||O&BRIEN^PAT\rL|1\r")); // => "H|\\^&\rP|1||||O&E&BRIEN^PAT\rL|1\r"
+// A quirk the parser tolerated is written back as it arrived.
+serializeAstmRecords(parseAstmRecords("H|\\^&\rP|1||||O&BRIEN^PAT\rL|1\r")); // => "H|\\^&\rP|1||||O&BRIEN^PAT\rL|1\r"
 ```
 
-A canonical message that was already spec-clean comes back byte for byte. Otherwise the bytes can
-differ with nothing lost: emit writes the spec-clean form of what was read, so the bare `&` the
-parser kept as a literal comes back as `&E&`.
+Each record ends with `CR` whatever terminator it arrived with, and empty lines are not written.
+Everything else comes back byte for byte.
 
-To write a message back in the delimiters it arrived in, pass them as the second argument:
+Pass `{ normalize: true }` for the spec-clean rewrite: the canonical delimiters `H|\^&`, every value
+re-escaped, so the bare `&` the parser kept as a literal comes back as `&E&`. Pass `{ delimiters }`
+to write in a set of your own:
 
 ```ts runnable
 import { parseAstmRecords, serializeAstmRecords } from "@cosyte/astm";
 
 const vendor = parseAstmRecords("H#~*!\rR#1#***687#28.6#U/L##N##F\rL#1\r");
 
-serializeAstmRecords(vendor); // => "H|\\^&\rR|1|^^^687|28.6|U/L||N||F\rL|1\r"
-serializeAstmRecords(vendor, vendor.delimiters); // => "H#~*!\rR#1#***687#28.6#U/L##N##F\rL#1\r"
+serializeAstmRecords(vendor); // => "H#~*!\rR#1#***687#28.6#U/L##N##F\rL#1\r"
+serializeAstmRecords(vendor, { normalize: true }); // => "H|\\^&\rR|1|^^^687|28.6|U/L||N||F\rL|1\r"
+serializeAstmRecords(parseAstmRecords("H|\\^&\rP|1||||O&BRIEN^PAT\rL|1\r"), { normalize: true }); // => "H|\\^&\rP|1||||O&E&BRIEN^PAT\rL|1\r"
 ```
 
-Every record is written in the one set the header declares, `M` and `S` records included, so a
-stream never declares one set and uses another. [How delimiters are read and
+Every record is written in the set its header declares, `M` and `S` records included, so a stream
+never declares one set and uses another. [How delimiters are read and
 written](./delimiters.md#on-the-way-out) covers what that means for vendor sets.
 
 ## Build records from values
@@ -174,6 +178,7 @@ and `serializeField` helpers take no record, so neither refusal applies to them.
 ## Reference
 
 - [`serializeAstmRecords`](./api/README.md#serializeastmrecords),
+  [`AstmSerializeOptions`](./api/README.md#astmserializeoptions),
   [`buildAstmMessage`](./api/README.md#buildastmmessage) and
   [`MessageInput`](./api/README.md#messageinput)
 - [`composeAstmFrames`](./api/README.md#composeastmframes),

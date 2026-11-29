@@ -38,12 +38,11 @@
  *
  * The **emit** half is the conservative inverse of the record and framing layers.
  * {@link buildAstmMessage} constructs records from typed caller input, emitting only
- * the values the caller supplied; {@link serializeAstmRecords} writes them out with the
- * canonical `H|\^&` delimiters by default, re-escaping every embedded delimiter in a
- * decoded component leaf (every record type is emitted from its decoded `fields`, except that
- * `M`/`S` bytes pass through untouched when they already read correctly under the emit set, so
- * an edit to the model is reflected on emit and the whole stream goes out in the one
- * delimiter set the header declares); {@link composeAstmFrames} wraps them into frames whose
+ * the values the caller supplied; {@link serializeAstmRecords} writes a parsed message
+ * back as it was read by default, each record in the delimiter set it was read with and
+ * an edited field re-encoded, and with `{ normalize: true }` writes the canonical `H|\^&`
+ * delimiters, re-escaping every embedded delimiter in a decoded component leaf;
+ * {@link composeAstmFrames} wraps them into frames whose
  * modulo-256 checksum is
  * computed rather than accepted; and {@link serializeFramedAstm} composes the last two.
  * The protocol layer has no emit inverse by design: {@link ltpReduce} returns the actions
@@ -66,15 +65,16 @@
  */
 export const VERSION: string = "0.1.9";
 
-export { parseAstmRecords, AstmStrictError, attachComments } from "./records/parse.js";
+export { parseAstmRecords, attachComments } from "./records/parse.js";
 export {
   serializeAstmRecords,
   serializeAstmRecord,
   serializeField,
   encodeComponent,
   AstmSerializeError,
+  ASTM_SERIALIZE_ERROR_CODES,
 } from "./records/serialize.js";
-export type { AstmSerializeErrorCode } from "./records/serialize.js";
+export type { AstmSerializeErrorCode, AstmSerializeOptions } from "./records/serialize.js";
 export { buildAstmMessage } from "./records/build.js";
 export type {
   AstmRecordInput,
@@ -139,9 +139,10 @@ export type {
   UnsupportedRecord,
 } from "./records/types.js";
 
-export { FATAL_CODES, AstmParseError } from "./common/errors.js";
-export type { FatalCode } from "./common/errors.js";
+export { ASTM_FATAL_CODES, FATAL_CODES, AstmParseError } from "./common/errors.js";
+export type { AstmFatalCode, AstmParseErrorCode, FatalCode } from "./common/errors.js";
 export {
+  ASTM_WARNING_CODES,
   WARNING_CODES,
   unknownRecordType,
   fieldsUnseparated,
@@ -167,7 +168,7 @@ export {
   unreadableRedeclaration,
   profileQuirkApplied,
 } from "./common/warnings.js";
-export type { WarningCode, AstmRecordWarning } from "./common/warnings.js";
+export type { AstmWarningCode, WarningCode, AstmRecordWarning } from "./common/warnings.js";
 export type { AstmPosition } from "./common/position.js";
 
 export {
@@ -193,12 +194,11 @@ export type {
   TruncatedFieldSink,
 } from "./common/escapes.js";
 export { parseAstmDate, astmDateToLocalISO } from "./common/dates.js";
-export type { AstmDate, AstmDatePrecision } from "./common/dates.js";
-// The shared @cosyte conversion surface, beside the repo-native renderer above.
-// Same names, same shapes and the same timezone rule in every @cosyte parser, so
-// a consumer importing two of them aliases rather than relearns.
+export type { AstmDate, AstmDatePrecision, DateParts } from "./common/dates.js";
+// Deprecated conversion helpers, removed in the next minor release: conversions live in
+// @cosyte/dates, and an AstmDate is a DateParts that package reads as it is.
 export { toObject, toISO, toDate } from "./common/date-conversion.js";
-export type { DateParts, ToDateOptions } from "./common/date-conversion.js";
+export type { ToDateOptions } from "./common/date-conversion.js";
 export { recognizeUniversalTestId, primaryCode } from "./common/coding-system.js";
 export type { UniversalTestId, UniversalTestIdProvenance } from "./common/coding-system.js";
 export { deepFreeze } from "./common/freeze.js";
@@ -292,12 +292,15 @@ export type { LtpPhase, LtpState, LtpEvent, LtpAction, LtpTransition } from "./l
 
 // ── The E1381 / CLSI-LIS01 framing layer ──
 export { decodeAstmFrames } from "./frames/decode.js";
-export { composeAstmFrames, AstmFrameEncodeError } from "./frames/encode.js";
+export {
+  composeAstmFrames,
+  AstmFrameEncodeError,
+  ASTM_FRAME_ENCODE_ERROR_CODES,
+} from "./frames/encode.js";
 export type { AstmFrameEncodeErrorCode, ComposeFramesOptions } from "./frames/encode.js";
 export { parseFramedAstm, serializeFramedAstm } from "./frames/compose.js";
 export type { FramedAstmResult } from "./frames/compose.js";
 export { computeChecksum, toChecksumHex, parseChecksumHex } from "./frames/checksum.js";
-export { AstmFrameStrictError } from "./frames/errors.js";
 export {
   FRAME_WARNING_CODES,
   frameBadChecksum,

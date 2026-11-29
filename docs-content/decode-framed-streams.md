@@ -94,8 +94,8 @@ record. Read `frameWarnings` on every call: the record layer cannot report a rec
 | `ASTM_FRAME_OVERSIZE`     | a frame carried more than 240 bytes of text without a split      | kept it, and joined it if its checksum was correct |
 
 Each warning carries a frame number and a byte offset, never the record bytes. In the default
-lenient mode they are warnings; with `{ strict: true }` they are a thrown `AstmFrameStrictError` that
-carries them.
+lenient mode they are warnings; with `{ strict: true }` the first of them is thrown as an
+`AstmParseError` with that warning's code and frame position.
 
 ## Reference
 

@@ -44,10 +44,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ALL_ASTM_WARNING_CODES,
   AstmProfileDefinitionError,
-  AstmStrictError,
   SAFETY_CRITICAL_CODES,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   astmProfiles,
   defineAstmProfile,
   isSafetyCriticalCode,
@@ -59,6 +58,7 @@ import {
   type AnyAstmWarningCode,
   type AstmProfile,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 /**
  * Two messages. The first names a patient and carries one result; the second is result-only, the
@@ -99,8 +99,8 @@ const MANGLED = twoMessages(" H|\\^&|||ANALYZER^1\r");
  * Nothing here recognizes the line as a header, and nothing may start to.
  */
 const MANGLED_CODES = [
-  WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-  WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+  ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+  ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
 ];
 
 describe("an unrecognized header re-merges two messages", () => {
@@ -157,7 +157,7 @@ describe("an unrecognized header re-merges two messages", () => {
     expect(msg.warnings.map((w) => w.code)).toEqual(MANGLED_CODES);
     // Both land on the record the stray byte made unreadable; neither identifies it as a header.
     for (const w of msg.warnings) expect(w.position).toMatchObject({ recordIndex: 5 });
-    expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(AstmStrictError);
+    expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(STRICT_REJECTION);
   });
 
   /**
@@ -192,23 +192,23 @@ describe("an unrecognized header re-merges two messages", () => {
     // The loss is no longer silent: the unreadable letter is reported, and so is every record the
     // delimiters in force could not split (the tail's `O`, `R` and `L`), each at its own position.
     expect(mangled.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
-      WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
-      WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
-      WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+      ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+      ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+      ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+      ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
     ]);
     expect(
       mangled.warnings
-        .filter((w) => w.code === WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)
+        .filter((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)
         .map((w) => w.position.recordType),
     ).toEqual(["O", "R", "L"]);
     // The clean twin, whose header the reader did see, reports none of it.
     expect(clean.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+      ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
     );
     // And strict mode refuses the collapse: the code is safety-critical, so no profile reaches it.
     expect(() => parseAstmRecords(`${first} H${second}`, { strict: true })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
   });
 
@@ -246,7 +246,7 @@ describe("the type letter has a second load-bearing reader: message classificati
     expect(msg.classification.isHostQueryRequest).toBe(true);
     expect(msg.classification.hasUnrecognized).toBe(false);
     expect(msg.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
+      ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
     ]);
   });
 
@@ -261,7 +261,7 @@ describe("the type letter has a second load-bearing reader: message classificati
     expect(msg.classification.hasResults).toBe(true);
     expect(msg.classification.hasQuery).toBe(false);
     // The mangled Q record still carries its field separators, so only the letter is reported.
-    expect(msg.warnings.map((w) => w.code)).toEqual([WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE]);
+    expect(msg.warnings.map((w) => w.code)).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE]);
   });
 
   it("an unrecognized letter cannot cancel a Q that WAS read", () => {
@@ -280,27 +280,29 @@ describe("the type letter has a second load-bearing reader: message classificati
         tolerate: [{ code, rationale: "a deviation this profile expects" }],
       });
       expect(parseAstmRecords(Q_MANGLED, { profile }).warnings.map((w) => w.code)).toEqual([
-        WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+        ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
       ]);
-      expect(() => parseAstmRecords(Q_MANGLED, { strict: true, profile })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(Q_MANGLED, { strict: true, profile })).toThrow(
+        STRICT_REJECTION,
+      );
     }
   });
 });
 
 describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => {
   it("is off the tolerable allow-list and on the safety-critical set", () => {
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(false);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(true);
+    expect(isSafetyCriticalCode(ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(true);
   });
 
   it("the allow-list is exactly the codes that survived the re-derivation", () => {
     expect([...TOLERABLE_CODES].sort()).toEqual(
       [
-        WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-        WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
-        WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-        WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+        ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+        ASTM_WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
+        ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+        ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
       ].sort(),
     );
     // Still a partition: every known code is on exactly one side.
@@ -350,7 +352,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
   it("no built-in profile tolerates it", () => {
     for (const profile of Object.values(astmProfiles)) {
       expect(profile.tolerate.map((t) => t.code)).not.toContain(
-        WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+        ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
       );
     }
   });
@@ -368,14 +370,14 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       // profile tolerating a code this fixture also happens to raise re-badges THAT one and only
       // that one, which is why this asserts the survivor rather than the whole array.
       const boundary = msg.warnings.filter(
-        (w) => w.code === WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+        (w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
       );
       expect(boundary).toHaveLength(1);
       expect(boundary[0]?.expected).toBeUndefined();
       expect(msg.warnings.map((w) => w.toleratedCode)).not.toContain(
-        WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+        ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
       );
-      expect(() => parseAstmRecords(MANGLED, { strict: true, profile })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(MANGLED, { strict: true, profile })).toThrow(STRICT_REJECTION);
     }
   });
 
@@ -392,7 +394,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       lineage: ["hand-authored"],
       tolerate: [
         {
-          code: WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+          code: ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
           rationale: "built as an object literal, never passed through the factory",
         },
       ],
@@ -408,7 +410,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       // The one the profile named is untouched: not re-badged, not marked expected.
       expect(msg.warnings.every((w) => w.expected === undefined)).toBe(true);
       expect(() => parseAstmRecords(MANGLED, { strict: true, profile: handAuthored })).toThrow(
-        AstmStrictError,
+        STRICT_REJECTION,
       );
     });
 
@@ -416,7 +418,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       setDefaultAstmProfile(handAuthored);
       const msg = parseAstmRecords(MANGLED);
       expect(msg.warnings.map((w) => w.code)).toEqual(MANGLED_CODES);
-      expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(STRICT_REJECTION);
     });
 
     it("still downgrades the codes it is genuinely allowed to, so the guard is not a blanket", () => {
@@ -424,8 +426,11 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
         name: "hand-authored-mixed",
         lineage: ["hand-authored-mixed"],
         tolerate: [
-          { code: WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE, rationale: "refused at apply time" },
-          { code: WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE, rationale: "genuinely tolerable" },
+          { code: ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE, rationale: "refused at apply time" },
+          {
+            code: ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+            rationale: "genuinely tolerable",
+          },
         ],
       };
       const raw =
@@ -433,8 +438,8 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
         " H|\\^&|||sender2\rO|1|SPEC-0002\rR|1|^^^688|99.9|mmol/L||H||F\rL|1|N\r";
       const codes = parseAstmRecords(raw, { profile: alsoTolerable }).warnings.map((w) => w.code);
       // The escape warning is downgraded; the unknown-type warning is not.
-      expect(codes).toContain(WARNING_CODES.PROFILE_QUIRK_APPLIED);
-      expect(codes).toContain(WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
+      expect(codes).toContain(ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
+      expect(codes).toContain(ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
     });
   });
 });
@@ -470,7 +475,7 @@ const SURVIVORS: readonly Pair[] = [
   {
     // The second message redeclares a fully different, self-consistent delimiter set; the paired
     // stream says the same thing in the canonical set.
-    code: WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+    code: ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
     withCondition:
       "H|\\^&|||sender\rP|1||LAB-0001\rO|1|SPEC-0001\rR|1|^^^687|28.6|U/L||N||F\rL|1|N\r" +
       "H*~:#*||*sender2\rP*1**LAB-0002\rO*1*SPEC-0002\rR*1*:::688*99.9*mmol/L**H**F\rL*1*N\r",
@@ -481,7 +486,7 @@ const SURVIVORS: readonly Pair[] = [
   {
     // An escape body the codec does not recognize, inside a result value; the paired stream
     // carries the same characters with no escape delimiters around them.
-    code: WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+    code: ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
     withCondition:
       "H|\\^&|||sender\rP|1||LAB-0001\rO|1|SPEC-0001\rR|1|^^^687|28.6&Z&x|U/L||N||F\rL|1|N\r" +
       "H|\\^&|||sender2\rP|1||LAB-0002\rO|1|SPEC-0002\rR|1|^^^688|99.9|mmol/L||H||F\rL|1|N\r",
@@ -491,7 +496,7 @@ const SURVIVORS: readonly Pair[] = [
   },
   {
     // A request-information status on a Q record; the paired stream leaves that field empty.
-    code: WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
     withCondition:
       "H|\\^&|||sender\rP|1||LAB-0001\rL|1|N\r" +
       "H|\\^&|||sender2\rQ|1|^SPEC-0001|^SPEC-0001|^^^687||||||||O^F\rL|1|N\r",
@@ -562,7 +567,9 @@ describe("the surviving codes report conditions neither structural reader sees",
         const bare = parseAstmRecords(withCondition).warnings;
         const tolerated = parseAstmRecords(withCondition, { profile }).warnings;
         expect(tolerated).toHaveLength(bare.length);
-        const downgraded = tolerated.find((w) => w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED);
+        const downgraded = tolerated.find(
+          (w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+        );
         expect(downgraded?.toleratedCode).toBe(code);
       });
     });

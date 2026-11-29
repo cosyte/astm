@@ -15,7 +15,7 @@ Whether a vendor profile may tolerate a warning is decided by the library, and t
 between releases as codes are added, so ask `isSafetyCriticalCode(code)` rather than copying a list.
 [Write a vendor profile](./guides-vendor-profiles.md#the-profile-safety-gate) explains the rule.
 
-## Record warnings: `WARNING_CODES`
+## Record warnings: `ASTM_WARNING_CODES`
 
 Returned on `msg.warnings` by `parseAstmRecords`, each with a record position and never a value.
 
@@ -48,8 +48,8 @@ Returned on `msg.warnings` by `parseAstmRecords`, each with a record position an
 ## Frame warnings: `FRAME_WARNING_CODES`
 
 Returned by `decodeAstmFrames` and on `frameWarnings` from `parseFramedAstm`, each with a frame
-number and byte offset. With `{ strict: true }` they are thrown together as an
-`AstmFrameStrictError`.
+number and byte offset. With `{ strict: true }` the first one is thrown as an `AstmParseError`
+carrying its code.
 
 | Code                                                                 | Meaning                                                                                                  |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -78,14 +78,14 @@ Returned by `applyLivd`, except the last, which is on the catalog's own `warning
 | [`ASTM_LIVD_AMBIGUOUS_MAPPING`](./api/README.md#astm_livd_ambiguous_mapping)               | A vendor code matched several LOINCs that the units did not settle. All are listed and none is chosen.  |
 | [`ASTM_LIVD_CATALOG_NO_LOINC_VERSION`](./api/README.md#astm_livd_catalog_no_loinc_version) | A catalog was defined without a LOINC version. Raised once, on `catalog.warnings`, and never a refusal. |
 
-## Errors that always throw: `FATAL_CODES`
+## Errors that always throw: `ASTM_FATAL_CODES`
 
 Thrown by `parseAstmRecords` as an `AstmParseError`, in lenient mode too, when there is nothing to
 parse into a message.
 
 | Code                                                                                     | Meaning                                                 |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [`EMPTY_INPUT`](./api/README.md#empty_input)                                             | The input was empty or only whitespace.                 |
+| [`ASTM_EMPTY_INPUT`](./api/README.md#astm_empty_input)                                   | The input was empty or only whitespace.                 |
 | [`ASTM_RECORD_NO_HEADER`](./api/README.md#astm_record_no_header)                         | The first record is not an `H` header.                  |
 | [`ASTM_RECORD_UNDECLARED_DELIMITERS`](./api/README.md#astm_record_undeclared_delimiters) | The first header could not declare all four delimiters. |
 
@@ -102,7 +102,8 @@ messages](./read-several-messages.md) shows what to do instead.
 
 ## Errors from emit
 
-Thrown as an `AstmSerializeError` by the record serializer and builder
+Thrown as an `AstmSerializeError` by the record serializer and builder, with a code from
+[`ASTM_SERIALIZE_ERROR_CODES`](./api/README.md#astm_serialize_error_codes)
 ([`AstmSerializeErrorCode`](./api/README.md#astmserializeerrorcode)):
 
 | Code                              | Meaning                                                                                                            |
@@ -111,7 +112,8 @@ Thrown as an `AstmSerializeError` by the record serializer and builder
 | `ASTM_EMIT_INVALID_DELIMITERS`    | The delimiter set to write in is not one character each, holds `CR` or `LF`, or repeats a character.               |
 | `ASTM_EMIT_TYPE_LETTER_COLLISION` | A record's type letter would be escaped away under the set being written, so it would read back as another record. |
 
-Thrown as an `AstmFrameEncodeError` by `composeAstmFrames` and `serializeFramedAstm`
+Thrown as an `AstmFrameEncodeError` by `composeAstmFrames` and `serializeFramedAstm`, with a code
+from [`ASTM_FRAME_ENCODE_ERROR_CODES`](./api/README.md#astm_frame_encode_error_codes)
 ([`AstmFrameEncodeErrorCode`](./api/README.md#astmframeencodeerrorcode)):
 
 | Code                                    | Meaning                                                                |
@@ -126,7 +128,9 @@ about each.
 
 ## Errors from strict mode
 
-`{ strict: true }` turns warnings into thrown errors that carry them all: `AstmStrictError` from
-`parseAstmRecords` (record warnings) and `AstmFrameStrictError` from the frame decoder (frame
-warnings). `AstmProfileDefinitionError` is thrown by `defineAstmProfile` for a profile that breaks a
+`{ strict: true }` throws an `AstmParseError` at the first warning, from `parseAstmRecords` (a
+record warning) and from the frame decoder (a frame warning). Its `code` is that warning's code and
+its `position` is that warning's position, so the error's code type,
+[`AstmParseErrorCode`](./api/README.md#astmparseerrorcode), covers the fatal codes and both warning
+registries. `AstmProfileDefinitionError` is thrown by `defineAstmProfile` for a profile that breaks a
 rule, such as tolerating a code the safety gate refuses.

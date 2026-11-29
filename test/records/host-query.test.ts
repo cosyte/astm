@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   classifyMessage,
   orders,
   parseAstmRecords,
@@ -88,7 +88,7 @@ describe("Q record: request-information status is surfaced verbatim + flagged un
 
   it("emits a value-free ASTM_RECORD_UNINTERPRETED_QUERY_STATUS warning (code set paywalled)", () => {
     const w = msg.warnings.find(
-      (x) => x.code === WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
+      (x) => x.code === ASTM_WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
     );
     expect(w).toBeDefined();
     expect(w?.position).toMatchObject({ recordType: "Q", fieldIndex: 13 });
@@ -96,7 +96,7 @@ describe("Q record: request-information status is surfaced verbatim + flagged un
   });
 
   it("surfaces the WHOLE field-13 verbatim, multi-component or leading-empty, and always warns", () => {
-    const uninterp = WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS;
+    const uninterp = ASTM_WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS;
     // A multi-component status is the FULL field, never truncated to the first component.
     const multi = parseAstmRecords("H|\\^&\rQ|1|^S||||||||||O^F\rL|1\r");
     expect(query(multi)[0]?.requestInformationStatus).toBe("O^F");
@@ -131,7 +131,9 @@ describe("M / S records: surfaced VERBATIM, never interpreted into clinical fiel
   });
 
   it("does not warn on M/S (they are modeled, not unknown types) and does not classify them as results", () => {
-    expect(msg.warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(false);
+    expect(msg.warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE)).toBe(
+      false,
+    );
     expect(msg.classification.hasResults).toBe(false);
     expect(msg.classification.kind).toBe("indeterminate"); // QC/maintenance: no Q/R/O
   });
@@ -158,7 +160,9 @@ describe("classifyMessage: the pure classifier and the Q-dominates fail-safe", (
     expect(msg.classification.kind).toBe("host-query");
     expect(msg.classification.isHostQueryRequest).toBe(true);
     expect(msg.classification.hasResults).toBe(true); // the R is still surfaced, never dropped
-    const w = msg.warnings.find((x) => x.code === WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND);
+    const w = msg.warnings.find(
+      (x) => x.code === ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
+    );
     expect(w).toBeDefined();
     expect(w?.position).toMatchObject({ recordType: "H" });
   });

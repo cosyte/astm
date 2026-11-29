@@ -15,8 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AstmParseError,
-  AstmStrictError,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   defineAstmProfile,
   AstmProfileDefinitionError,
   parseAstmRecords,
@@ -24,6 +23,7 @@ import {
   messages,
   type ResultRecord,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 /**
  * These fixtures are multi-message streams, so the flat `results()` refuses them
@@ -72,8 +72,8 @@ describe("a later header that redeclares the delimiters", () => {
 
   it("warns that the set changed, and that the new set is non-canonical", () => {
     expect(msg.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
     ]);
     expect(msg.warnings[0]?.position).toEqual({ recordIndex: 5, recordType: "H" });
   });
@@ -102,8 +102,12 @@ describe("a later header that redeclares the delimiters", () => {
     expect(msg.delimiters).toEqual({ field: "|", repeat: "\\", component: "^", escape: "&" });
   });
 
-  it("emits a stream whose records survive a re-read (both messages in one set)", () => {
-    const reparsed = parseAstmRecords(serializeAstmRecords(msg));
+  it("writes each message back in the set it was read with, by default", () => {
+    expect(serializeAstmRecords(msg)).toBe(MSG_CANONICAL + MSG_REDECLARED);
+  });
+
+  it("emits a stream whose records survive a re-read when normalized (both messages in one set)", () => {
+    const reparsed = parseAstmRecords(serializeAstmRecords(msg, { normalize: true }));
     expect(
       messages(reparsed).flatMap((m) =>
         m.results.map((r: ResultRecord) => [r.value, r.units, r.abnormalFlags]),
@@ -120,7 +124,7 @@ describe("a later header that redeclares the delimiters", () => {
 
   it("is rejected by strict mode, where before the fix it was silently accepted", () => {
     expect(() => parseAstmRecords(MSG_CANONICAL + MSG_REDECLARED, { strict: true })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
   });
 });
@@ -131,9 +135,9 @@ describe("a later header that redeclares back to the canonical set", () => {
   it("warns that the set changed, and does not call the canonical set non-standard", () => {
     expect(msg.warnings.map((w) => [w.code, w.position.recordIndex])).toEqual([
       // The FIRST header's own non-canonical set, reported where it was declared.
-      [WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, 0],
+      [ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, 0],
       // The change back, with no non-standard warning: the set now in force is canonical.
-      [WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, 5],
+      [ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, 5],
     ]);
   });
 
@@ -167,7 +171,7 @@ describe("a later header that restates the set already in force", () => {
 describe("a later header that cannot declare a usable set", () => {
   it("keeps the set in force and warns when the declaration is too short", () => {
     const raw = "H|\\^&|||sender\rL|1|N\rH|\rR|1|^^^688|99.9|mmol/L||H||F\rL|1|N\r";
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION]);
     // Records after it are still read with the previous set, so nothing is lost.
     expect(resultsOfMessage(raw, 1)[0]?.value).toBe("99.9");
   });
@@ -176,7 +180,7 @@ describe("a later header that cannot declare a usable set", () => {
     // `H*~*#`: the field separator `*` reappears as the component separator, so the four roles
     // are indistinguishable and the declaration is refused rather than mis-split.
     const raw = "H|\\^&|||sender\rL|1|N\rH*~*#***s2\rR|1|^^^688|99.9|mmol/L||H||F\rL|1|N\r";
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION]);
   });
 
   it("reports the inherited set as that header's provenance rather than guessing one", () => {
@@ -207,7 +211,7 @@ describe("a redeclaration with no intervening terminator", () => {
     const msg = parseAstmRecords(raw);
     expect(messages(msg)[1]?.results[0]?.value).toBe("99.9");
     expect(msg.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
     );
   });
 });
@@ -218,7 +222,10 @@ describe("the new codes are outside the profile tolerance allow-list", () => {
       defineAstmProfile({
         name: "rogue",
         tolerate: [
-          { code: WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, rationale: "should be refused" },
+          {
+            code: ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
+            rationale: "should be refused",
+          },
         ],
       }),
     ).toThrow(AstmProfileDefinitionError);
@@ -229,7 +236,7 @@ describe("the new codes are outside the profile tolerance allow-list", () => {
       defineAstmProfile({
         name: "rogue",
         tolerate: [
-          { code: WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION, rationale: "refused" },
+          { code: ASTM_WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION, rationale: "refused" },
         ],
       }),
     ).toThrow(/safety-critical/u);

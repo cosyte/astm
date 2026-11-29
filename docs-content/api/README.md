@@ -182,7 +182,7 @@ try {
 
 ###### code?
 
-[`AstmFrameEncodeErrorCode`](#astmframeencodeerrorcode-1) = `"ASTM_FRAME_EMPTY_RECORD"`
+[`AstmFrameEncodeErrorCode`](#astmframeencodeerrorcode-1) = `ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_EMPTY_RECORD`
 
 ###### characterIndex?
 
@@ -222,65 +222,15 @@ Index of the offending record within the input, when applicable.
 
 ***
 
-### AstmFrameStrictError
-
-Thrown by [decodeAstmFrames](#decodeastmframes) in `strict` mode when the lenient codec would
-otherwise have accumulated one or more frame warnings (a bad checksum, a
-sequence gap, an unterminated frame, or an oversize frame). Carries every
-warning (code + position, never the frame's record bytes) so a caller can see
-each deviation.
-
-#### Example
-
-```ts
-import { decodeAstmFrames, AstmFrameStrictError } from "@cosyte/astm";
-try {
-  decodeAstmFrames(someFramedBytes, { strict: true });
-} catch (err) {
-  if (err instanceof AstmFrameStrictError) err.warnings.length; // >= 1
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new AstmFrameStrictError**(`warnings`): [`AstmFrameStrictError`](#astmframestricterror)
-
-**`Internal`**
-
-###### Parameters
-
-###### warnings
-
-readonly [`AstmFrameWarning`](#astmframewarning)[]
-
-###### Returns
-
-[`AstmFrameStrictError`](#astmframestricterror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### warnings
-
-> `readonly` **warnings**: readonly [`AstmFrameWarning`](#astmframewarning)[]
-
-***
-
 ### AstmParseError
 
-Thrown by [parseAstmRecords](#parseastmrecords) when the input violates one of the Tier-3
-unrecoverable structural rules (empty input, no leading `H`, or an `H` that
-cannot declare its delimiters). Carries positional context so consumers can
-log an actionable error.
+Thrown by [parseAstmRecords](#parseastmrecords), [decodeAstmFrames](#decodeastmframes) and [parseFramedAstm](#parseframedastm): on a
+Tier-3 fatal (empty input, no leading `H`, or an `H` that cannot declare its delimiters) in every
+mode, and, when `strict` is set, at the first warning the lenient parse would have recorded.
+
+Narrow on `code`. A fatal carries a code from [ASTM\_FATAL\_CODES](#astm_fatal_codes); a strict-mode rejection
+carries the code of the warning it rejected, and its `position` is that warning's position, an
+[AstmPosition](#astmposition) on the record layer or an [AstmFramePosition](#astmframeposition) on the frame layer.
 
 **PHI:** the error carries a stable code + position only, never a field value.
 
@@ -289,10 +239,10 @@ log an actionable error.
 ```ts
 import { parseAstmRecords, AstmParseError } from "@cosyte/astm";
 try {
-  parseAstmRecords("P|1");
+  parseAstmRecords("H|\\^&\rZ|1\r", { strict: true });
 } catch (err) {
-  if (err instanceof AstmParseError && err.code === "ASTM_RECORD_NO_HEADER") {
-    // err.position is available; err carries no field value
+  if (err instanceof AstmParseError && err.code === "ASTM_RECORD_UNKNOWN_TYPE") {
+    // err.position.recordIndex is 1; err carries no field value
   }
 }
 ```
@@ -316,7 +266,7 @@ populates positional context and no PHI-bearing snippet is ever attached.
 
 ###### code
 
-[`FatalCode`](#fatalcode)
+[`AstmParseErrorCode`](#astmparseerrorcode-1)
 
 ###### message
 
@@ -324,7 +274,7 @@ populates positional context and no PHI-bearing snippet is ever attached.
 
 ###### position
 
-[`AstmPosition`](#astmposition)
+[`AstmPosition`](#astmposition) \| [`AstmFramePosition`](#astmframeposition)
 
 ###### Returns
 
@@ -338,11 +288,11 @@ populates positional context and no PHI-bearing snippet is ever attached.
 
 ##### code
 
-> `readonly` **code**: [`FatalCode`](#fatalcode)
+> `readonly` **code**: [`AstmParseErrorCode`](#astmparseerrorcode-1)
 
 ##### position
 
-> `readonly` **position**: [`AstmPosition`](#astmposition)
+> `readonly` **position**: [`AstmPosition`](#astmposition) \| [`AstmFramePosition`](#astmframeposition)
 
 ***
 
@@ -462,7 +412,7 @@ try {
 
 ###### code?
 
-[`AstmSerializeErrorCode`](#astmserializeerrorcode-1) = `"ASTM_EMIT_UNENCODABLE_VALUE"`
+[`AstmSerializeErrorCode`](#astmserializeerrorcode-1) = `ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_UNENCODABLE_VALUE`
 
 ###### Returns
 
@@ -488,57 +438,6 @@ letter the set being emitted with would escape away.
 > `readonly` `optional` **recordIndex?**: `number`
 
 0-based ordinal of the record within the message, when known.
-
-***
-
-### AstmStrictError
-
-Thrown by [parseAstmRecords](#parseastmrecords) in `strict` mode when the lenient parser
-would otherwise have accumulated one or more Tier-2 warnings. Carries the
-warnings (code + position, never a value) so a caller can see every deviation.
-
-#### Example
-
-```ts
-import { parseAstmRecords, AstmStrictError } from "@cosyte/astm";
-try {
-  parseAstmRecords("H|\\^&\rZ|1\r", { strict: true });
-} catch (err) {
-  if (err instanceof AstmStrictError) err.warnings.length; // >= 1
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new AstmStrictError**(`warnings`): [`AstmStrictError`](#astmstricterror)
-
-**`Internal`**
-
-###### Parameters
-
-###### warnings
-
-readonly [`AstmRecordWarning`](#astmrecordwarning)[]
-
-###### Returns
-
-[`AstmStrictError`](#astmstricterror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### warnings
-
-> `readonly` **warnings**: readonly [`AstmRecordWarning`](#astmrecordwarning)[]
 
 ## Interfaces
 
@@ -606,6 +505,11 @@ exactly as far as [AstmDate.precision](#precision). Absent components are left
 `undefined` rather than defaulted, so a consumer can tell "midnight" from
 "no time given". No timezone is modeled: the value is instrument-local.
 
+It is a [DateParts](#dateparts), so it is passed to `@cosyte/dates` as it is: `toISO(date)` renders it
+at the precision it states, and `validateParts(date)` refuses a component out of calendar range
+(month 13, February 30) that this lenient reader keeps as written. Its other keys (`raw`,
+`precision`, `truncated`) are not part of that shape, and `@cosyte/dates` reads past them.
+
 #### Example
 
 ```ts
@@ -615,23 +519,71 @@ d?.precision; // "day"
 d?.hour;      // undefined  (not 0)
 ```
 
+#### Extends
+
+- [`DateParts`](#dateparts)
+
 #### Properties
 
 ##### day?
 
 > `readonly` `optional` **day?**: `number`
 
+Day of month, 1 to 31.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`day`](#day-1)
+
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second digits. Never populated here: this parser keeps no fractional second.
+
+###### Inherited from
+
+[`DateParts`](#dateparts).[`fraction`](#fraction-1)
+
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
+
+Hour of day, 0 to 23.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`hour`](#hour-1)
 
 ##### minute?
 
 > `readonly` `optional` **minute?**: `number`
 
+Minute of hour, 0 to 59.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`minute`](#minute-1)
+
 ##### month?
 
 > `readonly` `optional` **month?**: `number`
+
+Calendar month, **1 to 12**, as the standard states it.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`month`](#month-1)
+
+##### offsetMinutes?
+
+> `readonly` `optional` **offsetMinutes?**: `number`
+
+Signed minutes east of UTC. Never populated here: ASTM states no offset.
+
+###### Inherited from
+
+[`DateParts`](#dateparts).[`offsetMinutes`](#offsetminutes-1)
 
 ##### precision
 
@@ -649,6 +601,12 @@ The raw digit string as it appeared on the wire.
 
 > `readonly` `optional` **second?**: `number`
 
+Second of minute, 0 to 59.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`second`](#second-1)
+
 ##### truncated?
 
 > `readonly` `optional` **truncated?**: `true`
@@ -664,6 +622,12 @@ time**. Absent (never `false`) for a clean value. A caller surfaces this as a va
 
 > `readonly` **year**: `number`
 
+Four-digit calendar year: always present, because every ASTM timestamp opens with one.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`year`](#year-1)
+
 ***
 
 ### AstmField
@@ -674,6 +638,10 @@ preserves the exact wire text of the field for round-trip and audit.
 
 `components` is the first repeat's components (the common single-repeat case);
 `repeats` holds every repeat when a field uses the repeat delimiter.
+
+The default emit writes `raw` back when it still decodes to `repeats` in the set being
+written, and re-encodes `repeats` when it does not, so a value is changed by editing
+`repeats` and `components`.
 
 #### Properties
 
@@ -967,13 +935,13 @@ message on its own with `classifyMessage(m.records)` over `messages()`.
 
 ##### delimiters
 
-> `readonly` **delimiters**: [`Delimiters`](#delimiters-2)
+> `readonly` **delimiters**: [`Delimiters`](#delimiters-3)
 
 The delimiters the **first** header declared.
 
 A stream may carry several messages (`H` … `L`), and a later header may declare a different set,
 which is honored from that header onward. So this is not necessarily the set every record was
-read with: each header reports its own on [HeaderRecord.delimiters](#delimiters-3), and a change is
+read with: each header reports its own on [HeaderRecord.delimiters](#delimiters-4), and a change is
 flagged `ASTM_RECORD_DELIMITERS_REDECLARED`.
 
 ##### header
@@ -989,7 +957,7 @@ The **first** header in the stream. A multi-header stream's later headers are in
 The vendor profile that was active for this parse, when one applied: its
 `name` and resolved `lineage` (attribution only; the profile object itself is
 not embedded). Absent when no profile applied. A profile that tolerated a
-deviation shows up as a `PROFILE_QUIRK_APPLIED` entry in [AstmMessage.warnings](#warnings-2), not
+deviation shows up as a `PROFILE_QUIRK_APPLIED` entry in [AstmMessage.warnings](#warnings), not
 here.
 
 ###### lineage
@@ -1061,7 +1029,7 @@ At least one record's type letter was **not recognized** (an
 
 Any of them may have been a `Q`, which is why records that include one are classified
 `indeterminate` unless a `Q` was read outright. `ASTM_RECORD_UNKNOWN_TYPE` reports the same
-condition on [AstmMessage.warnings](#warnings-2).
+condition on [AstmMessage.warnings](#warnings).
 
 ##### isHostQueryRequest
 
@@ -1106,8 +1074,8 @@ single call. Omit to use the default, or no profile when none is registered.
 
 > `readonly` `optional` **strict?**: `boolean`
 
-When `true`, escalate any Tier-2 deviation to a thrown [AstmStrictError](#astmstricterror)
-instead of accumulating a warning. Off by default. A deviation a profile
+When `true`, throw an `AstmParseError` at the first Tier-2 deviation, with that
+warning's code and position, instead of accumulating a warning. Off by default. A deviation a profile
 *expected* (a `PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
 benign, and still recorded.
 
@@ -1363,15 +1331,15 @@ const w: AstmRecordWarning = {
 
 ##### code
 
-> `readonly` **code**: [`WarningCode`](#warningcode)
+> `readonly` **code**: [`AstmWarningCode`](#astmwarningcode)
 
 ##### expected?
 
 > `readonly` `optional` **expected?**: `boolean`
 
 `true` when an active vendor [AstmProfile](#astmprofile) *expected* this deviation and re-badged it as a
-[WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied). An `expected` warning does **not** escalate to a
-thrown `AstmStrictError` in strict mode (the whole point of the profile is that this deviation is
+[ASTM\_WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied). An `expected` warning does **not** escalate to a
+thrown `AstmParseError` in strict mode (the whole point of the profile is that this deviation is
 known and benign): it is still recorded, so nothing is hidden. Absent on an untolerated warning.
 
 ##### message
@@ -1392,10 +1360,45 @@ The name of the [AstmProfile](#astmprofile) that tolerated this warning, when `e
 
 ##### toleratedCode?
 
-> `readonly` `optional` **toleratedCode?**: [`WarningCode`](#warningcode)
+> `readonly` `optional` **toleratedCode?**: [`AstmWarningCode`](#astmwarningcode)
 
-When `code` is [WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied), the original warning code the profile
+When `code` is [ASTM\_WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied), the original warning code the profile
 tolerated, so a consumer can still see *which* deviation was re-badged as expected.
+
+***
+
+### AstmSerializeOptions
+
+Options for [serializeAstmRecords](#serializeastmrecords), [serializeAstmRecord](#serializeastmrecord) and
+`serializeFramedAstm`. With neither set, emit is faithful: each record goes out in the
+delimiter set it was read with, and each field as it was read wherever that text still reads
+back as the field the record models.
+
+#### Example
+
+```ts
+import { parseAstmRecords, serializeAstmRecords, type AstmSerializeOptions } from "@cosyte/astm";
+const clean: AstmSerializeOptions = { normalize: true };
+serializeAstmRecords(parseAstmRecords("H*\\^&\rL*1\r"), clean); // "H|\\^&\rL|1\r"
+```
+
+#### Properties
+
+##### delimiters?
+
+> `readonly` `optional` **delimiters?**: [`Delimiters`](#delimiters-3)
+
+The delimiter set to write every record in, in place of the set each record was read with. It
+is checked before anything is written (`ASTM_EMIT_INVALID_DELIMITERS`). Without `normalize`, a
+field whose text as read still reads back under this set keeps that text.
+
+##### normalize?
+
+> `readonly` `optional` **normalize?**: `boolean`
+
+Re-encode every record from its decoded fields, in `delimiters` or, when that is not set, the
+canonical `H|\^&` set: the spec-clean rewrite. Off by default, when what was read is written
+back as it was read.
 
 ***
 
@@ -1416,7 +1419,7 @@ Every `C` (comment) record in this message, in wire order.
 
 ##### delimiters
 
-> `readonly` **delimiters**: [`Delimiters`](#delimiters-2)
+> `readonly` **delimiters**: [`Delimiters`](#delimiters-3)
 
 The delimiter set in force for this message: the header's own resolved set, which is
 the set its records were actually read with. When a later header's declaration was
@@ -1675,27 +1678,29 @@ A value outside `0`-`7`, or one that is not a whole number, is refused with
 
 ### DateParts
 
-The calendar components a parsed value actually stated: the shared return
-shape of [toObject](#toobject) across every `@cosyte` parser.
+The calendar components of a date: the one `DateParts` shape `@cosyte/dates` defines, shared by
+every Cosyte parser, so a value read here is passed to that package's conversions as it is.
 
-Every value is a `number` and `month` is **spec-native 1 to 12**, never the JS
-`Date` 0 to 11. A component the value did not state is **absent**: the key is
-not present at all, rather than present and `undefined`, so `Object.keys()` of
-the result is exactly the set of stated components and the value's precision is
-recoverable from it. There is no `precision`, `raw`, `valid` or `truncated` key:
-this is the calendar reading, not the parse record.
+Every value is a `number` and `month` is **spec-native 1 to 12**, never the JS `Date` 0 to 11. A
+component a value did not state is **absent**: the key is not present at all, rather than present
+and `undefined`. The year is four digits as stated (`50` is the year 50, not 1950), and sub-second
+digits are kept as `fraction`.
 
-Deleting `offsetMinutes` leaves an object `Temporal.PlainDateTime.from` and
-luxon's `DateTime.fromObject` accept with no key rename and no value
-adjustment, which is why the keys are singular and the month is 1-based.
-Neither library is a dependency of this package: the shape is the interop, not
-an import.
+`fraction` and `offsetMinutes` are **never populated by this package**: an ASTM timestamp carries
+no timezone, and this parser keeps no fractional-second component (any digits past the seconds
+stay in [AstmDate.raw](#raw-1)). They are declared so that code written over two Cosyte parsers
+reads one shape.
 
-`millisecond` and `offsetMinutes` belong to the shared shape and are **never
-populated by this package**: an ASTM timestamp carries no timezone, and this
-parser retains no fractional-second component (the digits stay in
-[AstmDate.raw](#raw-1)). They are declared so that code written over two
-`@cosyte` parsers reads one shape rather than two.
+#### Example
+
+```ts
+import type { DateParts } from "@cosyte/astm";
+const collected: DateParts = { year: 2024, month: 3, day: 15 };
+```
+
+#### Extended by
+
+- [`AstmDate`](#astmdate)
 
 #### Properties
 
@@ -1705,17 +1710,17 @@ parser retains no fractional-second component (the digits stay in
 
 Day of month, 1 to 31.
 
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second digits. Never populated here: this parser keeps no fractional second.
+
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
 
 Hour of day, 0 to 23.
-
-##### millisecond?
-
-> `readonly` `optional` **millisecond?**: `number`
-
-Millisecond. Never populated here: this parser retains no fractional second.
 
 ##### minute?
 
@@ -1981,9 +1986,9 @@ Options for [decodeAstmFrames](#decodeastmframes). Lenient by default (Postel's 
 
 > `readonly` `optional` **strict?**: `boolean`
 
-When `true`, escalate any tolerated frame deviation (bad checksum, sequence
-gap, unterminated, oversize) to a thrown [AstmFrameStrictError](#astmframestricterror) instead
-of accumulating a warning. Off by default.
+When `true`, throw an `AstmParseError` at the first tolerated frame deviation
+(bad checksum, sequence gap, unterminated, oversize), with that warning's code
+and frame position, instead of accumulating a warning. Off by default.
 
 ***
 
@@ -2013,7 +2018,7 @@ The `H` (header) record. Carries the delimiters it declared as provenance.
 
 ##### delimiters
 
-> `readonly` **delimiters**: [`Delimiters`](#delimiters-2)
+> `readonly` **delimiters**: [`Delimiters`](#delimiters-3)
 
 The four delimiters **this** header put into force: the set its own fields, and every record
 after it, were read with.
@@ -2046,10 +2051,12 @@ read after that returns the same frozen array. Object keys, spread, `JSON.string
 The header's exact wire text (terminator excluded), kept as **provenance**: the
 delimiters are read from this raw text, never from [RecordBase.fields](#fields-2).
 
-It is **not** what the serializer emits from. To change a header field, edit
+The default emit writes this line back as it is when it still reads back as the
+header's [RecordBase.fields](#fields-2) in the set being written, and rebuilds the header
+from its fields when it does not. To change a header field, edit
 [RecordBase.fields](#fields-2): `fields[0]` is the type letter, `fields[1]` is the
 delimiter declaration, and the header's ASTM data fields follow from `fields[2]`.
-Editing this string instead has no effect on emit.
+Editing this string instead does not change a field.
 
 ##### recordIndex
 
@@ -2445,7 +2452,7 @@ onto every annotation this catalog produces ([LivdAnnotation.catalogLoincVersion
 mapping can be reproduced later. It is **provenance the consumer declared**, never a statement
 that any LOINC was checked against it: nothing here validates a LOINC or a LOINC version.
 
-Declaring none is allowed and surfaces a value-free warning on [LivdCatalog.warnings](#warnings-5);
+Declaring none is allowed and surfaces a value-free warning on [LivdCatalog.warnings](#warnings-3);
 the catalog is still built and every answer is unchanged.
 
 ##### publicationVersion?
@@ -2486,7 +2493,7 @@ never per `no-vendor-code`/`no-code`, where no lookup happened at all.
 
 Per-record only. A warning about the CATALOG, such as one declaring no LOINC
 version, is raised where the catalog is defined and stays on
-[LivdCatalog.warnings](#warnings-5): it implicates no record, so it never joins this
+[LivdCatalog.warnings](#warnings-3): it implicates no record, so it never joins this
 stream and never changes its codes, its order or its length.
 
 ***
@@ -2675,7 +2682,7 @@ emitted against would recover the fields this record models: always the case whe
 the record is already in those delimiters, and also when it carries no delimiter
 either set would split on. Otherwise the record is re-encoded from
 [RecordBase.fields](#fields-2), so the row can never go out in delimiters the header does
-not declare. To change a value, edit `fields`; editing this string has no effect on emit.
+not declare. To change a value, edit `fields`; editing this string does not change a field.
 
 ##### recordIndex
 
@@ -3671,7 +3678,7 @@ emitted against would recover the fields this record models: always the case whe
 the record is already in those delimiters, and also when it carries no delimiter
 either set would split on. Otherwise the record is re-encoded from
 [RecordBase.fields](#fields-2), so the row can never go out in delimiters the header does
-not declare. To change a value, edit `fields`; editing this string has no effect on emit.
+not declare. To change a value, edit `fields`; editing this string does not change a field.
 
 ##### recordIndex
 
@@ -3742,13 +3749,18 @@ The record's raw type letter.
 
 ***
 
-### ToDateOptions
+### ~~ToDateOptions~~
 
 The options [toDate](#todate) accepts. Carries `assumeOffsetMinutes` and nothing else.
 
+#### Deprecated
+
+`@cosyte/dates` takes the zone as its own `ZoneOptions`. This type is removed in the
+  next minor release, with [toDate](#todate).
+
 #### Properties
 
-##### assumeOffsetMinutes?
+##### ~~assumeOffsetMinutes?~~
 
 > `readonly` `optional` **assumeOffsetMinutes?**: `number`
 
@@ -4032,7 +4044,7 @@ A value from [AMBIGUOUS\_CODES](#ambiguous_codes): the discriminant on [AstmAmbi
 
 ### AnyAstmWarningCode
 
-> **AnyAstmWarningCode** = [`WarningCode`](#warningcode) \| [`FrameWarningCode`](#framewarningcode) \| [`LtpWarningCode`](#ltpwarningcode)
+> **AnyAstmWarningCode** = [`AstmWarningCode`](#astmwarningcode) \| [`FrameWarningCode`](#framewarningcode) \| [`LtpWarningCode`](#ltpwarningcode)
 
 Any warning code from any of the three registries: the record layer
 (`ASTM_RECORD_*` / `ASTM_NONSTANDARD_DELIMITERS` / `ASTM_UNKNOWN_ESCAPE_SEQUENCE`),
@@ -4051,9 +4063,17 @@ The precision to which an [AstmDate](#astmdate) is populated.
 
 ***
 
+### AstmFatalCode
+
+> **AstmFatalCode** = *typeof* [`ASTM_FATAL_CODES`](#astm_fatal_codes)\[keyof *typeof* [`ASTM_FATAL_CODES`](#astm_fatal_codes)\]
+
+A value from [ASTM\_FATAL\_CODES](#astm_fatal_codes): the type carried by a thrown [AstmParseError](#astmparseerror).
+
+***
+
 ### AstmFrameEncodeErrorCode
 
-> **AstmFrameEncodeErrorCode** = `"ASTM_FRAME_EMPTY_RECORD"` \| `"ASTM_FRAME_UNENCODABLE_CHARACTER"` \| `"ASTM_FRAME_RESERVED_BYTE"` \| `"ASTM_FRAME_INVALID_START_FRAME_NUMBER"`
+> **AstmFrameEncodeErrorCode** = *typeof* [`ASTM_FRAME_ENCODE_ERROR_CODES`](#astm_frame_encode_error_codes)\[keyof *typeof* [`ASTM_FRAME_ENCODE_ERROR_CODES`](#astm_frame_encode_error_codes)\]
 
 The reasons [composeAstmFrames](#composeastmframes) refuses rather than emitting bytes that
 are not the record it was handed.
@@ -4110,6 +4130,17 @@ How the host-query flow classifies a set of records: one message's under
 
 ***
 
+### AstmParseErrorCode
+
+> **AstmParseErrorCode** = [`AstmFatalCode`](#astmfatalcode) \| [`AstmWarningCode`](#astmwarningcode) \| [`FrameWarningCode`](#framewarningcode)
+
+Every code an [AstmParseError](#astmparseerror) can carry: a fatal code from [ASTM\_FATAL\_CODES](#astm_fatal_codes), or,
+when `strict` is set, the code of the first warning the parse would have recorded (a record
+warning from [ASTM\_WARNING\_CODES](#astm_warning_codes), or a frame warning from `FRAME_WARNING_CODES` on the
+frame decoder).
+
+***
+
 ### AstmRecord
 
 > **AstmRecord** = [`HeaderRecord`](#headerrecord) \| [`PatientRecord`](#patientrecord) \| [`OrderRecord`](#orderrecord) \| [`ResultRecord`](#resultrecord) \| [`CommentRecord`](#commentrecord) \| [`QueryRecord`](#queryrecord) \| [`ManufacturerRecord`](#manufacturerrecord) \| [`ScientificRecord`](#scientificrecord) \| [`TerminatorRecord`](#terminatorrecord) \| [`UnsupportedRecord`](#unsupportedrecord)
@@ -4128,7 +4159,7 @@ Any record the message builder can emit (the terminator `L` is appended automati
 
 ### AstmSerializeErrorCode
 
-> **AstmSerializeErrorCode** = `"ASTM_EMIT_UNENCODABLE_VALUE"` \| `"ASTM_EMIT_INVALID_DELIMITERS"` \| `"ASTM_EMIT_TYPE_LETTER_COLLISION"`
+> **AstmSerializeErrorCode** = *typeof* [`ASTM_SERIALIZE_ERROR_CODES`](#astm_serialize_error_codes)\[keyof *typeof* [`ASTM_SERIALIZE_ERROR_CODES`](#astm_serialize_error_codes)\]
 
 The reasons emit refuses rather than writing a stream that cannot be read back.
 
@@ -4151,6 +4182,16 @@ The reasons emit refuses rather than writing a stream that cannot be read back.
 import type { AstmSerializeErrorCode } from "@cosyte/astm";
 const code: AstmSerializeErrorCode = "ASTM_EMIT_INVALID_DELIMITERS";
 ```
+
+***
+
+### AstmWarningCode
+
+> **AstmWarningCode** = *typeof* [`ASTM_WARNING_CODES`](#astm_warning_codes)\[keyof *typeof* [`ASTM_WARNING_CODES`](#astm_warning_codes)\]
+
+Discriminant type for [AstmRecordWarning.code](#code-10). Narrowing by this code
+lets consumers write exhaustive `switch` blocks and guarantees a typo-free
+comparison against [ASTM\_WARNING\_CODES](#astm_warning_codes).
 
 ***
 
@@ -4177,17 +4218,21 @@ them describe records that are **not** short.
 
 ### DelimiterReadResult
 
-> **DelimiterReadResult** = \{ `delimiters`: [`Delimiters`](#delimiters-2); `ok`: `true`; \} \| \{ `fault`: [`DelimiterDeclarationFault`](#delimiterdeclarationfault); `ok`: `false`; \}
+> **DelimiterReadResult** = \{ `delimiters`: [`Delimiters`](#delimiters-3); `ok`: `true`; \} \| \{ `fault`: [`DelimiterDeclarationFault`](#delimiterdeclarationfault); `ok`: `false`; \}
 
 The result of reading delimiters from a header record: either resolved or a named failure.
 
 ***
 
-### FatalCode
+### ~~FatalCode~~
 
-> **FatalCode** = *typeof* [`FATAL_CODES`](#fatal_codes)\[keyof *typeof* [`FATAL_CODES`](#fatal_codes)\]
+> **FatalCode** = [`AstmFatalCode`](#astmfatalcode)
 
-A value from [FATAL\_CODES](#fatal_codes): the type carried by a thrown [AstmParseError](#astmparseerror).
+The earlier name of [AstmFatalCode](#astmfatalcode), kept for one minor release.
+
+#### Deprecated
+
+Use [AstmFatalCode](#astmfatalcode). This name is removed in the next minor release.
 
 ***
 
@@ -5045,13 +5090,15 @@ code system or an explicit "no citable source". Discriminate on
 
 ***
 
-### WarningCode
+### ~~WarningCode~~
 
-> **WarningCode** = *typeof* [`WARNING_CODES`](#warning_codes)\[keyof *typeof* [`WARNING_CODES`](#warning_codes)\]
+> **WarningCode** = [`AstmWarningCode`](#astmwarningcode)
 
-Discriminant type for [AstmRecordWarning.code](#code-10). Narrowing by this code
-lets consumers write exhaustive `switch` blocks and guarantees a typo-free
-comparison against [WARNING\_CODES](#warning_codes).
+The earlier name of [AstmWarningCode](#astmwarningcode), kept for one minor release.
+
+#### Deprecated
+
+Use [AstmWarningCode](#astmwarningcode). This name is removed in the next minor release.
 
 ## Variables
 
@@ -5170,11 +5217,719 @@ End of transmission (`0x04`): the sender terminated the transfer; the line retur
 
 ***
 
+### ASTM\_FATAL\_CODES
+
+> `const` **ASTM\_FATAL\_CODES**: `object`
+
+Stable string codes for every Tier-3 fatal the record parser may throw.
+Consumers narrow on `err.code` to react to specific structural failures.
+Renaming a code is a **breaking change**.
+
+#### Type Declaration
+
+##### ASTM\_EMPTY\_INPUT
+
+> `readonly` **ASTM\_EMPTY\_INPUT**: `"ASTM_EMPTY_INPUT"` = `"ASTM_EMPTY_INPUT"`
+
+Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
+
+##### ASTM\_RECORD\_NO\_HEADER
+
+> `readonly` **ASTM\_RECORD\_NO\_HEADER**: `"ASTM_RECORD_NO_HEADER"` = `"ASTM_RECORD_NO_HEADER"`
+
+The first record is not an `H` (header) record: an ASTM message must lead with `H`.
+
+##### ASTM\_RECORD\_UNDECLARED\_DELIMITERS
+
+> `readonly` **ASTM\_RECORD\_UNDECLARED\_DELIMITERS**: `"ASTM_RECORD_UNDECLARED_DELIMITERS"` = `"ASTM_RECORD_UNDECLARED_DELIMITERS"`
+
+The first `H` record could not declare all four delimiters (field/repeat/component/escape).
+One code, four reasons, and the message says which: the record is not a header, it is shorter
+than a header plus a three-character definition, its definition field holds fewer than three
+characters before the next field separator, or its field separator is also one of the other
+three. Only the second of those is "too short", so read the message rather than assuming it.
+
+**Two of the four cannot be reached on this fatal, and are not dead code.** A first record that
+is not an `H` raises `ASTM_RECORD_NO_HEADER` before the declaration is ever read, and a field
+separator reused among the other three ends the delimiter definition where it appears, so the
+truncation reason answers first. The reader names all four because it is also called directly
+and on later headers, where the same conditions are a warning rather than this fatal.
+
+#### Example
+
+```ts
+import { parseAstmRecords, ASTM_FATAL_CODES, AstmParseError } from "@cosyte/astm";
+try {
+  parseAstmRecords("");
+} catch (err) {
+  if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.ASTM_EMPTY_INPUT) {
+    // handle empty input
+  }
+}
+```
+
+***
+
+### ASTM\_FRAME\_ENCODE\_ERROR\_CODES
+
+> `const` **ASTM\_FRAME\_ENCODE\_ERROR\_CODES**: `object`
+
+The registry of every [AstmFrameEncodeErrorCode](#astmframeencodeerrorcode-1), one key per code with the key equal to
+its value, so `Object.values` lists the whole set. [AstmFrameEncodeErrorCode](#astmframeencodeerrorcode-1) lists what
+each one means.
+
+#### Type Declaration
+
+##### ASTM\_FRAME\_EMPTY\_RECORD
+
+> `readonly` **ASTM\_FRAME\_EMPTY\_RECORD**: `"ASTM_FRAME_EMPTY_RECORD"` = `"ASTM_FRAME_EMPTY_RECORD"`
+
+##### ASTM\_FRAME\_INVALID\_START\_FRAME\_NUMBER
+
+> `readonly` **ASTM\_FRAME\_INVALID\_START\_FRAME\_NUMBER**: `"ASTM_FRAME_INVALID_START_FRAME_NUMBER"` = `"ASTM_FRAME_INVALID_START_FRAME_NUMBER"`
+
+##### ASTM\_FRAME\_RESERVED\_BYTE
+
+> `readonly` **ASTM\_FRAME\_RESERVED\_BYTE**: `"ASTM_FRAME_RESERVED_BYTE"` = `"ASTM_FRAME_RESERVED_BYTE"`
+
+##### ASTM\_FRAME\_UNENCODABLE\_CHARACTER
+
+> `readonly` **ASTM\_FRAME\_UNENCODABLE\_CHARACTER**: `"ASTM_FRAME_UNENCODABLE_CHARACTER"` = `"ASTM_FRAME_UNENCODABLE_CHARACTER"`
+
+#### Example
+
+```ts
+import { composeAstmFrames, AstmFrameEncodeError, ASTM_FRAME_ENCODE_ERROR_CODES } from "@cosyte/astm";
+try {
+  composeAstmFrames([]);
+} catch (err) {
+  if (
+    err instanceof AstmFrameEncodeError &&
+    err.code === ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_EMPTY_RECORD
+  ) {
+    // nothing to frame
+  }
+}
+```
+
+***
+
 ### ASTM\_NAK
 
 > `const` **ASTM\_NAK**: `21` = `0x15`
 
 Negative acknowledge (`0x15`): the receiver rejected the last frame; retransmit, do not accept.
+
+***
+
+### ASTM\_SERIALIZE\_ERROR\_CODES
+
+> `const` **ASTM\_SERIALIZE\_ERROR\_CODES**: `object`
+
+The registry of every [AstmSerializeErrorCode](#astmserializeerrorcode-1), one key per code with the key equal to its
+value, so `Object.values` lists the whole set. [AstmSerializeErrorCode](#astmserializeerrorcode-1) lists what each one
+means.
+
+#### Type Declaration
+
+##### ASTM\_EMIT\_INVALID\_DELIMITERS
+
+> `readonly` **ASTM\_EMIT\_INVALID\_DELIMITERS**: `"ASTM_EMIT_INVALID_DELIMITERS"` = `"ASTM_EMIT_INVALID_DELIMITERS"`
+
+##### ASTM\_EMIT\_TYPE\_LETTER\_COLLISION
+
+> `readonly` **ASTM\_EMIT\_TYPE\_LETTER\_COLLISION**: `"ASTM_EMIT_TYPE_LETTER_COLLISION"` = `"ASTM_EMIT_TYPE_LETTER_COLLISION"`
+
+##### ASTM\_EMIT\_UNENCODABLE\_VALUE
+
+> `readonly` **ASTM\_EMIT\_UNENCODABLE\_VALUE**: `"ASTM_EMIT_UNENCODABLE_VALUE"` = `"ASTM_EMIT_UNENCODABLE_VALUE"`
+
+#### Example
+
+```ts
+import { ASTM_SERIALIZE_ERROR_CODES, AstmSerializeError } from "@cosyte/astm";
+function isRefusedValue(err: unknown): boolean {
+  return (
+    err instanceof AstmSerializeError &&
+    err.code === ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_UNENCODABLE_VALUE
+  );
+}
+```
+
+***
+
+### ASTM\_WARNING\_CODES
+
+> `const` **ASTM\_WARNING\_CODES**: `object`
+
+Stable string codes for every Tier-2 warning the record parser may emit.
+`key === value` so `Object.values(...)` yields a stable snapshot set.
+
+#### Type Declaration
+
+##### ASTM\_NONSTANDARD\_DELIMITERS
+
+> `readonly` **ASTM\_NONSTANDARD\_DELIMITERS**: `"ASTM_NONSTANDARD_DELIMITERS"` = `"ASTM_NONSTANDARD_DELIMITERS"`
+
+The header declared delimiters other than the canonical `H|\^&`: tolerated, noted.
+
+##### ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS
+
+> `readonly` **ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS**: `"ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS"` = `"ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS"`
+
+Two escape alignments of the same bytes disagreed about a **component** boundary, the reading
+taken kept it, and the escape character that reading resumes on **heads no sequence this codec
+can interpret**. Same contested position and same tail test as
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS](#astm_record_alignment_shifted_fields) and
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD](#astm_record_alignment_truncated_field), on the third and last splitting
+role, and what it costs is a third thing again, which is why it is a third code.
+
+**The components are neither shifted out of the record nor dropped from it: they MOVE along the
+component list.** A field's components are modeled *inside* it, so a gained component boundary shifts
+every component after it exactly as a gained field boundary shifts every later field, by the
+displacement [ShiftedFieldsSink](#shiftedfieldssink) states, **except on the one class named at the end of
+this entry**, where the two readings instead read the same
+number of components in different places. Nothing leaves the record and nothing changes field
+number; what changes is which modeled slot each component lands in, and those slots are named
+things:
+
+- **A Universal Test ID's coding scheme and local code.** Under the canonical set,
+  `R|1|&F&^&GLU^L^687|28.6|U/L||||F` reads four components, so `L` is the coding scheme and
+  `687` the vendor's local code. The competing alignment reads three, so `L` is the test name
+  and **`687` is the coding scheme**. A local code and a code-system selector are not the same
+  thing, and a consumer routing on one of them routes on the alignment.
+- **A patient's given and middle names.** `P|1||MRN-0001||DOE&F&^&JANE^A||19700101|F` reads a
+  given name of `&JANE` and a middle name of `A` under the reading taken, and under the
+  competing one `A` is the **given** name with no middle name at all.
+
+Before this code the only warning on those streams was the **tolerable**
+[ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character), so the widest gate-legal profile plus
+`{ strict: true }` accepted a test identity and a patient name whose parts were decided by the
+alignment rather than by the sender.
+
+**Every gained boundary at or before the LAST MODELED COMPONENT INDEX moves a slot, not only
+the first, and that is the difference from the repeat role.** There the field is modeled out of
+its first repeat alone, so only the first gained boundary reaches a modeled slot; here the shift
+propagates from wherever the boundary sits to the end of the component list.
+
+**TWO bounds run the other way, and this fires inside both**, which is **over-reporting, never
+under-reporting**: the direction this package errs in. Both axes are swept on their own rather
+than left to the shared corpus, which holds them fixed, and neither is closed by narrowing the
+guard, because narrowing changes which streams a published package refuses and wants its own
+measurement.
+
+- **Past the last modeled component index, nothing NAMED moves.** A model reads a fixed number
+  of components: a patient name three (last, first, middle), a Universal Test ID four. A
+  contested boundary further right than that still shifts the components after it while every
+  named slot reads byte-identically under both alignments.
+- **Inside a LATER repeat nothing modeled moves at all**, because `components` is the first
+  repeat, so what changes is `repeats[n]` for that `n` alone.
+
+It fires in both because the boundary is still one the bytes do not force, and a consumer
+reading `components` or `repeats` is still reading an alignment guess.
+
+**It is a report, not a repair.** The split is unchanged, every decoded byte is identical, and
+the components read are the components that were always read. Picking the other alignment would
+be a different guess with no more evidence behind it, on a published package. **Withholding the
+moved slots is a separate question and is deliberately not answered here**, for the reason the
+shift report already gives: declining to model a slot changes an extracted value for every
+consumer of a package already on the registry.
+
+**The tail is weighed one construct deep**, exactly as for the other two, **and exactly one tail
+is excluded.** Where the escape character the reading resumes on heads a sequence this codec
+*recognizes*, it interprets a construct and the components are the ones the sender wrote: under
+a set naming the component separator `F`, `GLU&F&F&F&L` is that separator escaped, written, and
+escaped again, entirely well formed, and refusing it would be an over-refusal. That is the only
+tail on which a stream's escaping can be clean, on the declarations
+[ShiftedFieldsSink](#shiftedfieldssink) scopes that to, which is why it is the only exclusion. Where the
+tail heads a sequence whose body is *unrecognized*, the reading taken consumes a triple it
+cannot read, preserved verbatim and never guessed at, the slots move exactly as far, and **this
+reports it**.
+
+**That remaining silence is a TRADE, not a claim that nothing was lost.** On the excluded tail
+the gained boundary is exactly as real and it is `warnings: []`: under the canonical set
+`&F&^&F&GLU^L^687` reads one component more than the competing alignment, so `L` is the coding
+scheme and `687` the local code under one reading and `687` the **coding scheme** under the
+other, with an empty warning list. Reporting it would refuse a stream whose escaping is
+working.
+
+**⚠️ THE ONE CLASS WHERE NO COMPONENT INDEX MOVES, NAMED RATHER THAN LEFT TO BE FOUND.** It is a
+**third** bound running the other way, and unlike the two above it is about the bytes past the
+boundary rather than about where the boundary sits. Where the sequence past it carries the
+**component separator itself** as its body, the reading taken holds that character inside an
+opaque atom while the competing alignment splits on it, so the two readings return the **same
+number** of components in **different places** and what differs is their contents: under the
+canonical set `P|1||MRN-0001||DOE&F&^&^&JANE^A||19700101|F` reads three components under both,
+with `A` the middle name under both. This still fires there, and the class costs no stream its
+disposition: that tail body is a splitting delimiter in force, so
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
+What holds on **every** firing tuple is that the two readings disagree and that both consume
+every byte, so neither is forced.
+
+**Catch it on the first read.** Emit rewrites the preserved sequences into recognized
+mnemonics, and those bytes carry the reading that was taken unambiguously, so a
+second-generation read is silent and is correct about its own bytes. A clean re-read is not
+evidence.
+
+##### ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS
+
+> `readonly` **ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS**: `"ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS"` = `"ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS"`
+
+Two escape alignments of the same bytes disagreed about a **field** boundary, the reading taken
+kept it, and the escape character that reading resumes on **heads no sequence this codec can
+interpret**, so the boundary was bought with bytes this reading cannot read while the competing
+alignment is exactly the reading that can. Every field after that point sits further
+right than the competing alignment puts it, by a displacement that is **not fixed**: one place
+on a record carrying a single contested construct, one more for each additional one, and none
+at all **on the one class named at the end of this entry**, where the two readings instead read
+the same number of fields in different places. Counting these warnings does not give it; see
+[ShiftedFieldsSink](#shiftedfieldssink).
+
+**The shift is the harm, and on a result record it reaches the status slot.** Measured on the
+canonical set, `R|1|^^^687|28.6&F&|&U/L||||F` reads **9** fields under the reading taken and
+**8** under the competing one, so the sender's trailing `F` lands in field 9 (the result status)
+under the first and in no field at all under the second. The parse hands back units `&U/L` and a
+status of **`final`**, and both are consequences of the alignment rather than values the sender
+placed in those slots. A downstream system reading `final` would act on a result the bytes do
+not say was finalised. Before this code the only warning on that stream was the **tolerable**
+[ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character), so the widest gate-legal profile plus
+`{ strict: true }` accepted it.
+
+**It is a report, not a repair.** The split is unchanged, every decoded byte is identical, and
+the units and status read are the ones that were always read. Picking the other alignment would
+be a different guess with no more evidence behind it, and it would change values on a published
+package. What is new is that the shift is reported by a code no profile may tolerate.
+
+**It fires alongside [ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment), not instead
+of it, and neither test is a widening of the other.** That code asks whether this codec's
+vocabulary prefers the reading taken *at* the contested position, and is silent where the
+earlier body is a recognized mnemonic. This one asks what the reading taken makes of the bytes
+*after* the boundary, and does not consult the earlier body at all.
+
+**Two deliberate bounds, both stated rather than left to be found.**
+- **Only the field role, and that bound is a CHOICE rather than a consequence.** A gained repeat
+  or component boundary divides one field and reaches nothing outside it, so it moves no
+  **field-indexed** slot: the units and the status stay where they were. **It does not follow
+  that it moves no modeled slot at all, and writing that down would be false.** Components are
+  modeled *inside* a field: a Universal Test ID's four components are the LOINC-candidate slot,
+  the test name, the **coding scheme** and the **local code**, and a patient name's three are
+  last, first and middle. A gained component boundary shifts those, so a local code can be read
+  as a coding scheme and a given name as a middle name. Measured, and it used to be reported by
+  nothing where the earlier body was a recognized mnemonic (only the tolerable
+  [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) fired, so a gate-legal profile accepted
+  it). It is now reported by
+  [ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS](#astm_record_alignment_shifted_components), a separate code on the same
+  tail test wired to the component split, because wiring this sink to another split is a
+  different criterion needing its own population measurement. It is still not something **this**
+  code covers. The repeat role costs the **value**, which this code does not report either, and
+  which [ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD](#astm_record_alignment_truncated_field) reports.
+- **The tail is weighed one construct deep, and exactly one tail is excluded.** Where the escape
+  character the reading taken resumes on heads a sequence this codec *recognizes*, the reading
+  taken interprets a construct and leaves nothing unread: under a set naming the field separator
+  `F`, `28.6&F&F&F&U/L` is that separator escaped, written, and escaped again, entirely well
+  formed, and refusing it would be an over-refusal. That is the only tail on which a stream's
+  escaping can be clean, on the declarations [ShiftedFieldsSink](#shiftedfieldssink) scopes that to, which is
+  why it is the only exclusion. Where the tail heads a sequence
+  whose body is *unrecognized*, the reading taken consumes a triple it cannot read, preserved
+  verbatim and never guessed at, the field shift is the same shift, and **this reports it**.
+  Consuming a triple is not interpreting one.
+- **That remaining silence is a TRADE, not a claim that nothing was lost.** The gained field
+  boundary is exactly as real on the excluded tail, and there it is not merely under-reported:
+  it is `warnings: []`. Under the canonical set `R|1|^^^687|28.6&F&|&F&U/L||||F` reads **nine**
+  fields against the competing alignment's eight and hands back a status of **`final`** with an
+  empty warning list. Reporting it would refuse a stream whose escaping is working, which is
+  the trade this bound makes. **Read the raw line when an escape character sits next to a
+  delimiter, whether or not anything fired.**
+
+**⚠️ THE ONE CLASS WHERE NO FIELD INDEX MOVES, NAMED RATHER THAN LEFT TO BE FOUND.** Where the
+sequence past the boundary carries the **field separator itself** as its body, the reading taken
+holds that character inside an opaque atom while the competing alignment splits on it, so the
+two readings return the **same number** of fields in **different places**. Under the canonical
+set `R|1|^^^687|28.6&F&|&|&U/L||||F` reads nine fields under both, the status `F` sits in field
+9 under both, and what differs is the units: `&|&U/L` against `&U/L`. This still fires there,
+which is over-reporting relative to the field indexes and never under-reporting, and the class
+costs no stream its disposition: that tail body is a splitting delimiter in force, so
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
+What holds on **every** firing tuple is that the two readings disagree and that both consume
+every byte, so neither is forced.
+
+**Catch it on the first read.** Emit rewrites the preserved sequences into recognized mnemonics,
+and those bytes carry the reading that was taken unambiguously, so a second-generation read is
+silent and is correct about its own bytes. A clean re-read is not evidence.
+
+##### ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD
+
+> `readonly` **ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD**: `"ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD"` = `"ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD"`
+
+Two escape alignments of the same bytes disagreed about a **repeat** boundary, the reading
+taken kept it, and the escape character that reading resumes on **heads no sequence this codec
+can interpret**. Same contested position and same tail test as
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS](#astm_record_alignment_shifted_fields), on a different delimiter role, and
+what it costs is a different thing, which is why it is a different code.
+
+**Nothing shifts, and that is not the same as nothing being lost.** No field-indexed slot
+moves: the units and the result status are read out of the same field numbers under either
+alignment. What this reports is that **the field is read as more repeats than the competing
+alignment gives it**, which holds wherever it fires **except on the one class named at the end
+of this entry**. What that costs depends on **which** boundary was gained, and the two cases
+are stated separately rather than folded into one claim.
+
+**Where it is the FIRST boundary in the field, a modeled slot is lost**, because a field's
+modeled value and components are taken from its **first repeat alone**. Everything past the
+boundary stays on the wire and stays in `repeats`, and leaves every modeled slot:
+
+- **A value truncates.** Under `H|F^&`, `R|1|^^^687|28.6&S&F&U/L||||F` reads the value field as
+  the two repeats `28.6^` and `&U/L`, so a consumer reads `28.6^` and the rest of the value is
+  gone. The competing alignment reads one repeat carrying all of it.
+- **A modeled component list is deleted rather than shifted.** The same boundary inside a
+  Universal Test ID leaves the components of the first repeat only: under `H|F^&`,
+  `R|1|&F&F&687|28.6|U/L||||F` reads a UTID of one component holding a decoded field separator,
+  with no coding scheme and no local code, where the bytes carry `687`. A patient name loses
+  its given and middle names the same way. That is the half of this condition the shift report
+  could not cover, because components are modeled **inside** a field.
+
+Before this code the only warnings on those streams were **tolerable** ones
+([ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters) and, where the tail applies,
+[ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character)), so the widest gate-legal profile plus
+`{ strict: true }` accepted a truncated value and an emptied Universal Test ID.
+
+**Where it is a LATER boundary, no modeled slot moves and this still fires.** The first repeat
+is identical under both alignments, so the value, the components and every slot taken from them
+read the same either way (`R|1|^^^687|5.0F28.6&S&F&U/L||||F` under `H|F^&` reads a value of
+`5.0` under both), and what differs is the repeat structure after the first. It fires there
+deliberately: the boundary is still one the bytes do not force and a consumer reading `repeats`
+is still reading an alignment guess. Relative to the modeled slots that is **over-reporting,
+never under-reporting**. Narrowing it to the first boundary would change which streams a
+published package refuses and wants its own measurement, so the bound is written down instead.
+
+**It is a report, not a repair.** The split is unchanged, every decoded byte is identical,
+`repeats` still carries every one of them, and the value read is the value that was always
+read. Picking the other alignment would be a different guess with no more evidence behind it,
+on a published package.
+
+**Two further deliberate bounds, both stated rather than left to be found.**
+- **Only the repeat role.** The **component** role reaches a modeled slot too, and differently:
+  there the components stay in the record and move along the component list, so a local code
+  reads as a coding scheme and a given name as a middle name. That is measured and is now reported by
+  [ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS](#astm_record_alignment_shifted_components), a third code on the same tail
+  test wired to the component split. It is still not covered **here**, because wiring a sink to
+  another split is another criterion, which is why it took its own population measurement.
+- **The tail is weighed one construct deep**, exactly as for the shift report, **and exactly
+  one tail is excluded.** Where the escape character the reading resumes on heads a sequence
+  this codec *recognizes*, it interprets a construct and the repeats are the ones the sender
+  wrote: under a set naming the repeat separator `F`, `28.6&F&F&F&U/L` is that separator
+  escaped, written, and escaped again, entirely well formed, and refusing it would be an
+  over-refusal. That is the only tail on which a stream's escaping can be clean, on the
+  declarations [ShiftedFieldsSink](#shiftedfieldssink) scopes that to, which is why it is the only exclusion. Where the tail heads a sequence whose body is *unrecognized*, the
+  reading taken consumes a triple it cannot read, preserved verbatim and never guessed at, the
+  truncation is the same truncation, and **this reports it**.
+- **That remaining silence is a TRADE, not a claim that nothing was lost.** On the excluded tail
+  the gained boundary is exactly as real and it is `warnings: []`: under the canonical set
+  `R|1|^^^687|28.6&S&\&S&U/L|U/L||||F` reads a value of `28.6^`, and `^U/L` leaves every
+  modeled slot, with an empty warning list. Reporting it would refuse a stream whose escaping
+  is working.
+
+**⚠️ THE ONE CLASS WHERE THE FIELD IS NOT READ AS MORE REPEATS, NAMED RATHER THAN LEFT TO BE
+FOUND.** Where the sequence past the boundary carries the **repeat separator itself** as its
+body, the reading taken holds that character inside an opaque atom while the competing
+alignment splits on it, so the two readings return the **same number** of repeats in
+**different places** and what differs is their contents: under the canonical set
+`28.6&F&\&\&U/L` reads two repeats under both. This still fires there, which is over-reporting
+relative to the repeat count and never under-reporting, and the class costs no stream its
+disposition: that tail body is a splitting delimiter in force, so
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
+What holds on **every** firing tuple is that the two readings disagree and that both consume
+every byte, so neither is forced.
+
+**Catch it on the first read.** Emit rewrites the preserved sequences into recognized
+mnemonics, and those bytes carry the reading that was taken unambiguously, so a
+second-generation read is silent and is correct about its own bytes. A clean re-read is not
+evidence.
+
+##### ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT
+
+> `readonly` **ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT**: `"ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT"` = `"ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT"`
+
+Escape sequences are matched greedily and leftmost, so the escape character that **closed** an
+unrecognized sequence could not also **open** the next one. Where it could have, and where the
+body it would have held is the delimiter that was split on, the same bytes carry two alignments
+that disagree by one boundary: under the reading taken that delimiter ends a field, repeat or
+component, and under the other it sits inside an opaque atom and ends nothing. The leftmost
+reading is kept, every byte is preserved, and nothing is re-split.
+
+**This is the mirror of [ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and
+the direction is the reason it needs its own code.** That one reports a boundary the reading
+**lost**; this one reports a boundary the reading may have **gained**, which is the more
+dangerous direction, because a gained boundary hands back a value the sender's bytes do not
+unambiguously carry. Measured on the canonical set: `R|1|^^^687|28.6&Z&|&U/L||||F` reads
+`value` = `28.6&Z&` and `units` = `&U/L` under the leftmost alignment, and reads as a single
+unsplit field carrying both under the other.
+
+**Two exclusions, both deliberate, and the first is wider than its own argument.** Where the
+earlier sequence's body is a **recognized** mnemonic nothing is reported, because the reading
+taken interprets a construct (`&F&` is the sender escaping a field separator, which is what the
+mechanism is for) while the competing alignment's body is a delimiter character it usually
+cannot interpret at all, so this codec's own vocabulary prefers the reading taken. That is not
+the same as the reading taken being conformant, and where the declared set names a mnemonic
+letter as a splitting delimiter both alignments interpret one construct and neither is
+preferred, yet this stays silent. Both residues are measured and recorded rather than closed by
+widening the test. And where the escape
+character after the delimiter does not itself close a sequence there is no competing alignment
+at all, so an ordinary escaped value followed by an ordinary boundary is silent.
+
+**It is a report, not a repair, and not a round-trip guard.** The reading is unchanged: picking
+the other alignment would be a different guess with no more evidence behind it. Emit then
+rewrites the preserved sequences into recognized mnemonics, and those bytes carry the reading
+that was taken unambiguously, so a second-generation read is silent and is correct about its own
+bytes. The first read of the wire bytes is the only place the ambiguity exists to be caught.
+
+##### ASTM\_RECORD\_AMBIGUOUS\_MESSAGE\_KIND
+
+> `readonly` **ASTM\_RECORD\_AMBIGUOUS\_MESSAGE\_KIND**: `"ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND"` = `"ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND"`
+
+The stream carried **both** a `Q` (request) and an `R` (result) record: a contradictory shape. The
+stream is classified `host-query` (the `Q` **dominates**, so it is never read as a result set) and
+this warning flags the anomaly. Positional context only; no field value.
+
+Classification is folded over the whole stream, so a `Q` in one message and an `R` in another
+raise it too. `classifyMessage(m.records)` over `messages()` says which message carried which.
+
+##### ASTM\_RECORD\_AMBIGUOUS\_VALUE\_SPLIT
+
+> `readonly` **ASTM\_RECORD\_AMBIGUOUS\_VALUE\_SPLIT**: `"ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT"` = `"ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT"`
+
+A result value field carried an *unescaped* component delimiter, so it split into more than one
+component. Both the full raw value and the split are surfaced and this warning fires: the
+ambiguity is never resolved silently into a truncated value.
+
+##### ASTM\_RECORD\_DELIMITER\_ROLE\_COLLISION
+
+> `readonly` **ASTM\_RECORD\_DELIMITER\_ROLE\_COLLISION**: `"ASTM_RECORD_DELIMITER_ROLE_COLLISION"` = `"ASTM_RECORD_DELIMITER_ROLE_COLLISION"`
+
+A header declared **one character in two roles**, so the boundary between those two roles is
+not recoverable from the bytes. The declaration is still read and honored and no record is
+dropped: what is gone is a distinction the sender's own bytes no longer carry.
+
+The field separator is not part of this: a declaration naming it in another role is refused
+earlier (the `ASTM_RECORD_UNDECLARED_DELIMITERS` fatal on the first header,
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_UNREADABLE\_REDECLARATION](#astm_record_unreadable_redeclaration) on a later one). What this code
+covers is the three unordered pairs among the rest: **repeat/component, repeat/escape,
+component/escape**.
+
+Measured on `H|^^&` (repeat and component both `^`): the field `A^B^C^D` reads back as four
+repeats of one component each, so `components` holds only `A` and a two-repeats-of-two-components
+reading cannot be recovered. Measured on `H|\&&` (component and escape both `&`): `A&B` splits
+into two components while `A&F&B` reads as the single component `A|B`, so the same character
+means two different things depending on what follows it.
+
+**It is not tolerable**, and the reason is the pair it travels with: such a set is always
+non-canonical, so before this code existed the only warning on the stream was
+[ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters), which a profile may tolerate. That made a
+structurally unreadable declaration indistinguishable, to a strict consumer, from an ordinary
+vendor set. Emit refuses the same sets outright (`ASTM_EMIT_INVALID_DELIMITERS`).
+
+One warning per header that **changes** the set in force into such a set, not one per colliding
+pair. A later header restating the colliding set already in force is a no-op and warns nothing,
+on the same rule as [ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters): the set it names was
+already reported when it came into force.
+
+##### ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE
+
+> `readonly` **ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE**: `"ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE"` = `"ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE"`
+
+An escape sequence whose body was **not** a recognized mnemonic held a character that is one of
+the three splitting delimiters in force, and the atom rule (an `&X&` triple is opaque) kept it
+out of the split, so a boundary the bytes carried never became one. The sequence is preserved
+verbatim in the value; nothing is dropped and nothing is re-split.
+
+Measured on the canonical set: `R|1|^^^687|28.6&|&U/L||||F` reads `value` = `28.6&|&U/L`, with
+**no units** and status `unspecified` rather than `final`.
+
+**This is the code that says a boundary was lost.** The same condition also raises
+[ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which stays and stays tolerable: that code
+reports only that a body was not recognized, which is true of bodies that cost nothing. This one
+is the narrower, safety-critical half, and no profile may tolerate it.
+
+**What it does not do is repair anything.** The atom rule is unchanged (it is what keeps `&F&`
+one token under a set that names `F` as a delimiter), so the value is byte-identical to what it
+was before this code existed. It also cannot see the condition through a re-emit: emit rewrites
+the preserved sequence into recognized mnemonics, and the resulting stream says that value
+unambiguously, so a second-generation read is silent and correct about its own bytes. The place
+to catch this is the first read of the wire bytes, which is where it now refuses a strict parse.
+
+##### ASTM\_RECORD\_DELIMITERS\_REDECLARED
+
+> `readonly` **ASTM\_RECORD\_DELIMITERS\_REDECLARED**: `"ASTM_RECORD_DELIMITERS_REDECLARED"` = `"ASTM_RECORD_DELIMITERS_REDECLARED"`
+
+A later `H` (header) record declared a **different** delimiter set from the one in force, and the
+parser **followed it**: that header and every record after it are read with the newly-declared
+delimiters, until the next `H`. Records already read keep the set that was in force when they were
+read: a redeclaration never reinterprets bytes that have already been consumed.
+
+A stream carrying several messages back to back is ordinary, and a header that simply **repeats**
+the delimiters already in force is a no-op that warns nothing. This code fires only when the set
+actually changes, because that is the point at which a reader still using the old set would begin
+merging fields together.
+
+##### ASTM\_RECORD\_FIELDS\_UNSEPARATED
+
+> `readonly` **ASTM\_RECORD\_FIELDS\_UNSEPARATED**: `"ASTM_RECORD_FIELDS_UNSEPARATED"` = `"ASTM_RECORD_FIELDS_UNSEPARATED"`
+
+The delimiters in force found **no field separator at all** in a record that carries content
+beyond its type letter, so the whole record read back as a single field and none of its modeled
+fields could be recovered. The raw line is surfaced intact and nothing is dropped, but on a
+result record it means the value, the units and the status are all absent from the parsed model.
+
+This is one signature of a record being read with a delimiter set that does not belong to it,
+which is how a delimiter-scoping mistake turns into lost values. It is reported rather than
+repaired, because recovering the fields would mean guessing which set the sender meant.
+
+**Its absence is not evidence that a record was read in its own set.** This tests one of the
+four delimiter roles, the field separator, and only in its total form, where that separator
+occurs in the line (unescaped). Two whole classes of the same loss are outside it: a foreign set
+whose field separator happens to occur somewhere in the line still splits (on the wrong
+boundaries, silently, and this can happen to one record inside a run of these warnings); and a
+set differing in the repeat, component or escape role usually splits into fields normally,
+where a mis-split component can cost a test identity while the value survives, and where an
+`&X&` sequence whose body is an unrecognized character that is itself a delimiter in force is an
+opaque atom, so that delimiter does not split
+and every field after it shifts. The escape role's worst case has narrowed and not
+disappeared: an escape character heading no sequence is now read as a literal and reported
+under [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) rather than merging the rest of the
+record, and a delimiter swallowed inside an `&X&` body now raises
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) as well as the tolerable
+[ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), though it still splits the same way. The
+mirror of that case, where the leftmost alignment lets a delimiter split that a competing
+alignment would have held, gains a boundary rather than losing one, so the record splits into
+more fields than another reading gives and this code cannot see it either
+([ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) reports that). Treat this code as a
+report that one record definitely lost its fields, never as a sweep that would have fired if
+any had.
+
+##### ASTM\_RECORD\_ORPHAN\_COMMENT
+
+> `readonly` **ASTM\_RECORD\_ORPHAN\_COMMENT**: `"ASTM_RECORD_ORPHAN_COMMENT"` = `"ASTM_RECORD_ORPHAN_COMMENT"`
+
+A `C` (comment) record had no valid preceding `H`/`P`/`O`/`R` parent: an **orphan**. The comment
+is attached to the message root (`attachedToRoot: true`) and surfaced, **never dropped**.
+
+##### ASTM\_RECORD\_PARTIAL\_TIMESTAMP
+
+> `readonly` **ASTM\_RECORD\_PARTIAL\_TIMESTAMP**: `"ASTM_RECORD_PARTIAL_TIMESTAMP"` = `"ASTM_RECORD_PARTIAL_TIMESTAMP"`
+
+A `YYYYMMDDHHMMSS` timestamp had an odd digit run that truncates a two-digit component in half
+(e.g. a partial day/hour). The raw run is preserved and the structured value stops at the last
+**complete** component: the dangling digit is **never zero-filled into a fabricated time**.
+
+##### ASTM\_RECORD\_UNDEFINED\_ABNORMAL\_FLAG
+
+> `readonly` **ASTM\_RECORD\_UNDEFINED\_ABNORMAL\_FLAG**: `"ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG"` = `"ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG"`
+
+A result's abnormal-flag field (`R` field 7) carried a letter outside HL7 Table 0078. The flag is
+surfaced as `undefined`: never dropped, and **never coerced to `normal`** (a clinical error).
+
+##### ASTM\_RECORD\_UNDEFINED\_RESULT\_STATUS
+
+> `readonly` **ASTM\_RECORD\_UNDEFINED\_RESULT\_STATUS**: `"ASTM_RECORD_UNDEFINED_RESULT_STATUS"` = `"ASTM_RECORD_UNDEFINED_RESULT_STATUS"`
+
+A result's status field (`R` field 9) carried a letter that is not a recognized status. It is
+surfaced as `undefined` and, like every non-`F` status, never reads as active-final.
+
+##### ASTM\_RECORD\_UNINTERPRETED\_QUERY\_STATUS
+
+> `readonly` **ASTM\_RECORD\_UNINTERPRETED\_QUERY\_STATUS**: `"ASTM_RECORD_UNINTERPRETED_QUERY_STATUS"` = `"ASTM_RECORD_UNINTERPRETED_QUERY_STATUS"`
+
+A `Q` (request-information) record carried a request-information status code (field 13). The code
+*set* is `[OSS-derived / paywalled]` with no publicly-groundable enumeration, so the parser
+interprets **none** of them: the status is surfaced verbatim and this value-free warning flags that
+it was passed through **uninterpreted**, never mapped to a guessed meaning.
+
+##### ASTM\_RECORD\_UNITS\_ABSENT
+
+> `readonly` **ASTM\_RECORD\_UNITS\_ABSENT**: `"ASTM_RECORD_UNITS_ABSENT"` = `"ASTM_RECORD_UNITS_ABSENT"`
+
+A result carried a numeric value but no units (`R` field 5 empty). Units are vendor free text
+(not UCUM); a missing unit is flagged here and **never defaulted, guessed, or converted**.
+
+##### ASTM\_RECORD\_UNKNOWN\_TYPE
+
+> `readonly` **ASTM\_RECORD\_UNKNOWN\_TYPE**: `"ASTM_RECORD_UNKNOWN_TYPE"` = `"ASTM_RECORD_UNKNOWN_TYPE"`
+
+A record's type letter is not one of the modeled types: surfaced as an unsupported record,
+never dropped. Treat it as a possible lost message boundary, because a header the reader did
+not recognize as one does not open a new message.
+
+##### ASTM\_RECORD\_UNPARSEABLE\_REFERENCE\_RANGE
+
+> `readonly` **ASTM\_RECORD\_UNPARSEABLE\_REFERENCE\_RANGE**: `"ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE"` = `"ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE"`
+
+A result's reference-range field (`R` field 6) did not match a recognized form (`low-high`,
+`<high`, `>low`). The text is surfaced verbatim as `unparsed`: a bound is **never fabricated**.
+
+##### ASTM\_RECORD\_UNREADABLE\_REDECLARATION
+
+> `readonly` **ASTM\_RECORD\_UNREADABLE\_REDECLARATION**: `"ASTM_RECORD_UNREADABLE_REDECLARATION"` = `"ASTM_RECORD_UNREADABLE_REDECLARATION"`
+
+A later `H` (header) record could not declare a usable delimiter set: it was not a header, it
+was too short, its delimiter definition held fewer than three characters, or the
+field separator it named also appeared among the other three, leaving the four roles
+indistinguishable. The delimiters **already in force are kept** and every record is still surfaced;
+a set is never guessed and no record is dropped.
+
+The same condition on the *first* header is unrecoverable and remains the
+`ASTM_RECORD_UNDECLARED_DELIMITERS` fatal: there is no earlier set to fall back to.
+
+##### ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE
+
+> `readonly` **ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE**: `"ASTM_UNKNOWN_ESCAPE_SEQUENCE"` = `"ASTM_UNKNOWN_ESCAPE_SEQUENCE"`
+
+An escape sequence body was not one of `&F&`/`&S&`/`&R&`/`&E&`: preserved verbatim.
+
+##### ASTM\_UNPAIRED\_ESCAPE\_CHARACTER
+
+> `readonly` **ASTM\_UNPAIRED\_ESCAPE\_CHARACTER**: `"ASTM_UNPAIRED_ESCAPE_CHARACTER"` = `"ASTM_UNPAIRED_ESCAPE_CHARACTER"`
+
+An escape character appeared where no escape sequence starts (an escape sequence is the escape
+character, one body character, and the escape character again). It is read as the **literal
+character it is** and kept byte-for-byte in the decoded value. Nothing is dropped and no byte is
+invented: this flags that the sender did not write the character the spec-clean way, which
+is `&E&`.
+
+**What it replaced is the reason it exists.** The codec used to read such a character as the
+opening of a sequence that never closed and merge the whole remainder of the record into the
+field it sat in, reporting nothing at all. One `&` in a result value cost the units, the
+abnormal flag and the status together and left the status reading `unspecified` rather than
+`final`; one in a surname cost the patient's birth date and sex. Emit then re-escaped the merged
+text into a spec-clean-looking line that read back as the same wrong value, so the mis-read
+survived a round trip without ever surfacing.
+
+**This code is not a statement about the rest of the record.** It reports one character. A
+*different* escape character in the same record may still head a real three-character sequence,
+and if that sequence's body happens to be a delimiter (`&|&` under the canonical set) the atom
+rule means that delimiter does not split. That case is reported separately, under
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and it still costs a field
+boundary.
+
+##### PROFILE\_QUIRK\_APPLIED
+
+> `readonly` **PROFILE\_QUIRK\_APPLIED**: `"PROFILE_QUIRK_APPLIED"` = `"PROFILE_QUIRK_APPLIED"`
+
+The downgraded form an active vendor [AstmProfile](#astmprofile) produces from a deviation it *expects*
+(see `src/profiles/`). The original warning is **never dropped**: its code moves to
+[AstmRecordWarning.toleratedCode](#toleratedcode), the warning is re-badged `PROFILE_QUIRK_APPLIED` with
+`expected: true` and the tolerating profile named, so a consumer can filter known, grounded noise
+while the fact of the deviation, and where it was, survives. A profile can only ever reach this
+path for a **non-safety-critical** code (enforced at profile-definition time); a safety-critical
+deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
+warning) can **never** be tolerated, so it can never be re-badged here.
+
+#### Example
+
+```ts
+import { parseAstmRecords, ASTM_WARNING_CODES } from "@cosyte/astm";
+const msg = parseAstmRecords("H|\\^&\rL|1\r");
+msg.warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
+```
 
 ***
 
@@ -5212,7 +5967,7 @@ msg.profile?.name; // "referenceCorpus"
 
 ### CANONICAL\_DELIMITERS
 
-> `const` **CANONICAL\_DELIMITERS**: [`Delimiters`](#delimiters-2)
+> `const` **CANONICAL\_DELIMITERS**: [`Delimiters`](#delimiters-3)
 
 The canonical ASTM delimiter set (`H|\^&`). Used only as documentation and as
 a comparison baseline for the non-standard-delimiter warning: never as a
@@ -5227,23 +5982,27 @@ CANONICAL_DELIMITERS.repeat; // "\\"
 
 ***
 
-### FATAL\_CODES
+### ~~FATAL\_CODES~~
 
-> `const` **FATAL\_CODES**: `object`
+> `const` **FATAL\_CODES**: `object` = `ASTM_FATAL_CODES`
 
-Stable string codes for every Tier-3 fatal the record parser may throw.
-Consumers narrow on `err.code` to react to specific structural failures.
-Renaming a code is a **breaking change**.
+The earlier name of [ASTM\_FATAL\_CODES](#astm_fatal_codes): the same object, kept for one minor release.
 
 #### Type Declaration
 
-##### ASTM\_RECORD\_NO\_HEADER
+##### ~~ASTM\_EMPTY\_INPUT~~
+
+> `readonly` **ASTM\_EMPTY\_INPUT**: `"ASTM_EMPTY_INPUT"` = `"ASTM_EMPTY_INPUT"`
+
+Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
+
+##### ~~ASTM\_RECORD\_NO\_HEADER~~
 
 > `readonly` **ASTM\_RECORD\_NO\_HEADER**: `"ASTM_RECORD_NO_HEADER"` = `"ASTM_RECORD_NO_HEADER"`
 
 The first record is not an `H` (header) record: an ASTM message must lead with `H`.
 
-##### ASTM\_RECORD\_UNDECLARED\_DELIMITERS
+##### ~~ASTM\_RECORD\_UNDECLARED\_DELIMITERS~~
 
 > `readonly` **ASTM\_RECORD\_UNDECLARED\_DELIMITERS**: `"ASTM_RECORD_UNDECLARED_DELIMITERS"` = `"ASTM_RECORD_UNDECLARED_DELIMITERS"`
 
@@ -5259,24 +6018,9 @@ separator reused among the other three ends the delimiter definition where it ap
 truncation reason answers first. The reader names all four because it is also called directly
 and on later headers, where the same conditions are a warning rather than this fatal.
 
-##### EMPTY\_INPUT
+#### Deprecated
 
-> `readonly` **EMPTY\_INPUT**: `"EMPTY_INPUT"` = `"EMPTY_INPUT"`
-
-Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
-
-#### Example
-
-```ts
-import { parseAstmRecords, FATAL_CODES, AstmParseError } from "@cosyte/astm";
-try {
-  parseAstmRecords("");
-} catch (err) {
-  if (err instanceof AstmParseError && err.code === FATAL_CODES.EMPTY_INPUT) {
-    // handle empty input
-  }
-}
-```
+Use [ASTM\_FATAL\_CODES](#astm_fatal_codes). This name is removed in the next minor release.
 
 ***
 
@@ -5572,30 +6316,29 @@ console.log(VERSION);
 
 ***
 
-### WARNING\_CODES
+### ~~WARNING\_CODES~~
 
-> `const` **WARNING\_CODES**: `object`
+> `const` **WARNING\_CODES**: `object` = `ASTM_WARNING_CODES`
 
-Stable string codes for every Tier-2 warning the record parser may emit.
-`key === value` so `Object.values(...)` yields a stable snapshot set.
+The earlier name of [ASTM\_WARNING\_CODES](#astm_warning_codes): the same object, kept for one minor release.
 
 #### Type Declaration
 
-##### ASTM\_NONSTANDARD\_DELIMITERS
+##### ~~ASTM\_NONSTANDARD\_DELIMITERS~~
 
 > `readonly` **ASTM\_NONSTANDARD\_DELIMITERS**: `"ASTM_NONSTANDARD_DELIMITERS"` = `"ASTM_NONSTANDARD_DELIMITERS"`
 
 The header declared delimiters other than the canonical `H|\^&`: tolerated, noted.
 
-##### ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS
+##### ~~ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS~~
 
 > `readonly` **ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS**: `"ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS"` = `"ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS"`
 
 Two escape alignments of the same bytes disagreed about a **component** boundary, the reading
 taken kept it, and the escape character that reading resumes on **heads no sequence this codec
 can interpret**. Same contested position and same tail test as
-[WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS](#astm_record_alignment_shifted_fields) and
-[WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD](#astm_record_alignment_truncated_field), on the third and last splitting
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS](#astm_record_alignment_shifted_fields) and
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD](#astm_record_alignment_truncated_field), on the third and last splitting
 role, and what it costs is a third thing again, which is why it is a third code.
 
 **The components are neither shifted out of the record nor dropped from it: they MOVE along the
@@ -5617,7 +6360,7 @@ things:
   competing one `A` is the **given** name with no middle name at all.
 
 Before this code the only warning on those streams was the **tolerable**
-[WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character), so the widest gate-legal profile plus
+[ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character), so the widest gate-legal profile plus
 `{ strict: true }` accepted a test identity and a patient name whose parts were decided by the
 alignment rather than by the sender.
 
@@ -5676,7 +6419,7 @@ number** of components in **different places** and what differs is their content
 canonical set `P|1||MRN-0001||DOE&F&^&^&JANE^A||19700101|F` reads three components under both,
 with `A` the middle name under both. This still fires there, and the class costs no stream its
 disposition: that tail body is a splitting delimiter in force, so
-[WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
 What holds on **every** firing tuple is that the two readings disagree and that both consume
 every byte, so neither is forced.
 
@@ -5685,7 +6428,7 @@ mnemonics, and those bytes carry the reading that was taken unambiguously, so a
 second-generation read is silent and is correct about its own bytes. A clean re-read is not
 evidence.
 
-##### ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS
+##### ~~ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS~~
 
 > `readonly` **ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS**: `"ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS"` = `"ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS"`
 
@@ -5706,7 +6449,7 @@ under the first and in no field at all under the second. The parse hands back un
 status of **`final`**, and both are consequences of the alignment rather than values the sender
 placed in those slots. A downstream system reading `final` would act on a result the bytes do
 not say was finalised. Before this code the only warning on that stream was the **tolerable**
-[WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character), so the widest gate-legal profile plus
+[ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character), so the widest gate-legal profile plus
 `{ strict: true }` accepted it.
 
 **It is a report, not a repair.** The split is unchanged, every decoded byte is identical, and
@@ -5714,7 +6457,7 @@ the units and status read are the ones that were always read. Picking the other 
 be a different guess with no more evidence behind it, and it would change values on a published
 package. What is new is that the shift is reported by a code no profile may tolerate.
 
-**It fires alongside [WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment), not instead
+**It fires alongside [ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment), not instead
 of it, and neither test is a widening of the other.** That code asks whether this codec's
 vocabulary prefers the reading taken *at* the contested position, and is silent where the
 earlier body is a recognized mnemonic. This one asks what the reading taken makes of the bytes
@@ -5730,13 +6473,13 @@ earlier body is a recognized mnemonic. This one asks what the reading taken make
   last, first and middle. A gained component boundary shifts those, so a local code can be read
   as a coding scheme and a given name as a middle name. Measured, and it used to be reported by
   nothing where the earlier body was a recognized mnemonic (only the tolerable
-  [WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) fired, so a gate-legal profile accepted
+  [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) fired, so a gate-legal profile accepted
   it). It is now reported by
-  [WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS](#astm_record_alignment_shifted_components), a separate code on the same
+  [ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS](#astm_record_alignment_shifted_components), a separate code on the same
   tail test wired to the component split, because wiring this sink to another split is a
   different criterion needing its own population measurement. It is still not something **this**
   code covers. The repeat role costs the **value**, which this code does not report either, and
-  which [WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD](#astm_record_alignment_truncated_field) reports.
+  which [ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD](#astm_record_alignment_truncated_field) reports.
 - **The tail is weighed one construct deep, and exactly one tail is excluded.** Where the escape
   character the reading taken resumes on heads a sequence this codec *recognizes*, the reading
   taken interprets a construct and leaves nothing unread: under a set naming the field separator
@@ -5763,7 +6506,7 @@ set `R|1|^^^687|28.6&F&|&|&U/L||||F` reads nine fields under both, the status `F
 9 under both, and what differs is the units: `&|&U/L` against `&U/L`. This still fires there,
 which is over-reporting relative to the field indexes and never under-reporting, and the class
 costs no stream its disposition: that tail body is a splitting delimiter in force, so
-[WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
 What holds on **every** firing tuple is that the two readings disagree and that both consume
 every byte, so neither is forced.
 
@@ -5771,14 +6514,14 @@ every byte, so neither is forced.
 and those bytes carry the reading that was taken unambiguously, so a second-generation read is
 silent and is correct about its own bytes. A clean re-read is not evidence.
 
-##### ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD
+##### ~~ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD~~
 
 > `readonly` **ASTM\_RECORD\_ALIGNMENT\_TRUNCATED\_FIELD**: `"ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD"` = `"ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD"`
 
 Two escape alignments of the same bytes disagreed about a **repeat** boundary, the reading
 taken kept it, and the escape character that reading resumes on **heads no sequence this codec
 can interpret**. Same contested position and same tail test as
-[WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS](#astm_record_alignment_shifted_fields), on a different delimiter role, and
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_FIELDS](#astm_record_alignment_shifted_fields), on a different delimiter role, and
 what it costs is a different thing, which is why it is a different code.
 
 **Nothing shifts, and that is not the same as nothing being lost.** No field-indexed slot
@@ -5803,8 +6546,8 @@ boundary stays on the wire and stays in `repeats`, and leaves every modeled slot
   could not cover, because components are modeled **inside** a field.
 
 Before this code the only warnings on those streams were **tolerable** ones
-([WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters) and, where the tail applies,
-[WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character)), so the widest gate-legal profile plus
+([ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters) and, where the tail applies,
+[ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character)), so the widest gate-legal profile plus
 `{ strict: true }` accepted a truncated value and an emptied Universal Test ID.
 
 **Where it is a LATER boundary, no modeled slot moves and this still fires.** The first repeat
@@ -5825,7 +6568,7 @@ on a published package.
 - **Only the repeat role.** The **component** role reaches a modeled slot too, and differently:
   there the components stay in the record and move along the component list, so a local code
   reads as a coding scheme and a given name as a middle name. That is measured and is now reported by
-  [WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS](#astm_record_alignment_shifted_components), a third code on the same tail
+  [ASTM\_WARNING\_CODES.ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS](#astm_record_alignment_shifted_components), a third code on the same tail
   test wired to the component split. It is still not covered **here**, because wiring a sink to
   another split is another criterion, which is why it took its own population measurement.
 - **The tail is weighed one construct deep**, exactly as for the shift report, **and exactly
@@ -5851,7 +6594,7 @@ alignment splits on it, so the two readings return the **same number** of repeat
 `28.6&F&\&\&U/L` reads two repeats under both. This still fires there, which is over-reporting
 relative to the repeat count and never under-reporting, and the class costs no stream its
 disposition: that tail body is a splitting delimiter in force, so
-[WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) has already refused the record.
 What holds on **every** firing tuple is that the two readings disagree and that both consume
 every byte, so neither is forced.
 
@@ -5860,7 +6603,7 @@ mnemonics, and those bytes carry the reading that was taken unambiguously, so a
 second-generation read is silent and is correct about its own bytes. A clean re-read is not
 evidence.
 
-##### ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT
+##### ~~ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT~~
 
 > `readonly` **ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT**: `"ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT"` = `"ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT"`
 
@@ -5871,7 +6614,7 @@ that disagree by one boundary: under the reading taken that delimiter ends a fie
 component, and under the other it sits inside an opaque atom and ends nothing. The leftmost
 reading is kept, every byte is preserved, and nothing is re-split.
 
-**This is the mirror of [WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and
+**This is the mirror of [ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and
 the direction is the reason it needs its own code.** That one reports a boundary the reading
 **lost**; this one reports a boundary the reading may have **gained**, which is the more
 dangerous direction, because a gained boundary hands back a value the sender's bytes do not
@@ -5897,7 +6640,7 @@ rewrites the preserved sequences into recognized mnemonics, and those bytes carr
 that was taken unambiguously, so a second-generation read is silent and is correct about its own
 bytes. The first read of the wire bytes is the only place the ambiguity exists to be caught.
 
-##### ASTM\_RECORD\_AMBIGUOUS\_MESSAGE\_KIND
+##### ~~ASTM\_RECORD\_AMBIGUOUS\_MESSAGE\_KIND~~
 
 > `readonly` **ASTM\_RECORD\_AMBIGUOUS\_MESSAGE\_KIND**: `"ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND"` = `"ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND"`
 
@@ -5908,7 +6651,7 @@ this warning flags the anomaly. Positional context only; no field value.
 Classification is folded over the whole stream, so a `Q` in one message and an `R` in another
 raise it too. `classifyMessage(m.records)` over `messages()` says which message carried which.
 
-##### ASTM\_RECORD\_AMBIGUOUS\_VALUE\_SPLIT
+##### ~~ASTM\_RECORD\_AMBIGUOUS\_VALUE\_SPLIT~~
 
 > `readonly` **ASTM\_RECORD\_AMBIGUOUS\_VALUE\_SPLIT**: `"ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT"` = `"ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT"`
 
@@ -5916,7 +6659,7 @@ A result value field carried an *unescaped* component delimiter, so it split int
 component. Both the full raw value and the split are surfaced and this warning fires: the
 ambiguity is never resolved silently into a truncated value.
 
-##### ASTM\_RECORD\_DELIMITER\_ROLE\_COLLISION
+##### ~~ASTM\_RECORD\_DELIMITER\_ROLE\_COLLISION~~
 
 > `readonly` **ASTM\_RECORD\_DELIMITER\_ROLE\_COLLISION**: `"ASTM_RECORD_DELIMITER_ROLE_COLLISION"` = `"ASTM_RECORD_DELIMITER_ROLE_COLLISION"`
 
@@ -5926,7 +6669,7 @@ dropped: what is gone is a distinction the sender's own bytes no longer carry.
 
 The field separator is not part of this: a declaration naming it in another role is refused
 earlier (the `ASTM_RECORD_UNDECLARED_DELIMITERS` fatal on the first header,
-[WARNING\_CODES.ASTM\_RECORD\_UNREADABLE\_REDECLARATION](#astm_record_unreadable_redeclaration) on a later one). What this code
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_UNREADABLE\_REDECLARATION](#astm_record_unreadable_redeclaration) on a later one). What this code
 covers is the three unordered pairs among the rest: **repeat/component, repeat/escape,
 component/escape**.
 
@@ -5938,16 +6681,16 @@ means two different things depending on what follows it.
 
 **It is not tolerable**, and the reason is the pair it travels with: such a set is always
 non-canonical, so before this code existed the only warning on the stream was
-[WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters), which a profile may tolerate. That made a
+[ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters), which a profile may tolerate. That made a
 structurally unreadable declaration indistinguishable, to a strict consumer, from an ordinary
 vendor set. Emit refuses the same sets outright (`ASTM_EMIT_INVALID_DELIMITERS`).
 
 One warning per header that **changes** the set in force into such a set, not one per colliding
 pair. A later header restating the colliding set already in force is a no-op and warns nothing,
-on the same rule as [WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters): the set it names was
+on the same rule as [ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters): the set it names was
 already reported when it came into force.
 
-##### ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE
+##### ~~ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE~~
 
 > `readonly` **ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE**: `"ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE"` = `"ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE"`
 
@@ -5960,7 +6703,7 @@ Measured on the canonical set: `R|1|^^^687|28.6&|&U/L||||F` reads `value` = `28.
 **no units** and status `unspecified` rather than `final`.
 
 **This is the code that says a boundary was lost.** The same condition also raises
-[WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which stays and stays tolerable: that code
+[ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which stays and stays tolerable: that code
 reports only that a body was not recognized, which is true of bodies that cost nothing. This one
 is the narrower, safety-critical half, and no profile may tolerate it.
 
@@ -5971,7 +6714,7 @@ the preserved sequence into recognized mnemonics, and the resulting stream says 
 unambiguously, so a second-generation read is silent and correct about its own bytes. The place
 to catch this is the first read of the wire bytes, which is where it now refuses a strict parse.
 
-##### ASTM\_RECORD\_DELIMITERS\_REDECLARED
+##### ~~ASTM\_RECORD\_DELIMITERS\_REDECLARED~~
 
 > `readonly` **ASTM\_RECORD\_DELIMITERS\_REDECLARED**: `"ASTM_RECORD_DELIMITERS_REDECLARED"` = `"ASTM_RECORD_DELIMITERS_REDECLARED"`
 
@@ -5985,7 +6728,7 @@ the delimiters already in force is a no-op that warns nothing. This code fires o
 actually changes, because that is the point at which a reader still using the old set would begin
 merging fields together.
 
-##### ASTM\_RECORD\_FIELDS\_UNSEPARATED
+##### ~~ASTM\_RECORD\_FIELDS\_UNSEPARATED~~
 
 > `readonly` **ASTM\_RECORD\_FIELDS\_UNSEPARATED**: `"ASTM_RECORD_FIELDS_UNSEPARATED"` = `"ASTM_RECORD_FIELDS_UNSEPARATED"`
 
@@ -6009,25 +6752,25 @@ where a mis-split component can cost a test identity while the value survives, a
 opaque atom, so that delimiter does not split
 and every field after it shifts. The escape role's worst case has narrowed and not
 disappeared: an escape character heading no sequence is now read as a literal and reported
-under [WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) rather than merging the rest of the
+under [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) rather than merging the rest of the
 record, and a delimiter swallowed inside an `&X&` body now raises
-[WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) as well as the tolerable
-[WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), though it still splits the same way. The
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape) as well as the tolerable
+[ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), though it still splits the same way. The
 mirror of that case, where the leftmost alignment lets a delimiter split that a competing
 alignment would have held, gains a boundary rather than losing one, so the record splits into
 more fields than another reading gives and this code cannot see it either
-([WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) reports that). Treat this code as a
+([ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) reports that). Treat this code as a
 report that one record definitely lost its fields, never as a sweep that would have fired if
 any had.
 
-##### ASTM\_RECORD\_ORPHAN\_COMMENT
+##### ~~ASTM\_RECORD\_ORPHAN\_COMMENT~~
 
 > `readonly` **ASTM\_RECORD\_ORPHAN\_COMMENT**: `"ASTM_RECORD_ORPHAN_COMMENT"` = `"ASTM_RECORD_ORPHAN_COMMENT"`
 
 A `C` (comment) record had no valid preceding `H`/`P`/`O`/`R` parent: an **orphan**. The comment
 is attached to the message root (`attachedToRoot: true`) and surfaced, **never dropped**.
 
-##### ASTM\_RECORD\_PARTIAL\_TIMESTAMP
+##### ~~ASTM\_RECORD\_PARTIAL\_TIMESTAMP~~
 
 > `readonly` **ASTM\_RECORD\_PARTIAL\_TIMESTAMP**: `"ASTM_RECORD_PARTIAL_TIMESTAMP"` = `"ASTM_RECORD_PARTIAL_TIMESTAMP"`
 
@@ -6035,21 +6778,21 @@ A `YYYYMMDDHHMMSS` timestamp had an odd digit run that truncates a two-digit com
 (e.g. a partial day/hour). The raw run is preserved and the structured value stops at the last
 **complete** component: the dangling digit is **never zero-filled into a fabricated time**.
 
-##### ASTM\_RECORD\_UNDEFINED\_ABNORMAL\_FLAG
+##### ~~ASTM\_RECORD\_UNDEFINED\_ABNORMAL\_FLAG~~
 
 > `readonly` **ASTM\_RECORD\_UNDEFINED\_ABNORMAL\_FLAG**: `"ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG"` = `"ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG"`
 
 A result's abnormal-flag field (`R` field 7) carried a letter outside HL7 Table 0078. The flag is
 surfaced as `undefined`: never dropped, and **never coerced to `normal`** (a clinical error).
 
-##### ASTM\_RECORD\_UNDEFINED\_RESULT\_STATUS
+##### ~~ASTM\_RECORD\_UNDEFINED\_RESULT\_STATUS~~
 
 > `readonly` **ASTM\_RECORD\_UNDEFINED\_RESULT\_STATUS**: `"ASTM_RECORD_UNDEFINED_RESULT_STATUS"` = `"ASTM_RECORD_UNDEFINED_RESULT_STATUS"`
 
 A result's status field (`R` field 9) carried a letter that is not a recognized status. It is
 surfaced as `undefined` and, like every non-`F` status, never reads as active-final.
 
-##### ASTM\_RECORD\_UNINTERPRETED\_QUERY\_STATUS
+##### ~~ASTM\_RECORD\_UNINTERPRETED\_QUERY\_STATUS~~
 
 > `readonly` **ASTM\_RECORD\_UNINTERPRETED\_QUERY\_STATUS**: `"ASTM_RECORD_UNINTERPRETED_QUERY_STATUS"` = `"ASTM_RECORD_UNINTERPRETED_QUERY_STATUS"`
 
@@ -6058,14 +6801,14 @@ A `Q` (request-information) record carried a request-information status code (fi
 interprets **none** of them: the status is surfaced verbatim and this value-free warning flags that
 it was passed through **uninterpreted**, never mapped to a guessed meaning.
 
-##### ASTM\_RECORD\_UNITS\_ABSENT
+##### ~~ASTM\_RECORD\_UNITS\_ABSENT~~
 
 > `readonly` **ASTM\_RECORD\_UNITS\_ABSENT**: `"ASTM_RECORD_UNITS_ABSENT"` = `"ASTM_RECORD_UNITS_ABSENT"`
 
 A result carried a numeric value but no units (`R` field 5 empty). Units are vendor free text
 (not UCUM); a missing unit is flagged here and **never defaulted, guessed, or converted**.
 
-##### ASTM\_RECORD\_UNKNOWN\_TYPE
+##### ~~ASTM\_RECORD\_UNKNOWN\_TYPE~~
 
 > `readonly` **ASTM\_RECORD\_UNKNOWN\_TYPE**: `"ASTM_RECORD_UNKNOWN_TYPE"` = `"ASTM_RECORD_UNKNOWN_TYPE"`
 
@@ -6073,14 +6816,14 @@ A record's type letter is not one of the modeled types: surfaced as an unsupport
 never dropped. Treat it as a possible lost message boundary, because a header the reader did
 not recognize as one does not open a new message.
 
-##### ASTM\_RECORD\_UNPARSEABLE\_REFERENCE\_RANGE
+##### ~~ASTM\_RECORD\_UNPARSEABLE\_REFERENCE\_RANGE~~
 
 > `readonly` **ASTM\_RECORD\_UNPARSEABLE\_REFERENCE\_RANGE**: `"ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE"` = `"ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE"`
 
 A result's reference-range field (`R` field 6) did not match a recognized form (`low-high`,
 `<high`, `>low`). The text is surfaced verbatim as `unparsed`: a bound is **never fabricated**.
 
-##### ASTM\_RECORD\_UNREADABLE\_REDECLARATION
+##### ~~ASTM\_RECORD\_UNREADABLE\_REDECLARATION~~
 
 > `readonly` **ASTM\_RECORD\_UNREADABLE\_REDECLARATION**: `"ASTM_RECORD_UNREADABLE_REDECLARATION"` = `"ASTM_RECORD_UNREADABLE_REDECLARATION"`
 
@@ -6093,13 +6836,13 @@ a set is never guessed and no record is dropped.
 The same condition on the *first* header is unrecoverable and remains the
 `ASTM_RECORD_UNDECLARED_DELIMITERS` fatal: there is no earlier set to fall back to.
 
-##### ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE
+##### ~~ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE~~
 
 > `readonly` **ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE**: `"ASTM_UNKNOWN_ESCAPE_SEQUENCE"` = `"ASTM_UNKNOWN_ESCAPE_SEQUENCE"`
 
 An escape sequence body was not one of `&F&`/`&S&`/`&R&`/`&E&`: preserved verbatim.
 
-##### ASTM\_UNPAIRED\_ESCAPE\_CHARACTER
+##### ~~ASTM\_UNPAIRED\_ESCAPE\_CHARACTER~~
 
 > `readonly` **ASTM\_UNPAIRED\_ESCAPE\_CHARACTER**: `"ASTM_UNPAIRED_ESCAPE_CHARACTER"` = `"ASTM_UNPAIRED_ESCAPE_CHARACTER"`
 
@@ -6121,10 +6864,10 @@ survived a round trip without ever surfacing.
 *different* escape character in the same record may still head a real three-character sequence,
 and if that sequence's body happens to be a delimiter (`&|&` under the canonical set) the atom
 rule means that delimiter does not split. That case is reported separately, under
-[WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and it still costs a field
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and it still costs a field
 boundary.
 
-##### PROFILE\_QUIRK\_APPLIED
+##### ~~PROFILE\_QUIRK\_APPLIED~~
 
 > `readonly` **PROFILE\_QUIRK\_APPLIED**: `"PROFILE_QUIRK_APPLIED"` = `"PROFILE_QUIRK_APPLIED"`
 
@@ -6137,13 +6880,9 @@ path for a **non-safety-critical** code (enforced at profile-definition time); a
 deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
 warning) can **never** be tolerated, so it can never be re-badged here.
 
-#### Example
+#### Deprecated
 
-```ts
-import { parseAstmRecords, WARNING_CODES } from "@cosyte/astm";
-const msg = parseAstmRecords("H|\\^&\rL|1\r");
-msg.warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
-```
+Use [ASTM\_WARNING\_CODES](#astm_warning_codes). This name is removed in the next minor release.
 
 ## Functions
 
@@ -6165,12 +6904,12 @@ nothing named moves and this still fires, which is over-reporting and never unde
 stated once on [ShiftedFieldsSink](#shiftedfieldssink)**; it is not fixed.
 
 A profile may **not** tolerate this code. **Which tolerable escape report accompanies it depends
-on the tail**: [WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) where the tail heads no
-sequence at all, and [WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence) where it heads one whose
+on the tail**: [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) where the tail heads no
+sequence at all, and [ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence) where it heads one whose
 body is unrecognized. Both report strictly weaker facts. **Which of them accompanies this code,
 and the declaration under which neither does, is stated once on the tail test itself**; see
 [ShiftedFieldsSink](#shiftedfieldssink). It fires alongside
-[WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) where that also applies. The reading
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) where that also applies. The reading
 is unchanged: this reports the moved components, it does not repair them.
 
 #### Parameters
@@ -6205,12 +6944,12 @@ all under the competing one. **How far the fields are displaced, and why countin
 does not give it, is stated once on [ShiftedFieldsSink](#shiftedfieldssink)**; it is not fixed.
 
 A profile may **not** tolerate this code. **Which tolerable escape report accompanies it depends
-on the tail**: [WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) where the tail heads no
-sequence at all, and [WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence) where it heads one whose
+on the tail**: [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) where the tail heads no
+sequence at all, and [ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence) where it heads one whose
 body is unrecognized. Both report strictly weaker facts. **Which of them accompanies this code,
 and the declaration under which neither does, is stated once on the tail test itself**; see
 [ShiftedFieldsSink](#shiftedfieldssink). It fires alongside
-[WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) where that also applies. The reading
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) where that also applies. The reading
 is unchanged: this reports the shift, it does not repair it.
 
 #### Parameters
@@ -6251,12 +6990,12 @@ readings differ, including the tie class where they do not differ at all, is sta
 [ShiftedFieldsSink](#shiftedfieldssink).**
 
 A profile may **not** tolerate this code. **Which tolerable escape report accompanies it depends
-on the tail**: [WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) where the tail heads no
-sequence at all, and [WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence) where it heads one whose
+on the tail**: [ASTM\_WARNING\_CODES.ASTM\_UNPAIRED\_ESCAPE\_CHARACTER](#astm_unpaired_escape_character) where the tail heads no
+sequence at all, and [ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence) where it heads one whose
 body is unrecognized. Both report strictly weaker facts. **Which of them accompanies this code,
 and the declaration under which neither does, is stated once on the tail test itself**; see
 [ShiftedFieldsSink](#shiftedfieldssink). It fires alongside
-[WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) where that also applies. The reading
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_AMBIGUOUS\_ESCAPE\_ALIGNMENT](#astm_record_ambiguous_escape_alignment) where that also applies. The reading
 is unchanged: this reports the gained boundary, it does not repair it.
 
 #### Parameters
@@ -6289,7 +7028,7 @@ disagree about that boundary. The leftmost alignment is kept and every byte is
 preserved; what the warning reports is that the boundary is a choice.
 
 A profile may **not** tolerate this code. It fires alongside
-[WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which remains tolerable and
+[ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which remains tolerable and
 reports the strictly weaker fact that a body was not recognized.
 
 #### Parameters
@@ -6512,7 +7251,7 @@ a?.wireValueDisagreesWithCatalog; // true: reported, never resolved
 
 ***
 
-### astmDateToLocalISO()
+### ~~astmDateToLocalISO()~~
 
 > **astmDateToLocalISO**(`d`): `string`
 
@@ -6541,6 +7280,12 @@ e.g. `"2024-03-15T09:30"` (minute precision) or `"2024-03"` (month).
 import { astmDateToLocalISO, parseAstmDate } from "@cosyte/astm";
 astmDateToLocalISO(parseAstmDate("20240315")!); // "2024-03-15"
 ```
+
+#### Deprecated
+
+Convert with `toISO` from `@cosyte/dates`, which an [AstmDate](#astmdate) can be passed to
+  as it is and which refuses a date that is not on the calendar. This function is removed in the
+  next minor release.
 
 ***
 
@@ -6927,11 +7672,12 @@ The decoded frames, the reassembled trusted record bytes, and any warnings.
 
 #### Throws
 
-[AstmParseError](#astmparseerror) with `EMPTY_INPUT` when `bytes` is empty (both modes).
+[AstmParseError](#astmparseerror) with `ASTM_EMPTY_INPUT` when `bytes` is empty (both modes).
 
 #### Throws
 
-[AstmFrameStrictError](#astmframestricterror) when `strict` is set and any deviation occurred.
+[AstmParseError](#astmparseerror) when `strict` is set, at the first frame deviation, with that
+  warning's code and frame position.
 
 #### Example
 
@@ -6969,7 +7715,7 @@ One component string, escape-aware split already applied.
 
 ##### d
 
-[`Delimiters`](#delimiters-2)
+[`Delimiters`](#delimiters-3)
 
 The delimiters resolved from the header.
 
@@ -7120,7 +7866,7 @@ Publication-level metadata is supplied beside the rows, and every element of it 
 optional, so the single-argument call keeps working exactly as it did. Each declared
 value is preserved verbatim and readable back off [LivdCatalog.publication](#publication);
 none of it is validated. Declaring no LOINC version is allowed and puts a value-free
-[AstmLivdCatalogWarning](#astmlivdcatalogwarning) on [LivdCatalog.warnings](#warnings-5): a nudge, never a
+[AstmLivdCatalogWarning](#astmlivdcatalogwarning) on [LivdCatalog.warnings](#warnings-3): a nudge, never a
 refusal, and no lookup answers differently because of it.
 
 The returned catalog is deeply frozen; nothing is mutated after construction.
@@ -7182,7 +7928,7 @@ because a delimiter is a byte off the wire.
 
 A profile may **not** tolerate this code: it reports a distinction the bytes no
 longer carry, and the only other warning such a set raises
-([WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters)) is tolerable.
+([ASTM\_WARNING\_CODES.ASTM\_NONSTANDARD\_DELIMITERS](#astm_nonstandard_delimiters)) is tolerable.
 
 #### Parameters
 
@@ -7242,7 +7988,7 @@ with the warning and without it; what the warning reports is the boundary that
 did not happen.
 
 A profile may **not** tolerate this code. It fires alongside
-[WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which remains tolerable and
+[ASTM\_WARNING\_CODES.ASTM\_UNKNOWN\_ESCAPE\_SEQUENCE](#astm_unknown_escape_sequence), which remains tolerable and
 reports the strictly weaker fact that a body was not recognized.
 
 #### Parameters
@@ -7369,7 +8115,7 @@ One already-decoded component string.
 
 ##### d
 
-[`Delimiters`](#delimiters-2)
+[`Delimiters`](#delimiters-3)
 
 The delimiters to emit against (canonical for spec-clean output).
 
@@ -7445,7 +8191,7 @@ it, and on a result record that costs the value, the units and the status in
 one go. The fields are not reconstructed, because doing so would mean guessing
 which set the sender meant, so a profile is not permitted to tolerate this code.
 
-**It is a report, not a sweep.** See [WARNING\_CODES](#warning_codes) for the two classes
+**It is a report, not a sweep.** See [ASTM\_WARNING\_CODES](#astm_warning_codes) for the two classes
 of the same loss it does not see: its absence never certifies a record split
 correctly.
 
@@ -7654,7 +8400,7 @@ it. Emit refuses such a set outright (`ASTM_EMIT_INVALID_DELIMITERS`).
 
 ##### d
 
-[`Delimiters`](#delimiters-2)
+[`Delimiters`](#delimiters-3)
 
 A resolved delimiter set.
 
@@ -7764,7 +8510,7 @@ consumer can notice a non-standard stream without the parser refusing it.
 
 ##### d
 
-[`Delimiters`](#delimiters-2)
+[`Delimiters`](#delimiters-3)
 
 #### Returns
 
@@ -8289,7 +9035,7 @@ Parse an ASTM/CLSI-LIS02 record stream into an immutable [AstmMessage](#astmmess
 
 The stream is a sequence of records separated by `CR` (with `LF`/`CRLF`
 tolerated); the first record must be an `H` header, which declares the
-delimiters. Lenient by default: set `strict` to reject any tolerated deviation.
+delimiters. Lenient by default: set `strict` to throw at the first tolerated deviation.
 
 **Several messages in one stream.** A message runs `H` … `L`, so a stream may carry
 more than one, and each `H` declares the delimiters for the records that follow it.
@@ -8299,7 +9045,7 @@ they were read with, so a redeclaration never reinterprets earlier bytes. A head
 that merely restates the set in force is a no-op and warns nothing. A later header
 that cannot declare a usable set keeps the delimiters already in force and warns
 `ASTM_RECORD_UNREADABLE_REDECLARATION`: a set is never guessed, and no record is
-dropped. Per-header sets are on each [HeaderRecord.delimiters](#delimiters-3);
+dropped. Per-header sets are on each [HeaderRecord.delimiters](#delimiters-4);
 [AstmMessage.delimiters](#delimiters) is the first header's.
 
 #### Parameters
@@ -8325,12 +9071,14 @@ The parsed, deeply-frozen message.
 
 #### Throws
 
-[AstmParseError](#astmparseerror) on a Tier-3 fatal (`EMPTY_INPUT`,
+[AstmParseError](#astmparseerror) on a Tier-3 fatal (`ASTM_EMPTY_INPUT`,
   `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`).
 
 #### Throws
 
-[AstmStrictError](#astmstricterror) when `strict` is set and a deviation occurs.
+[AstmParseError](#astmparseerror) when `strict` is set, at the first warning the lenient parse would
+  have recorded, with that warning's code and position. A warning a profile expected
+  (`PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
 
 #### Example
 
@@ -8421,13 +9169,13 @@ The parsed message plus the frame-layer detail.
 
 #### Throws
 
-[AstmParseError](#astmparseerror) `EMPTY_INPUT` when the stream is empty, or when no
+[AstmParseError](#astmparseerror) `ASTM_EMPTY_INPUT` when the stream is empty, or when no
   trusted records could be reassembled (nothing to parse).
 
 #### Throws
 
-[AstmFrameStrictError](#astmframestricterror) / [AstmStrictError](#astmstricterror) in `strict` mode on
-  a frame or record deviation, respectively.
+[AstmParseError](#astmparseerror) in `strict` mode at the first frame deviation, or else at the
+  first record deviation, with that warning's code and position.
 
 #### Example
 
@@ -8713,7 +9461,7 @@ readDelimiterDeclaration("H||^&"); // { ok: false, fault: "definition-truncated"
 
 ### readDelimiters()
 
-> **readDelimiters**(`headerRecord`): [`Delimiters`](#delimiters-2) \| `undefined`
+> **readDelimiters**(`headerRecord`): [`Delimiters`](#delimiters-3) \| `undefined`
 
 Read the four delimiters from a header record's raw text (a single `H`
 record, its terminator already stripped).
@@ -8749,7 +9497,7 @@ The raw `H` record text (no trailing CR/LF).
 
 #### Returns
 
-[`Delimiters`](#delimiters-2) \| `undefined`
+[`Delimiters`](#delimiters-3) \| `undefined`
 
 The resolved delimiters, or a declared failure.
 
@@ -8864,10 +9612,23 @@ results(msg)[0]?.units; // "U/L"
 
 ### serializeAstmRecord()
 
-> **serializeAstmRecord**(`record`, `d?`): `string`
+#### Call Signature
 
-Serialize a single ASTM record to its spec-clean wire text (no trailing
-terminator). Emits with the given delimiters, defaulting to the canonical set.
+> **serializeAstmRecord**(`record`, `options?`): `string`
+
+Serialize a single ASTM record to its wire text (no trailing terminator).
+
+**Faithful by default.** A field whose text as it was read still reads back as the field the
+record models is written as that text, so a record parsed and serialized unchanged comes back as
+it was read. A field that does not (one you edited, or one the delimiters being written with
+would read differently) is re-encoded from its decoded components. A record on its own has no
+header in view, so a header is written in the set it declared and any other record in the
+canonical `H|\^&` set, unless `options.delimiters` names one: serialize the whole message with
+[serializeAstmRecords](#serializeastmrecords) to keep each record in the set it was read with.
+
+`options.normalize` re-encodes every field from its decoded components instead, in
+`options.delimiters` or the canonical set. That is the spec-clean rewrite: the delimiter set
+replaced, every embedded delimiter re-escaped.
 
 The header (`H`) is special-cased: its delimiter-definition field is emitted as
 the **literal** declaration of `d`, never escaped, escaping it would corrupt the
@@ -8881,29 +9642,29 @@ Manufacturer
 preserved `rawLine` when they are already in `d`, and re-encoded from their fields
 when they are not, so their fields never collapse into one on the next read.
 
-#### Parameters
+##### Parameters
 
-##### record
+###### record
 
 [`AstmRecord`](#astmrecord)
 
 The record to serialize.
 
-##### d?
+###### options?
 
-[`Delimiters`](#delimiters-2) = `CANONICAL_DELIMITERS`
+[`AstmSerializeOptions`](#astmserializeoptions)
 
-The delimiters to emit against; defaults to `H|\^&`.
+`delimiters` to write in, and `normalize` to re-encode every field.
 
-#### Returns
+##### Returns
 
 `string`
 
 The record's wire text, terminator excluded.
 
-#### Throws
+##### Throws
 
-[AstmSerializeError](#astmserializeerror) when a component contains an unencodable `CR`/`LF`
+when a component contains an unencodable `CR`/`LF`
   (`ASTM_EMIT_UNENCODABLE_VALUE`), when `d` fails one of the three conditions
   readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when this record's type
   letter would not be the first character of its own emitted line
@@ -8912,7 +9673,7 @@ The record's wire text, terminator excluded.
   argument to fire: a record read under a different delimiter set can carry a
   type letter the canonical set escapes away.
 
-#### Example
+##### Example
 
 ```ts
 import { serializeAstmRecord, parseAstmRecords } from "@cosyte/astm";
@@ -8920,90 +9681,140 @@ const msg = parseAstmRecords("H|\\^&\rR|1|^^^687|28.6|U/L||N||F\rL|1\r");
 serializeAstmRecord(msg.records[1]!); // "R|1|^^^687|28.6|U/L||N||F"
 ```
 
+#### Call Signature
+
+> **serializeAstmRecord**(`record`, `delimiters`): `string`
+
+The earlier form, with the delimiter set as the second argument: the same as
+`{ delimiters, normalize: true }`.
+
+##### Parameters
+
+###### record
+
+[`AstmRecord`](#astmrecord)
+
+###### delimiters
+
+[`Delimiters`](#delimiters-3)
+
+##### Returns
+
+`string`
+
+##### Deprecated
+
+Pass `{ delimiters, normalize: true }`. This form is removed in the next minor
+  release.
+
 ***
 
 ### serializeAstmRecords()
 
-> **serializeAstmRecords**(`input`, `d?`): `string`
+#### Call Signature
 
-Serialize a whole ASTM message (or a bare record list) to a spec-clean,
-`CR`-terminated record stream: the inverse of `parseAstmRecords`.
+> **serializeAstmRecords**(`input`, `options?`): `string`
 
-Emit is **conservative**: the canonical `H|\^&` delimiters, every embedded
-delimiter re-escaped, each record closed with a `CR`. A message parsed with
-non-canonical delimiters is **normalized** to the canonical set on emit: every
-record, `M` and `S` included, so the emitted stream is in one delimiter set and
-re-parsing it recovers every field. Passing `d` explicitly emits against that set
-instead, and the header declares it. Normalization replaces the four delimiter
-**roles**; a header declaration carrying characters beyond the three that hold a
-role keeps them, on this path as on any other, rather than being truncated. The
-exception is a surplus that could not be read back as one, carrying the field
-delimiter or any control character: there the **whole** surplus is dropped, on
-every path including the default one, and silently, because emit returns a bare
-string with no channel to say so.
+Serialize a whole ASTM message (or a bare record list) to a `CR`-terminated record stream: the
+inverse of `parseAstmRecords`.
 
-**`d` is checked before anything is written.** Each of the four separators must be
-exactly one character, none may be a record terminator, and no two may share a
-character: otherwise the emitted bytes cannot be read back as the records that
-produced them, and emit has no warning channel with which to say so. A set that
-fails is an [AstmSerializeError](#astmserializeerror) with code `ASTM_EMIT_INVALID_DELIMITERS`.
-This is stricter than the parser, which reads some sets it cannot reverse, so
-`serializeAstmRecords(msg, msg.delimiters)` can refuse a message that parsed:
-in exactly the cases where it used to emit a stream that read back wrong.
+**Faithful by default: serializing a parsed message gives back what was read.** Each record goes
+out in the delimiter set it was read with (every header puts its own set in force for the records
+after it, as the reader scopes it), and each field goes out as the text it was read from wherever
+that text still reads back as the field the record models. A header, `M` or `S` record whose
+whole line reads back is written as that line. A field you changed, or one that would read
+differently, is re-encoded from its decoded components. What this does not keep: each record is
+closed with a `CR`, whatever terminator it arrived with, and empty lines are not written.
 
-**And each record is checked against the set it is being written with.** Those
-three conditions read the set alone, so they cannot see that `field` = `R`
-escapes an `R` record's own type letter away. Every record's emitted line is
-therefore checked to start with the letter the record models, and one that does
-not is `ASTM_EMIT_TYPE_LETTER_COLLISION` rather than a stream that reads back as
-different records. What neither check promises is that every *field* lands where
-it did: an escape sequence whose body is an unrecognized character that is itself a delimiter in
-force is an opaque atom, so that
-delimiter never becomes a boundary, and the parse side reports that
-(`ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`, plus the tolerable
-`ASTM_UNKNOWN_ESCAPE_SEQUENCE`) rather than emit refusing it. The mirror case, where a sequence
-ends where another could have begun so a delimiter splits that the competing alignment would
-have held, is reported the same way (`ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT`). Emitting
-normalizes both away rather than preserving them, so neither reaches a second generation.
+**`{ normalize: true }` is the spec-clean rewrite.** Every record is re-encoded from its decoded
+fields in the canonical `H|\^&` set, or in `delimiters` when that is set, with every embedded
+delimiter re-escaped. A message parsed with non-canonical delimiters comes out in one canonical
+set, `M` and `S` included. Normalization replaces the four delimiter **roles**; a header
+declaration carrying characters beyond the three that hold a role keeps them, rather than being
+truncated. The exception is a surplus that could not be read back as one, carrying the field
+delimiter or any control character: there the **whole** surplus is dropped, and silently,
+because emit returns a bare string with no channel to say so. Normalizing also rewrites an
+escape sequence the reader reported as swallowing a delimiter
+(`ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`) or as ambiguous
+(`ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT`) into recognized mnemonics, so neither report reaches a
+second generation; the faithful default keeps those bytes as they were read.
 
-#### Parameters
+**A set that is written in is checked first.** Each of the four separators must be exactly one
+character, none may be a record terminator, and no two may share a character: otherwise the
+emitted bytes cannot be read back as the records that produced them, and emit has no warning
+channel with which to say so. A set passed as `delimiters` is checked before anything is written;
+a set a record was read with is checked when a field has to be re-encoded in it. A set that fails
+is an [AstmSerializeError](#astmserializeerror) with code `ASTM_EMIT_INVALID_DELIMITERS`.
 
-##### input
+**And each record is checked against the set it is being written with.** Those three conditions
+read the set alone, so they cannot see that `field` = `R` escapes an `R` record's own type
+letter away. Every record's emitted line is therefore checked to start with the letter the record
+models, and one that does not is `ASTM_EMIT_TYPE_LETTER_COLLISION` rather than a stream that
+reads back as different records.
+
+##### Parameters
+
+###### input
 
 [`AstmMessage`](#astmmessage) \| readonly [`AstmRecord`](#astmrecord)[]
 
 A parsed [AstmMessage](#astmmessage) or a list of [AstmRecord](#astmrecord)s.
 
-##### d?
+###### options?
 
-[`Delimiters`](#delimiters-2) = `CANONICAL_DELIMITERS`
+[`AstmSerializeOptions`](#astmserializeoptions)
 
-The delimiters to emit against; defaults to the canonical `H|\^&` set.
+`normalize` for the spec-clean rewrite, and `delimiters` to write in one set.
 
-#### Returns
+##### Returns
 
 `string`
 
 The serialized record stream (`CR` after every record).
 
-#### Throws
+##### Throws
 
-[AstmSerializeError](#astmserializeerror) when a component contains an unencodable `CR`/`LF`
-  (`ASTM_EMIT_UNENCODABLE_VALUE`), when `d` fails one of the three conditions
-  readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's type
-  letter would not be the first character of its own emitted line
-  (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last of the three fires on the
-  **default** canonical path as well: it compares each record against the set
-  being emitted with, so a record read under a different set can carry a type
-  letter the canonical set escapes away. Omitting `d` is not a way around it.
+when a component contains an unencodable `CR`/`LF`
+  (`ASTM_EMIT_UNENCODABLE_VALUE`), when a set to write in fails one of the three conditions
+  readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's type letter would not
+  be the first character of its own emitted line (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last of
+  the three can fire with no `delimiters` passed: a record read under one set and written in
+  another (the canonical set when normalizing) can carry a type letter that set escapes away.
 
-#### Example
+##### Example
 
 ```ts
 import { parseAstmRecords, serializeAstmRecords } from "@cosyte/astm";
-const raw = "H|\\^&\rP|1\rR|1|^^^687|28.6|U/L||N||F\rL|1\r";
+const raw = "H*\\^&\rP*1\rR*1*^^^687*28.6*U/L**N**F\rL*1\r";
 serializeAstmRecords(parseAstmRecords(raw)); // === raw
+serializeAstmRecords(parseAstmRecords(raw), { normalize: true }); // "H|\\^&\rP|1\r..."
 ```
+
+#### Call Signature
+
+> **serializeAstmRecords**(`input`, `delimiters`): `string`
+
+The earlier form, with the delimiter set as the second argument: the same as
+`{ delimiters, normalize: true }`.
+
+##### Parameters
+
+###### input
+
+[`AstmMessage`](#astmmessage) \| readonly [`AstmRecord`](#astmrecord)[]
+
+###### delimiters
+
+[`Delimiters`](#delimiters-3)
+
+##### Returns
+
+`string`
+
+##### Deprecated
+
+Pass `{ delimiters, normalize: true }`. This form is removed in the next minor
+  release.
 
 ***
 
@@ -9025,7 +9836,7 @@ The field to serialize.
 
 ##### d?
 
-[`Delimiters`](#delimiters-2) = `CANONICAL_DELIMITERS`
+[`Delimiters`](#delimiters-3) = `CANONICAL_DELIMITERS`
 
 The delimiters to emit against; defaults to `H|\^&`.
 
@@ -9058,12 +9869,13 @@ serializeField(fields[3]!); // "1&S&40"
 
 > **serializeFramedAstm**(`input`, `options?`): `Uint8Array`
 
-Serialize an ASTM message (or a bare record list) and frame it into a spec-clean
-byte stream in one call: the inverse of [parseFramedAstm](#parseframedastm), composing the
-two emit layers at the edge.
+Serialize an ASTM message (or a bare record list) and frame it into a byte stream
+in one call: the inverse of [parseFramedAstm](#parseframedastm), composing the two emit layers
+at the edge.
 
-Each record is serialized to spec-clean, `CR`-terminated wire text (canonical
-delimiters, embedded delimiters re-escaped) and then framed **independently**
+Each record is serialized to `CR`-terminated wire text as `serializeAstmRecords`
+writes it (faithful by default; `normalize` for canonical delimiters with every
+embedded delimiter re-escaped) and then framed **independently**
 (one record per `ETX`-closed frame run), so the framing exactly mirrors what
 [decodeAstmFrames](#decodeastmframes) reassembles: `parseFramedAstm(serializeFramedAstm(msg))`
 yields an equal message **with the default `startFrameNumber`**. That clause is
@@ -9092,9 +9904,10 @@ A parsed [AstmMessage](#astmmessage) or a list of [AstmRecord](#astmrecord)s.
 
 ##### options?
 
-[`ComposeFramesOptions`](#composeframesoptions) = `{}`
+[`ComposeFramesOptions`](#composeframesoptions) & [`AstmSerializeOptions`](#astmserializeoptions) = `{}`
 
-Frame-encode options.
+Frame-encode options, and the record emit options `normalize` and
+  `delimiters`.
 
 #### Returns
 
@@ -9105,10 +9918,11 @@ The framed byte stream.
 #### Throws
 
 [AstmSerializeError](#astmserializeerror) when a value contains an unencodable `CR`/`LF`
-  (`ASTM_EMIT_UNENCODABLE_VALUE`), or when a record's own type letter would not
-  survive being written in the canonical set this function serializes with
-  (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The second reaches messages parsed under a
-  **different** delimiter set, since this function passes no set of its own.
+  (`ASTM_EMIT_UNENCODABLE_VALUE`), when a set to write in fails a readback
+  condition (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's own type letter
+  would not survive being written in the set it is written in
+  (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last reaches a message parsed under a
+  **different** delimiter set when it is normalized.
 
 #### Throws
 
@@ -9305,7 +10119,7 @@ toChecksumHex(0x0a); // "0A"
 
 ***
 
-### toDate()
+### ~~toDate()~~
 
 > **toDate**(`value`, `options?`): `Date` \| `undefined`
 
@@ -9363,9 +10177,14 @@ toDate(d, { assumeOffsetMinutes: -300 }); // 2024-03-15T05:00:00.000Z
 toDate(parseAstmDate("19881301"), { assumeOffsetMinutes: 0 }); // undefined, not 1989
 ```
 
+#### Deprecated
+
+Convert with `toInstant` or `toZonedDateTime` from `@cosyte/dates`, which take an
+  [AstmDate](#astmdate) as it is. This function is removed in the next minor release.
+
 ***
 
-### toISO()
+### ~~toISO()~~
 
 > **toISO**(`value`): `string` \| `undefined`
 
@@ -9410,6 +10229,11 @@ toISO(parseAstmDate("not a date"));   // undefined
 toISO(parseAstmDate("20240230"));     // undefined: February has no 30th
 ```
 
+#### Deprecated
+
+Convert with `toISO` from `@cosyte/dates`, which takes an [AstmDate](#astmdate) as it
+  is. This function is removed in the next minor release.
+
 ***
 
 ### tokenizeHeader()
@@ -9442,7 +10266,7 @@ The raw `H` record text (terminator already stripped).
 
 ##### d
 
-[`Delimiters`](#delimiters-2)
+[`Delimiters`](#delimiters-3)
 
 The delimiters declared by this header.
 
@@ -9538,7 +10362,7 @@ The raw record text.
 
 ##### d
 
-[`Delimiters`](#delimiters-2)
+[`Delimiters`](#delimiters-3)
 
 The delimiters resolved from the header.
 
@@ -9620,7 +10444,7 @@ fields[3].components[0]; // "28.6"
 
 ***
 
-### toObject()
+### ~~toObject()~~
 
 > **toObject**(`value`): [`DateParts`](#dateparts) \| `undefined`
 
@@ -9661,6 +10485,11 @@ toObject(parseAstmDate("20240315")); // { year: 2024, month: 3, day: 15 }
 Object.keys(toObject(parseAstmDate("2024")) ?? {}); // ["year"]
 toObject(parseAstmDate("19881301")); // undefined: there is no month 13
 ```
+
+#### Deprecated
+
+An [AstmDate](#astmdate) is already a [DateParts](#dateparts); check it with `validateParts`
+  from `@cosyte/dates`. This function is removed in the next minor release.
 
 ***
 
@@ -9845,7 +10674,7 @@ different escape character in the same record may head a real three-character
 sequence, and if that sequence's body is an unrecognized character that is itself a delimiter in
 force, that delimiter does not
 split, which is reported separately by
-[WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape).
+[ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape).
 
 A profile **may** tolerate this code: the value it reports is byte-identical
 with the warning and without it, because reading the character as a literal is

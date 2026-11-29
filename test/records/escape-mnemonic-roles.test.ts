@@ -432,10 +432,14 @@ describe("the emitted bytes themselves, pinned as literals", () => {
     expect(results(msg)[0]?.units).toBe("U^E^L");
   });
 
-  it("emits the canonical set literally", () => {
+  it("writes the source back as it was read by default", () => {
+    expect(serializeAstmRecords(parseAstmRecords(SOURCE))).toBe(SOURCE);
+  });
+
+  it("emits the canonical set literally when normalizing", () => {
     // Unchanged except that the lone `&` the parser kept as a literal is written
     // back in its spec-clean form, `&E&`.
-    expect(serializeAstmRecords(parseAstmRecords(SOURCE))).toBe(
+    expect(serializeAstmRecords(parseAstmRecords(SOURCE), { normalize: true })).toBe(
       "H|\\^&\r" +
         "P|1||LAB-0001|PRAC-0001|O&E&BRIEN^JANE||19800101|F\r" +
         "R|1|^^^GLU|28.6|U&S&E&S&L||N||F\r" +

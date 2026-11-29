@@ -63,10 +63,34 @@ import {
  * ```
  */
 export type AstmFrameEncodeErrorCode =
-  | "ASTM_FRAME_EMPTY_RECORD"
-  | "ASTM_FRAME_UNENCODABLE_CHARACTER"
-  | "ASTM_FRAME_RESERVED_BYTE"
-  | "ASTM_FRAME_INVALID_START_FRAME_NUMBER";
+  (typeof ASTM_FRAME_ENCODE_ERROR_CODES)[keyof typeof ASTM_FRAME_ENCODE_ERROR_CODES];
+
+/**
+ * The registry of every {@link AstmFrameEncodeErrorCode}, one key per code with the key equal to
+ * its value, so `Object.values` lists the whole set. {@link AstmFrameEncodeErrorCode} lists what
+ * each one means.
+ *
+ * @example
+ * ```ts
+ * import { composeAstmFrames, AstmFrameEncodeError, ASTM_FRAME_ENCODE_ERROR_CODES } from "@cosyte/astm";
+ * try {
+ *   composeAstmFrames([]);
+ * } catch (err) {
+ *   if (
+ *     err instanceof AstmFrameEncodeError &&
+ *     err.code === ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_EMPTY_RECORD
+ *   ) {
+ *     // nothing to frame
+ *   }
+ * }
+ * ```
+ */
+export const ASTM_FRAME_ENCODE_ERROR_CODES = {
+  ASTM_FRAME_EMPTY_RECORD: "ASTM_FRAME_EMPTY_RECORD",
+  ASTM_FRAME_UNENCODABLE_CHARACTER: "ASTM_FRAME_UNENCODABLE_CHARACTER",
+  ASTM_FRAME_RESERVED_BYTE: "ASTM_FRAME_RESERVED_BYTE",
+  ASTM_FRAME_INVALID_START_FRAME_NUMBER: "ASTM_FRAME_INVALID_START_FRAME_NUMBER",
+} as const;
 
 /**
  * Thrown by {@link composeAstmFrames} when the input cannot be framed into a
@@ -140,7 +164,7 @@ export class AstmFrameEncodeError extends Error {
   public constructor(
     message: string,
     recordIndex?: number,
-    code: AstmFrameEncodeErrorCode = "ASTM_FRAME_EMPTY_RECORD",
+    code: AstmFrameEncodeErrorCode = ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_EMPTY_RECORD,
     characterIndex?: number,
   ) {
     super(message);
@@ -235,7 +259,7 @@ function assertSingleBytes(input: Uint8Array | string, recordIndex: number): voi
         "A record contains a character above U+00FF, which is not a single byte. " +
           "Encode the record with the character encoding your instrument uses and pass the bytes.",
         recordIndex,
-        "ASTM_FRAME_UNENCODABLE_CHARACTER",
+        ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_UNENCODABLE_CHARACTER,
         i,
       );
     }
@@ -292,7 +316,7 @@ function assertFramable(bytes: Uint8Array | string, recordIndex: number): void {
           "A frame has no escape sequence for one, so it cannot be carried inside a frame: " +
           "remove it from the record before framing.",
         recordIndex,
-        "ASTM_FRAME_RESERVED_BYTE",
+        ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_RESERVED_BYTE,
         i,
       );
     }
@@ -327,7 +351,7 @@ function assertStartFrameNumber(value: number): void {
       "startFrameNumber must be a whole number from 0 to 7: a frame's number is one ASCII " +
         `digit and the sequence is modulo 8. Received: ${String(value)}.`,
       undefined,
-      "ASTM_FRAME_INVALID_START_FRAME_NUMBER",
+      ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_INVALID_START_FRAME_NUMBER,
     );
   }
 }

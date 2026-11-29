@@ -46,9 +46,14 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseAstmRecords, results, splitEscapeAware, WARNING_CODES } from "../../src/index.js";
+import {
+  parseAstmRecords,
+  results,
+  splitEscapeAware,
+  ASTM_WARNING_CODES,
+} from "../../src/index.js";
 
-const SHIFT = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
+const SHIFT = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
 
 const codes = (raw: string): readonly string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 

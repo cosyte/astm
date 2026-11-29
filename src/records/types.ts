@@ -26,6 +26,10 @@ import type { AbnormalFlag, ReferenceRange, ResultStatus } from "./result-semant
  *
  * `components` is the first repeat's components (the common single-repeat case);
  * `repeats` holds every repeat when a field uses the repeat delimiter.
+ *
+ * The default emit writes `raw` back when it still decodes to `repeats` in the set being
+ * written, and re-encodes `repeats` when it does not, so a value is changed by editing
+ * `repeats` and `components`.
  */
 export interface AstmField {
   /** The exact field text as it appeared on the wire (escapes NOT decoded). */
@@ -73,10 +77,12 @@ export interface HeaderRecord extends RecordBase {
    * The header's exact wire text (terminator excluded), kept as **provenance**: the
    * delimiters are read from this raw text, never from {@link RecordBase.fields}.
    *
-   * It is **not** what the serializer emits from. To change a header field, edit
+   * The default emit writes this line back as it is when it still reads back as the
+   * header's {@link RecordBase.fields} in the set being written, and rebuilds the header
+   * from its fields when it does not. To change a header field, edit
    * {@link RecordBase.fields}: `fields[0]` is the type letter, `fields[1]` is the
    * delimiter declaration, and the header's ASTM data fields follow from `fields[2]`.
-   * Editing this string instead has no effect on emit.
+   * Editing this string instead does not change a field.
    */
   readonly rawLine: string;
 }
@@ -339,7 +345,7 @@ export interface ManufacturerRecord extends RecordBase {
    * the record is already in those delimiters, and also when it carries no delimiter
    * either set would split on. Otherwise the record is re-encoded from
    * {@link RecordBase.fields}, so the row can never go out in delimiters the header does
-   * not declare. To change a value, edit `fields`; editing this string has no effect on emit.
+   * not declare. To change a value, edit `fields`; editing this string does not change a field.
    */
   readonly rawLine: string;
 }
@@ -359,7 +365,7 @@ export interface ScientificRecord extends RecordBase {
    * the record is already in those delimiters, and also when it carries no delimiter
    * either set would split on. Otherwise the record is re-encoded from
    * {@link RecordBase.fields}, so the row can never go out in delimiters the header does
-   * not declare. To change a value, edit `fields`; editing this string has no effect on emit.
+   * not declare. To change a value, edit `fields`; editing this string does not change a field.
    */
   readonly rawLine: string;
 }
@@ -537,8 +543,8 @@ export interface AstmMessage {
  */
 export interface AstmParseOptions {
   /**
-   * When `true`, escalate any Tier-2 deviation to a thrown {@link AstmStrictError}
-   * instead of accumulating a warning. Off by default. A deviation a profile
+   * When `true`, throw an `AstmParseError` at the first Tier-2 deviation, with that
+   * warning's code and position, instead of accumulating a warning. Off by default. A deviation a profile
    * *expected* (a `PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
    * benign, and still recorded.
    */

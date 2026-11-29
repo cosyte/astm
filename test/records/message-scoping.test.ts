@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
 import {
   AMBIGUOUS_CODES,
   AstmAmbiguousStreamError,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   classifyMessage,
   comments,
   commentsFor,
@@ -311,7 +311,7 @@ describe("classification is stream-wide; classifyMessage over messages() is per 
     });
     // The Q and the R sit in different messages, and the stream-wide fold still flags the pair.
     expect(msg.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
+      ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
     ]);
   });
 

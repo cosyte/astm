@@ -31,43 +31,49 @@ wrong.
 
 ## 1. The pending changeset audit
 
-The published version is the `version` field of `package.json`, `0.1.8`. The pending set below is
+The published version is the `version` field of `package.json`, `0.1.9`. The pending set below is
 every file matching `.changeset/*.md` other than `README.md` (`config.json` is the tool's
 configuration and carries no bump).
 
-Two changesets are pending, and both arrived carrying `patch`. Each is applied as written, because
-its own text and the change it documents both support `patch`, as read below.
+One changeset is pending, and it arrived carrying `minor`. It is applied as written: it is the
+batched breaking release of this package, its own text names every change a caller must act on, and
+a minor is released only once it is approved.
 
 <!-- audit:begin -->
 
-| pending changeset                  | bump as written | applied bump |
-| ---------------------------------- | --------------- | ------------ |
-| `source-comments-plain-words.md`   | `patch`         | `patch`      |
-| `description-names-the-builder.md` | `patch`         | `patch`      |
+| pending changeset                | bump as written | applied bump |
+| -------------------------------- | --------------- | ------------ |
+| `strict-emit-codes-and-dates.md` | `minor`         | `minor`      |
 
 <!-- audit:end -->
 
-Highest bump in the set: `patch`. Applied to the published `0.1.8`, Changesets resolves
-`@cosyte/astm` to **`0.1.9`**.
+Highest bump in the set: `minor`. Applied to the published `0.1.9`, Changesets resolves
+`@cosyte/astm` to **`0.2.0`**. The minor was approved on 2026-11-29, and
+`test/scripts/release-readiness.test.ts` names it in its approved list with the move from `0.1.9` to
+`0.2.0`; it still refuses any other `minor` or `major`.
 
-### `source-comments-plain-words.md`: `patch`
+### `strict-emit-codes-and-dates.md`: `minor`
 
-Its own text says four comments inside the record parser now describe what the code does in plain
-words, and that nothing in the code changes. Checked against the tree: the only file under `src/`
-that changes is `src/records/parse.ts`, and only in four `//` comments. The built `.mjs`, `.cjs`
-and `.d.ts` files are byte-identical to `0.1.8`'s; the source maps differ, since they carry the
-source text. `src/index.ts` is unchanged, so section 3's enumeration holds without a line moved.
+Its own text lists thirteen changes in a migration table. Checked against the tree:
 
-It adds no value, removes none, renames none and changes no exported type, so `patch` is what it
-keeps.
+- Renamed, with the earlier name kept as a deprecated alias: `FATAL_CODES`, `WARNING_CODES`,
+  `FatalCode` and `WarningCode`, now `ASTM_FATAL_CODES`, `ASTM_WARNING_CODES`, `AstmFatalCode` and
+  `AstmWarningCode`.
+- Renamed with no alias: the code `EMPTY_INPUT`, now `ASTM_EMPTY_INPUT`.
+- Removed: `AstmStrictError` and `AstmFrameStrictError`. Strict mode throws `AstmParseError` at the
+  first warning, whose `code` is typed `AstmParseErrorCode` and whose `position` is now
+  `AstmPosition | AstmFramePosition`.
+- Changed in shape: `DateParts` declares `fraction` where it declared `millisecond`, and `AstmDate`
+  extends it.
+- Deprecated and kept: `toObject`, `toISO`, `toDate`, `ToDateOptions`, `astmDateToLocalISO`, and the
+  delimiter set as the second argument of `serializeAstmRecords` and `serializeAstmRecord`.
+- Changed in behavior: the default emit of `serializeAstmRecords`, `serializeAstmRecord` and
+  `serializeFramedAstm` gives back what was read; `{ normalize: true }` gives the earlier output.
+- Added: `ASTM_SERIALIZE_ERROR_CODES`, `ASTM_FRAME_ENCODE_ERROR_CODES`, `AstmParseErrorCode` and
+  `AstmSerializeOptions`.
 
-### `description-names-the-builder.md`: `patch`
-
-Its own text says the package description and the README line under the badges now say the builder
-writes spec-clean records, and that nothing in the code changes. Checked against the tree: the
-`description` field of `package.json`, that README line, `.github/repo-description.md`, and four
-`docs-content/` pages change. No file under `src/` is touched, so section 3's enumeration holds
-without a line moved, and `patch` is what it keeps.
+A removed export and a renamed code are breaks, so `patch` would understate it; it is not `major`,
+for the reason section 2 gives.
 
 ## 2. Why no changeset in this set is classified `major`
 
@@ -78,8 +84,8 @@ made here and a different release from the one being prepared: it would take thi
 coordinated batch and assert a `1.0.0` stability guarantee nobody has decided to make. On the
 pre-1.0 ladder every release is a patch: a break or a narrowing change ships as a patch whose
 changeset states the change and what a caller must do. The breaks `0.1.0` shipped (section 4) went
-out as `minor` before that rule was settled, and a later break does not. This set carries no break
-at all.
+out as `minor` before that rule was settled. This set is the batched breaking release, written
+`minor`, to be approved or refused before it is released.
 
 If a future pending changeset's honest class ever is `major`, the rule is the opposite of a
 convenience: leave its bump unapplied, record it in section 4 as a break candidate escalated to the
@@ -93,11 +99,12 @@ the surface is everything it re-exports: values and types both. `package.json` p
 entry (`.` plus `./package.json`), so this list is the whole declaration surface a consumer can
 reach.
 
-Since the `v0.1.0` tag `src/index.ts` has changed only in the value of `VERSION`, which each release
-writes, and in that constant's doc comment, so the enumeration below is the one `0.1.0` certified,
-and the test grades it against this branch's entry point, not against that tag.
+Until the pending `minor`, `src/index.ts` changed since the `v0.1.0` tag only in the value of
+`VERSION`, which each release writes, and in that constant's doc comment. The pending `minor` adds,
+renames and removes the exports section 1 lists, so the enumeration below is this branch's, and the
+test grades it against this branch's entry point.
 
-Counts: **118 values, 102 types, 220 identifiers**. The enumeration below is compared against the
+Counts: **120 values, 106 types, 226 identifiers**. The enumeration below is compared against the
 entry point by `test/scripts/release-readiness.test.ts`, which names every added and every removed
 identifier when the two differ, so this list cannot go stale in silence.
 
@@ -112,7 +119,6 @@ Declared in the entry point itself:
 From `./records/parse.js`:
 
 - `parseAstmRecords`
-- `AstmStrictError`
 - `attachComments`
 
 From `./records/serialize.js`:
@@ -122,6 +128,7 @@ From `./records/serialize.js`:
 - `serializeField`
 - `encodeComponent`
 - `AstmSerializeError`
+- `ASTM_SERIALIZE_ERROR_CODES`
 
 From `./records/build.js`:
 
@@ -167,11 +174,13 @@ From `./common/vocabulary.js`:
 
 From `./common/errors.js`:
 
+- `ASTM_FATAL_CODES`
 - `FATAL_CODES`
 - `AstmParseError`
 
 From `./common/warnings.js`:
 
+- `ASTM_WARNING_CODES`
 - `WARNING_CODES`
 - `unknownRecordType`
 - `fieldsUnseparated`
@@ -289,6 +298,7 @@ From `./frames/encode.js`:
 
 - `composeAstmFrames`
 - `AstmFrameEncodeError`
+- `ASTM_FRAME_ENCODE_ERROR_CODES`
 
 From `./frames/compose.js`:
 
@@ -300,10 +310,6 @@ From `./frames/checksum.js`:
 - `computeChecksum`
 - `toChecksumHex`
 - `parseChecksumHex`
-
-From `./frames/errors.js`:
-
-- `AstmFrameStrictError`
 
 From `./frames/warnings.js`:
 
@@ -322,6 +328,7 @@ From `./frames/warnings.js`:
 From `./records/serialize.js`:
 
 - `AstmSerializeErrorCode`
+- `AstmSerializeOptions`
 
 From `./records/build.js`:
 
@@ -380,10 +387,13 @@ From `./records/types.js`:
 
 From `./common/errors.js`:
 
+- `AstmFatalCode`
+- `AstmParseErrorCode`
 - `FatalCode`
 
 From `./common/warnings.js`:
 
+- `AstmWarningCode`
 - `WarningCode`
 - `AstmRecordWarning`
 
@@ -411,10 +421,10 @@ From `./common/dates.js`:
 
 - `AstmDate`
 - `AstmDatePrecision`
+- `DateParts`
 
 From `./common/date-conversion.js`:
 
-- `DateParts`
 - `ToDateOptions`
 
 From `./common/coding-system.js`:

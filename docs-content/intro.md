@@ -12,7 +12,7 @@ serializes and builds the records an analyzer sends (ASTM E1394, now CLSI LIS02-
 composes the frames they travel in (ASTM E1381, now CLSI LIS01-A2), and maps an analyzer's local
 test codes to LOINC from a catalog you supply. It has no runtime dependencies and follows the same
 shape as our HL7 v2 parser, `@cosyte/hl7`: a lenient parser, an immutable model, a serializer that
-normalizes delimiters and escapes, and vendor profiles.
+gives back what it read and normalizes delimiters and escapes when you ask, and vendor profiles.
 
 > **Status:** published on npm, and the public API is settled and stable: the exported names,
 > options, return shapes, and warning codes are the surface a release keeps. Before the first major version every release

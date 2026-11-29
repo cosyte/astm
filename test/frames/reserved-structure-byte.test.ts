@@ -238,7 +238,7 @@ describe("the RECORD layer is deliberately left alone, and this is why", () => {
     }
   });
 
-  it("does NOT keep the byte in a header's declaration surplus, which is not a modeled value", () => {
+  it("does NOT keep the byte in a normalized header's declaration surplus, which is not a modeled value", () => {
     // The scope of the claim above, pinned. `declarationResidual` drops every
     // control character from the surplus of a delimiter declaration, silently,
     // and that rule predates the frame-layer refusal and is argued at its own
@@ -247,9 +247,12 @@ describe("the RECORD layer is deliberately left alone, and this is why", () => {
     for (const ch of [STX, ETB, ETX]) {
       const msg = parseAstmRecords(`H|\\^&${ch}|LAB^1\rL|1\r`);
       expect(msg.warnings).toEqual([]);
-      const emitted = serializeAstmRecords(msg);
+      const emitted = serializeAstmRecords(msg, { normalize: true });
       expect(emitted).not.toContain(ch); // dropped, with no warning and no error
-      expect(serializeAstmRecords(parseAstmRecords(emitted))).toBe(emitted); // byte-stable
+      // byte-stable
+      expect(serializeAstmRecords(parseAstmRecords(emitted), { normalize: true })).toBe(emitted);
+      // The faithful default writes the header as it was read, so the byte stays.
+      expect(serializeAstmRecords(msg)).toContain(ch);
     }
   });
 

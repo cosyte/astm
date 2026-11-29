@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   attachComments,
   comments,
   commentsFor,
@@ -109,7 +109,7 @@ describe("parseAstmRecords: comment text is component-capable", () => {
     expect(c?.textComponents).toEqual(["111", "? QC"]);
     // Multi-component comment text is normal structure, NOT the ambiguous-value-split hazard.
     expect(
-      msg.warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT),
+      msg.warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT),
     ).toBe(false);
   });
 });
@@ -129,7 +129,7 @@ describe("attachComments: the orphan fail-safe", () => {
     expect(c.attachedToRoot).toBe(true);
     expect(c.parentIndex).toBeUndefined();
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.ASTM_RECORD_ORPHAN_COMMENT);
+    expect(warnings[0]?.code).toBe(ASTM_WARNING_CODES.ASTM_RECORD_ORPHAN_COMMENT);
     // Value-free: position only, no comment text in the warning.
     expect(warnings[0]?.position).toMatchObject({ recordType: "C" });
     expect(warnings[0]?.message).not.toContain("QC NON-COMPLIANT");
@@ -186,7 +186,7 @@ describe("parseAstmRecords: partial-timestamp hardening (Tier-2)", () => {
     expect(
       msg.warnings.some(
         (w) =>
-          w.code === WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP &&
+          w.code === ASTM_WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP &&
           w.position.recordType === "P" &&
           w.position.fieldIndex === 8,
       ),
@@ -203,7 +203,7 @@ describe("parseAstmRecords: partial-timestamp hardening (Tier-2)", () => {
     expect(
       msg.warnings.some(
         (w) =>
-          w.code === WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP &&
+          w.code === ASTM_WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP &&
           w.position.recordType === "R" &&
           w.position.fieldIndex === 13,
       ),

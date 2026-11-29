@@ -38,8 +38,9 @@ description: "What the parser reads and writes, which behaviors are our reading 
   cobas 4800, Iguana) from raw ones (cobas b121, framing dropped), and `ltpReduce` is a pure,
   socket-free `ENQ`/`ACK`/`NAK`/`EOT` receiver state machine that NAKs a frame the codec did not vouch
   for rather than fabricating an ACK. `parseFramedAstm` composes both layers at the edge.
-- **Emit.** `serializeAstmRecords` and `buildAstmMessage` emit canonical `H|\^&` records with embedded
-  delimiters re-escaped and nothing clinical fabricated; `composeAstmFrames` and `serializeFramedAstm`
+- **Emit.** `serializeAstmRecords` writes a parsed message back as it was read, and with
+  `{ normalize: true }` writes canonical `H|\^&` records with embedded delimiters re-escaped;
+  `buildAstmMessage` writes canonical records with nothing clinical fabricated; `composeAstmFrames` and `serializeFramedAstm`
   frame them with computed checksums, frame numbers, and the 240-byte split. Both layers round-trip by
   construction, and a delimiter set that fails any of the three conditions readback requires (one
   character per separator, no `CR`/`LF`, no two the same) is a typed error rather than bytes written
@@ -48,8 +49,8 @@ description: "What the parser reads and writes, which behaviors are our reading 
   record re-reads as a different record, which is `ASTM_EMIT_TYPE_LETTER_COLLISION` rather than
   output. That second check is about **transcoding**, not about which set you asked for, so it can
   fire with no delimiter argument at all: a stream read under a vendor's own set may carry a record
-  whose type letter the canonical set escapes away, and `serializeFramedAstm` refuses it for the same
-  reason. A frame carries **bytes**, so a record handed to `composeAstmFrames` as a `string` is one
+  whose type letter the canonical set escapes away when you normalize, and `serializeFramedAstm`
+  refuses it for the same reason. A frame carries **bytes**, so a record handed to `composeAstmFrames` as a `string` is one
   byte per character and a character above `U+00FF` is a typed error too: the encoder will not pick a
   character encoding for you, and it never quietly writes a different character than the one you gave
   it. Encode such content yourself and pass the `Uint8Array`. A raw `STX`, `ETB`, or `ETX` **byte** in a
@@ -111,8 +112,8 @@ deliberate: the escape role, because nothing splits on it, and every **recognize
 `&F&` under a set naming `F` as the repeat delimiter is the sender escaping the field separator on
 purpose, and reporting that would report the escape mechanism working as a defect.
 
-Read it as a report, not a repair. It also does not survive a re-emit: the serializer rewrites the
-preserved sequence into recognized mnemonics, and that stream says the same value unambiguously, so a
+Read it as a report, not a repair. It also does not survive a normalized re-emit: the serializer
+rewrites the preserved sequence into recognized mnemonics, and that stream says the same value unambiguously, so a
 second-generation read is silent and is right about its own bytes. The first read of the wire bytes
 is where the condition exists to be caught.
 
@@ -136,7 +137,7 @@ splitting delimiter makes both alignments interpret one construct each with neit
 first of those is covered by a second code, below; the second is measured and recorded as an open
 residue. The other exclusion is a delimiter with no escape character two positions past it, which is
 no competing alignment at all. What does fire is a subset of what already raises
-`ASTM_UNKNOWN_ESCAPE_SEQUENCE`. It does not survive a re-emit either, for the same reason as its
+`ASTM_UNKNOWN_ESCAPE_SEQUENCE`. It does not survive a normalized re-emit either, for the same reason as its
 mirror: catch it on the first read.
 
 **And where that gained boundary is a FIELD boundary, it moves a result's status, which is a
@@ -176,7 +177,7 @@ read the **same number** of fields in **different places**. `R|1|^^^687|28.6&F&|
 nine fields under both, with the status `F` in field 9 under both, and what differs is the units.
 The code still fires there, which is over-reporting relative to the field indexes and never
 under-reporting, and that class costs no stream its disposition, because
-`ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE` has already refused it. It does not survive a re-emit
+`ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE` has already refused it. It does not survive a normalized re-emit
 either: catch it on the first read.
 
 **And where that gained boundary is a REPEAT boundary, nothing shifts and the field can still be
@@ -202,7 +203,7 @@ itself, the two readings read the same number of repeats in different places, so
 read as more repeats at all, and that class was already refused by
 `ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`. It is wired to the **repeat** separator only; a gained
 **component** boundary reaches a modeled slot differently, and has its own code below. It does not
-survive a re-emit either: catch it on the first read.
+survive a normalized re-emit either: catch it on the first read.
 
 **And where that gained boundary is a COMPONENT boundary, nothing leaves the record and the slots
 MOVE.** Components are modeled inside a field, so every component after the gained boundary sits
@@ -231,7 +232,7 @@ read the same number of components in different places, so `DOE&F&^&^&JANE^A` re
 under both with `A` the middle name under both, and that class was already refused by
 `ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`. What holds wherever any of the three codes fires is
 that the two readings disagree and that both consume every byte, so neither is forced. It does not
-survive a re-emit either: catch it on the first read. With this the three splitting roles are all
+survive a normalized re-emit either: catch it on the first read. With this the three splitting roles are all
 wired, and there is no fourth: nothing splits on the escape role.
 
 ## A header that names one character in two delimiter roles

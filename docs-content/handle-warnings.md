@@ -17,16 +17,16 @@ Compare `warning.code` with the registry constants. A code's name is part of the
 the branch will not drift:
 
 ```ts runnable
-import { parseAstmRecords, WARNING_CODES } from "@cosyte/astm";
+import { parseAstmRecords, ASTM_WARNING_CODES } from "@cosyte/astm";
 
 const { warnings } = parseAstmRecords("H|\\^&\rR|1|^^^687|28.6||||F\rL|1\r");
 
-const needsReview = warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNITS_ABSENT);
+const needsReview = warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNITS_ABSENT);
 needsReview; // => true
 warnings[0]?.position; // => { recordIndex: 1, recordType: "R", fieldIndex: 5 }
 ```
 
-The record layer's codes are in `WARNING_CODES`; the frame decoder's in `FRAME_WARNING_CODES`; the
+The record layer's codes are in `ASTM_WARNING_CODES`; the frame decoder's in `FRAME_WARNING_CODES`; the
 transport's in `LTP_WARNING_CODES`; and the LOINC mapping's in `LIVD_WARNING_CODES`. [Warning and
 error codes](./warning-codes.md) lists every one.
 
@@ -68,21 +68,23 @@ logger. [What it does with patient data](./patient-data.md) explains the differe
 ## Refuse every deviation with strict mode
 
 At an integration boundary you may want a deviation to stop the message instead. Parse with
-`{ strict: true }`, and every warning becomes a thrown `AstmStrictError` that carries them all:
+`{ strict: true }`, and the first warning becomes a thrown `AstmParseError` whose `code` is that
+warning's code and whose `position` is that warning's position:
 
 ```ts runnable
-import { AstmStrictError, parseAstmRecords } from "@cosyte/astm";
+import { AstmParseError, parseAstmRecords } from "@cosyte/astm";
 
-let refused: readonly string[] = [];
+let refused = "";
 try {
   parseAstmRecords("H|\\^&\rR|1|^^^687|28.6||||F\rL|1\r", { strict: true });
 } catch (err) {
-  if (err instanceof AstmStrictError) refused = err.warnings.map((w) => w.code);
+  if (err instanceof AstmParseError) refused = err.code;
 }
-refused; // => ["ASTM_RECORD_UNITS_ABSENT"]
+refused; // => "ASTM_RECORD_UNITS_ABSENT"
 ```
 
-The frame decoder takes the same option and throws `AstmFrameStrictError`. A warning a vendor
+The frame decoder takes the same option and throws the same `AstmParseError` at its first frame
+warning, with a frame position (a frame number and a byte offset). A warning a vendor
 profile expects is re-badged `PROFILE_QUIRK_APPLIED` and does not stop a strict parse, but no profile
 can do that for a code that could cost you a value: [Write a vendor
 profile](./guides-vendor-profiles.md#the-profile-safety-gate) explains the safety gate. Ask
@@ -91,7 +93,7 @@ profile](./guides-vendor-profiles.md#the-profile-safety-gate) explains the safet
 ## Catch what always throws
 
 Three conditions throw even in lenient mode, because there is nothing to parse into a message. Each
-is an `AstmParseError` with a code from `FATAL_CODES`:
+is an `AstmParseError` with a code from `ASTM_FATAL_CODES`:
 
 ```ts runnable
 import { AstmParseError, parseAstmRecords } from "@cosyte/astm";
@@ -104,17 +106,18 @@ for (const raw of ["", "P|1\r", "H\r"]) {
     if (err instanceof AstmParseError) codes.push(err.code);
   }
 }
-codes; // => ["EMPTY_INPUT", "ASTM_RECORD_NO_HEADER", "ASTM_RECORD_UNDECLARED_DELIMITERS"]
+codes; // => ["ASTM_EMPTY_INPUT", "ASTM_RECORD_NO_HEADER", "ASTM_RECORD_UNDECLARED_DELIMITERS"]
 ```
 
-Read a thrown error's `code`, not its message, to tell these apart from an `AstmStrictError` and from
-the accessors' `AstmAmbiguousStreamError`.
+Read a thrown error's `code`, not its message, to tell these apart from a strict-mode rejection,
+which is an `AstmParseError` too, and from the accessors' `AstmAmbiguousStreamError`. A code in
+`ASTM_FATAL_CODES` is a fatal; any other code is the warning strict mode refused.
 
 ## Reference
 
-- [`WARNING_CODES`](./api/README.md#warning_codes), [`FATAL_CODES`](./api/README.md#fatal_codes)
+- [`ASTM_WARNING_CODES`](./api/README.md#astm_warning_codes), [`ASTM_FATAL_CODES`](./api/README.md#astm_fatal_codes)
   and [`AstmRecordWarning`](./api/README.md#astmrecordwarning)
-- [`AstmStrictError`](./api/README.md#astmstricterror),
-  [`AstmParseError`](./api/README.md#astmparseerror) and
+- [`AstmParseError`](./api/README.md#astmparseerror),
+  [`AstmParseErrorCode`](./api/README.md#astmparseerrorcode) and
   [`isSafetyCriticalCode`](./api/README.md#issafetycriticalcode)
 - [Warning and error codes](./warning-codes.md)

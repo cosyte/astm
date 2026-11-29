@@ -5,7 +5,7 @@
  * <LF>` frames) into a list of frames plus the reassembled record bytes of the
  * frames that were trusted and contiguous. Lenient by default: byte-level
  * deviations become {@link AstmFrameWarning}s, and the only fatal is the shared
- * `EMPTY_INPUT` (an empty stream). The two safety-critical rules are absolute in
+ * `ASTM_EMPTY_INPUT` (an empty stream). The two safety-critical rules are absolute in
  * **both** modes: a bad-checksum frame is surfaced flagged untrusted and **never**
  * merged into a record, and a sequence gap is **never** silently bridged.
  *
@@ -14,7 +14,7 @@
  * both layers at the edge.
  */
 
-import { AstmParseError, FATAL_CODES } from "../common/errors.js";
+import { AstmParseError, ASTM_FATAL_CODES } from "../common/errors.js";
 import {
   CR,
   ETB,
@@ -28,7 +28,6 @@ import {
   STX,
 } from "./constants.js";
 import { computeChecksum, parseChecksumHex } from "./checksum.js";
-import { AstmFrameStrictError } from "./errors.js";
 import {
   frameBadChecksum,
   frameOversize,
@@ -55,8 +54,9 @@ import type {
  * @param bytes - The framed byte stream.
  * @param options - Decode options; lenient unless `strict` is set.
  * @returns The decoded frames, the reassembled trusted record bytes, and any warnings.
- * @throws {@link AstmParseError} with `EMPTY_INPUT` when `bytes` is empty (both modes).
- * @throws {@link AstmFrameStrictError} when `strict` is set and any deviation occurred.
+ * @throws {@link AstmParseError} with `ASTM_EMPTY_INPUT` when `bytes` is empty (both modes).
+ * @throws {@link AstmParseError} when `strict` is set, at the first frame deviation, with that
+ *   warning's code and frame position.
  * @example
  * ```ts
  * import { decodeAstmFrames } from "@cosyte/astm";
@@ -72,7 +72,9 @@ export function decodeAstmFrames(
   options: FrameOptions = {},
 ): DecodeAstmFramesResult {
   if (bytes.length === 0) {
-    throw new AstmParseError(FATAL_CODES.EMPTY_INPUT, "Framed input is empty.", { recordIndex: 0 });
+    throw new AstmParseError(ASTM_FATAL_CODES.ASTM_EMPTY_INPUT, "Framed input is empty.", {
+      recordIndex: 0,
+    });
   }
 
   const frames: AstmFrame[] = [];
@@ -215,8 +217,14 @@ export function decodeAstmFrames(
     warnings.push(frameUnterminated({ byteOffset: n }));
   }
 
-  if (options.strict === true && warnings.length > 0) {
-    throw new AstmFrameStrictError(warnings);
+  // The first deviation in stream order is thrown, with its own code and position.
+  const first = warnings[0];
+  if (options.strict === true && first !== undefined) {
+    throw new AstmParseError(
+      first.code,
+      `Strict mode rejected a frame deviation: ${first.message}`,
+      first.position,
+    );
   }
 
   return freezeResult({ records, frames, warnings });

@@ -8,6 +8,45 @@
  * **not** an error and never zero-filled into a fake time.
  */
 
+/**
+ * The calendar components of a date: the one `DateParts` shape `@cosyte/dates` defines, shared by
+ * every Cosyte parser, so a value read here is passed to that package's conversions as it is.
+ *
+ * Every value is a `number` and `month` is **spec-native 1 to 12**, never the JS `Date` 0 to 11. A
+ * component a value did not state is **absent**: the key is not present at all, rather than present
+ * and `undefined`. The year is four digits as stated (`50` is the year 50, not 1950), and sub-second
+ * digits are kept as `fraction`.
+ *
+ * `fraction` and `offsetMinutes` are **never populated by this package**: an ASTM timestamp carries
+ * no timezone, and this parser keeps no fractional-second component (any digits past the seconds
+ * stay in {@link AstmDate.raw}). They are declared so that code written over two Cosyte parsers
+ * reads one shape.
+ *
+ * @example
+ * ```ts
+ * import type { DateParts } from "@cosyte/astm";
+ * const collected: DateParts = { year: 2024, month: 3, day: 15 };
+ * ```
+ */
+export interface DateParts {
+  /** Four-digit calendar year, exactly as stated (`50` is the year 50, not 1950). */
+  readonly year?: number;
+  /** Calendar month, **1 to 12**, as the standard states it. */
+  readonly month?: number;
+  /** Day of month, 1 to 31. */
+  readonly day?: number;
+  /** Hour of day, 0 to 23. */
+  readonly hour?: number;
+  /** Minute of hour, 0 to 59. */
+  readonly minute?: number;
+  /** Second of minute, 0 to 59. */
+  readonly second?: number;
+  /** Sub-second digits. Never populated here: this parser keeps no fractional second. */
+  readonly fraction?: number;
+  /** Signed minutes east of UTC. Never populated here: ASTM states no offset. */
+  readonly offsetMinutes?: number;
+}
+
 /** The precision to which an {@link AstmDate} is populated. */
 export type AstmDatePrecision = "year" | "month" | "day" | "hour" | "minute" | "second";
 
@@ -17,6 +56,11 @@ export type AstmDatePrecision = "year" | "month" | "day" | "hour" | "minute" | "
  * `undefined` rather than defaulted, so a consumer can tell "midnight" from
  * "no time given". No timezone is modeled: the value is instrument-local.
  *
+ * It is a {@link DateParts}, so it is passed to `@cosyte/dates` as it is: `toISO(date)` renders it
+ * at the precision it states, and `validateParts(date)` refuses a component out of calendar range
+ * (month 13, February 30) that this lenient reader keeps as written. Its other keys (`raw`,
+ * `precision`, `truncated`) are not part of that shape, and `@cosyte/dates` reads past them.
+ *
  * @example
  * ```ts
  * import { parseAstmDate } from "@cosyte/astm";
@@ -25,9 +69,10 @@ export type AstmDatePrecision = "year" | "month" | "day" | "hour" | "minute" | "
  * d?.hour;      // undefined  (not 0)
  * ```
  */
-export interface AstmDate {
+export interface AstmDate extends DateParts {
   /** The raw digit string as it appeared on the wire. */
   readonly raw: string;
+  /** Four-digit calendar year: always present, because every ASTM timestamp opens with one. */
   readonly year: number;
   readonly month?: number;
   readonly day?: number;
@@ -119,6 +164,9 @@ function withPrecision(date: DateUnderConstruction, precision: AstmDatePrecision
  * import { astmDateToLocalISO, parseAstmDate } from "@cosyte/astm";
  * astmDateToLocalISO(parseAstmDate("20240315")!); // "2024-03-15"
  * ```
+ * @deprecated Convert with `toISO` from `@cosyte/dates`, which an {@link AstmDate} can be passed to
+ *   as it is and which refuses a date that is not on the calendar. This function is removed in the
+ *   next minor release.
  */
 export function astmDateToLocalISO(d: AstmDate): string {
   const p2 = (n: number): string => String(n).padStart(2, "0");

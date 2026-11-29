@@ -72,7 +72,8 @@ warnings[0]?.code; // => "ASTM_RECORD_UNITS_ABSENT"
 warnings[0]?.position; // => { recordIndex: 1, recordType: "R", fieldIndex: 5 }
 ```
 
-Pass `{ strict: true }` to turn every warning into a thrown `AstmStrictError` instead. [Handle
+Pass `{ strict: true }` to throw an `AstmParseError` at the first warning instead, with that
+warning's code. [Handle
 warnings and fail fast](./handle-warnings.md) shows both, and [Warning and error
 codes](./warning-codes.md) lists every code.
 
@@ -106,8 +107,8 @@ parser. [Decode a framed byte stream](./decode-framed-streams.md) has the detail
 
 ## Write records back out
 
-`serializeAstmRecords` writes a message back with the canonical delimiters, and `buildAstmMessage`
-writes records from values you supply. Neither invents a value:
+`serializeAstmRecords` writes a parsed message back as it was read (pass `{ normalize: true }` for
+the canonical delimiters), and `buildAstmMessage` writes records from values you supply. Neither invents a value:
 
 ```ts runnable
 import { buildAstmMessage, parseAstmRecords, results, serializeAstmRecords } from "@cosyte/astm";

@@ -70,7 +70,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmStrictError,
   defineAstmProfile,
   parseAstmRecords,
   patient,
@@ -78,13 +77,14 @@ import {
   serializeAstmRecords,
   splitEscapeAware,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection } from "../_helpers/strict.js";
 
-const SHIFT = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
-const TRUNCATED = WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
-const COMPONENTS = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
-const ALIGNMENT = WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
+const SHIFT = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
+const TRUNCATED = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
+const COMPONENTS = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
+const ALIGNMENT = ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
 
 /** The three tail reports, one per splitting role. There is no fourth: nothing splits on escape. */
 const TAIL_CODES = [SHIFT, TRUNCATED, COMPONENTS] as const;
@@ -118,7 +118,7 @@ const acceptedUnderMaximalTolerance = (raw: string): boolean => {
     parseAstmRecords(raw, { strict: true, profile: maximalTolerance });
     return true;
   } catch (err) {
-    if (err instanceof AstmStrictError) return false;
+    if (isStrictRejection(err)) return false;
     throw err;
   }
 };
@@ -216,7 +216,9 @@ describe("the field role: a fabricated status bought with a construct the readin
     const seen = codes(FIELD_HARM);
     expect(seen).toContain(SHIFT);
     // What it looked like before: one tolerable code, so the widest gate-legal profile accepted it.
-    expect(seen.filter((c) => c !== SHIFT)).toEqual([WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE]);
+    expect(seen.filter((c) => c !== SHIFT)).toEqual([
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+    ]);
     expect(seen.filter((c) => c !== SHIFT).every((c) => TOLERABLE_CODES.has(c))).toBe(true);
     expect(acceptedUnderMaximalTolerance(FIELD_HARM)).toBe(false);
     // The earlier alignment report stays silent: its recognized-body exclusion is untouched here.
@@ -237,11 +239,17 @@ describe("the field role: a fabricated status bought with a construct the readin
     ).toBe(FIELD_HARM_RECORD);
   });
 
-  it("does not reach through a re-emit, so it must be caught on the FIRST read", () => {
+  it("does not reach through a normalized re-emit, so it must be caught on the FIRST read", () => {
     // Emit rewrites the preserved sequences into recognized mnemonics, and those bytes carry the
     // reading that was taken unambiguously. Generation two is silent and is CORRECT about its own
     // bytes. A clean re-read is not evidence that generation one was read right.
-    const generation2 = serializeAstmRecords(parseAstmRecords(FIELD_HARM));
+    const generation2 = serializeAstmRecords(parseAstmRecords(FIELD_HARM), { normalize: true });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(FIELD_HARM))).warnings.map(
+        (w) => w.code,
+      ),
+    ).toEqual(parseAstmRecords(FIELD_HARM).warnings.map((w) => w.code));
     expect(codes(generation2)).not.toContain(SHIFT);
     expect(acceptedUnderMaximalTolerance(generation2)).toBe(true);
   });
@@ -258,7 +266,7 @@ describe("the repeat role: a value truncated at a boundary bought the same way",
     const seen = codes(REPEAT_HARM);
     expect(seen).toContain(TRUNCATED);
     expect(seen.filter((c) => c !== TRUNCATED)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
     ]);
     expect(acceptedUnderMaximalTolerance(REPEAT_HARM)).toBe(false);
     // Disjoint from the other two columns, asserted rather than reasoned from the wiring.
@@ -277,7 +285,7 @@ describe("the component role: a given name moved one slot along, bought the same
     const seen = codes(COMPONENT_HARM);
     expect(seen).toContain(COMPONENTS);
     expect(seen.filter((c) => c !== COMPONENTS)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
     ]);
     expect(acceptedUnderMaximalTolerance(COMPONENT_HARM)).toBe(false);
     expect(seen).not.toContain(SHIFT);
@@ -344,15 +352,15 @@ describe("what must NOT move, which is the whole of the over-refusal argument", 
     // scores this a tie and refuses it. Weighing the tail does not, and widening the tail axis from
     // one value to two does not either, because this tail is the one still excluded.
     const wellFormed = "HF\\^&\rPF1FFLAB-0001\rCF1FIF28.6&F&F&F&U/LFG\rLF1FN\r";
-    expect(codes(wellFormed)).toEqual([WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS]);
+    expect(codes(wellFormed)).toEqual([ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS]);
     for (const c of TAIL_CODE_NAMES) expect(codes(wellFormed)).not.toContain(c);
     expect(acceptedUnderMaximalTolerance(wellFormed)).toBe(true);
   });
 
   it("is a report only: no tolerable code was struck off and no code became tolerable", () => {
     for (const c of TAIL_CODES) expect(TOLERABLE_CODES.has(c)).toBe(false);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
   });
 });
 
@@ -445,9 +453,9 @@ interface Tuple {
  * consult the criterion it is used to judge.
  */
 const ESCAPE_DEVIATION_CODES = [
-  WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-  WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-  WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+  ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+  ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+  ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
 ] as const;
 
 const corpus: readonly Tuple[] = DECLARATION_ALPHABET.flatMap((declaration) =>
@@ -509,7 +517,7 @@ describe("the tail-body axis, swept because the shared corpus fixes it", () => {
       const parsed = parseAstmRecords(t.raw);
       expect(parsed.records).toHaveLength(4);
       expect(parsed.records[2]?.type).toBe("C");
-      expect(codes(t.raw)).not.toContain(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
+      expect(codes(t.raw)).not.toContain(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
     }
   });
 
@@ -565,8 +573,8 @@ describe("the tail-body axis, swept because the shared corpus fixes it", () => {
     for (const t of corpus.filter((x) => x.fires)) {
       const seen = codes(t.raw);
       expect(
-        seen.includes(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER) ||
-          seen.includes(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE),
+        seen.includes(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER) ||
+          seen.includes(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE),
       ).toBe(true);
     }
   });
@@ -597,7 +605,7 @@ describe("the tail-body axis, swept because the shared corpus fixes it", () => {
     expect(firesButHeld.length).toBeGreaterThan(0);
     for (const t of firesButHeld) {
       expect(splittingRoles(t.declaration, t.role)).toContain(t.tailBody);
-      expect(codes(t.raw)).toContain(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE);
+      expect(codes(t.raw)).toContain(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE);
     }
   });
 
@@ -670,7 +678,7 @@ describe("the tail-body axis, swept because the shared corpus fixes it", () => {
     //    to the delimiter being split on is a splitting delimiter in force, so the record was
     //    ALREADY refused, and this class costs no stream its disposition.
     for (const t of ties) {
-      expect(codes(t.raw)).toContain(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE);
+      expect(codes(t.raw)).toContain(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE);
       expect(t.acceptedBefore).toBe(false);
       expect(t.acceptedNow).toBe(false);
     }
@@ -785,7 +793,9 @@ const shapedCorpus: readonly ShapedTuple[] = DECLARATION_ALPHABET.flatMap((decla
               raw,
               fires: seen.includes(ROLE_CODE[role]),
               ties: taken.length === rival.length,
-              swallowed: seen.includes(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE),
+              swallowed: seen.includes(
+                ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+              ),
               acceptedBefore: seen
                 .filter((c) => !TAIL_CODE_NAMES.includes(c))
                 .every((c) => TOLERABLE_CODES.has(c)),

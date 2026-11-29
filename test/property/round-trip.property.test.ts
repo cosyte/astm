@@ -24,8 +24,8 @@ import {
 
 import {
   AstmParseError,
-  FATAL_CODES,
-  WARNING_CODES,
+  ASTM_FATAL_CODES,
+  ASTM_WARNING_CODES,
   parseAstmRecords,
   serializeAstmRecords,
   type AstmMessage,
@@ -34,8 +34,8 @@ import {
 
 import { checkProperty, propertyRun } from "./_property.js";
 
-const fatalCodes = new Set<string>(Object.values(FATAL_CODES));
-const knownWarningCodes = new Set<string>(Object.values(WARNING_CODES));
+const fatalCodes = new Set<string>(Object.values(ASTM_FATAL_CODES));
+const knownWarningCodes = new Set<string>(Object.values(ASTM_WARNING_CODES));
 
 /** A single ASTM record line built from a random type letter and random fields. */
 function recordLine(): fc.Arbitrary<string> {
@@ -169,11 +169,11 @@ describe("emit is single-delimiter-set: a round-trip never silently loses a fiel
   // normalized, so the output declared one delimiter set and those rows used another.
   // Re-parsing collapsed every field of an `M`/`S` row into one, with ZERO warnings: on the
   // analyzer/LIS path, a silently lost result or specimen identifier.
-  it("recovers every field of every record after serialize -> parse, for any declared set", () => {
+  it("recovers every field of every record after a normalized serialize -> parse, for any declared set", () => {
     checkProperty(
       fc.property(arbitraryDelimiterMessage(), (raw) => {
         const before = parseAstmRecords(raw);
-        const after = parseAstmRecords(serializeAstmRecords(before));
+        const after = parseAstmRecords(serializeAstmRecords(before, { normalize: true }));
 
         expect(after.records.map((r) => r.type)).toStrictEqual(before.records.map((r) => r.type));
         before.records.forEach((rec, i) => {
@@ -190,12 +190,63 @@ describe("emit is single-delimiter-set: a round-trip never silently loses a fiel
     );
   });
 
-  it("emits a stream whose every record reads under the delimiters the header declares", () => {
+  it("normalizes to a stream whose every record reads under the delimiters the header declares", () => {
     checkProperty(
       fc.property(arbitraryDelimiterMessage(), (raw) => {
-        const out = serializeAstmRecords(parseAstmRecords(raw));
+        const out = serializeAstmRecords(parseAstmRecords(raw), { normalize: true });
         // Serializing the re-parsed stream is a fixed point: nothing was left to normalize.
-        expect(serializeAstmRecords(parseAstmRecords(out))).toBe(out);
+        expect(serializeAstmRecords(parseAstmRecords(out), { normalize: true })).toBe(out);
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+
+describe("emit is faithful by default: a parsed message serializes back to what was read", () => {
+  it("gives back the bytes of a message in any declared set", () => {
+    checkProperty(
+      fc.property(arbitraryDelimiterMessage(), (raw) => {
+        expect(serializeAstmRecords(parseAstmRecords(raw))).toBe(raw);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("gives back the bytes of a canonical message whose values carry stray delimiters and escapes", () => {
+    checkProperty(
+      fc.property(specShapedInput(), (raw) => {
+        expect(serializeAstmRecords(parseAstmRecords(raw))).toBe(`${raw}\r`);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("writes an edited field so that it reads back as the edit, beside fields kept as read", () => {
+    const edit = fc.record({
+      raw: specShapedInput(),
+      record: fc.nat(),
+      field: fc.nat(),
+      value: fc.stringMatching(/^[A-Za-z0-9.^\\&|/ -]*$/u),
+    });
+    checkProperty(
+      fc.property(edit, ({ raw, record, field, value }) => {
+        const msg = parseAstmRecords(raw);
+        const at = record % msg.records.length;
+        const target = msg.records[at];
+        if (target === undefined || target.type === "H" || target.fields.length < 2) return;
+        const index = 1 + (field % (target.fields.length - 1));
+        const edited = {
+          ...target,
+          fields: target.fields.map((f, i) =>
+            i === index ? { ...f, components: [value], repeats: [[value]] } : f,
+          ),
+        };
+        const records = msg.records.map((r, i) => (i === at ? edited : r));
+        const reread = parseAstmRecords(serializeAstmRecords(records));
+        expect(valueTree(reread.records[at] ?? edited)).toStrictEqual(valueTree(edited));
+        records.forEach((r, i) => {
+          if (i !== at) expect(valueTree(reread.records[i] ?? r)).toStrictEqual(valueTree(r));
+        });
       }),
       { numRuns: 300 },
     );

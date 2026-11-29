@@ -74,7 +74,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmStrictError,
   defineAstmProfile,
   parseAstmRecords,
   patient,
@@ -82,11 +81,12 @@ import {
   serializeAstmRecords,
   splitEscapeAware,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection } from "../_helpers/strict.js";
 
-const COMPONENTS = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
-const ALIGNMENT = WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
+const COMPONENTS = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
+const ALIGNMENT = ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
 /**
  * The two codes that landed **before** this one, asking this same tail question on the other two
  * splitting roles. They are held out of this file's tier on both sides, so the figures below stay
@@ -99,8 +99,8 @@ const ALIGNMENT = WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
  * role.
  */
 const EARLIER_TAIL_CODES: readonly string[] = [
-  WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
-  WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
+  ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+  ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
 ];
 
 const codes = (raw: string) => parseAstmRecords(raw).warnings.map((w) => w.code);
@@ -130,7 +130,7 @@ const acceptedUnderMaximalTolerance = (raw: string): boolean => {
     parseAstmRecords(raw, { strict: true, profile: maximalTolerance });
     return true;
   } catch (err) {
-    if (err instanceof AstmStrictError) return false;
+    if (isStrictRejection(err)) return false;
     throw err;
   }
 };
@@ -228,8 +228,8 @@ describe("the moved slots, measured against both alignments of the same bytes", 
     for (const raw of [MOVED_IDENTITY, MOVED_NAME]) {
       expect(codes(raw)).toContain(COMPONENTS);
       // The only other code either raises is the tolerable one that used to be the whole report.
-      expect(codes(raw)).toEqual([COMPONENTS, WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER]);
-      expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
+      expect(codes(raw)).toEqual([COMPONENTS, ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER]);
+      expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
       expect(TOLERABLE_CODES.has(COMPONENTS)).toBe(false);
       // The tier that moved: the widest gate-legal profile accepted these and no longer does.
       expect(acceptedUnderMaximalTolerance(raw)).toBe(false);
@@ -253,12 +253,20 @@ describe("the moved slots, measured against both alignments of the same bytes", 
     expect(record?.fields[2]?.raw).toBe(MOVED_IDENTITY_FIELD);
   });
 
-  it("does not reach through a re-emit, so it must be caught on the FIRST read", () => {
+  it("does not reach through a normalized re-emit, so it must be caught on the FIRST read", () => {
     // Emit rewrites the preserved sequence into recognized mnemonics, and those bytes carry the
     // reading that was taken unambiguously. Generation 2 is silent and is CORRECT about its own
     // bytes: the components it reads are the ones generation 1 read. A clean re-read is never
     // evidence that the first read was unambiguous.
-    const secondGeneration = serializeAstmRecords(parseAstmRecords(MOVED_IDENTITY));
+    const secondGeneration = serializeAstmRecords(parseAstmRecords(MOVED_IDENTITY), {
+      normalize: true,
+    });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(MOVED_IDENTITY))).warnings.map(
+        (w) => w.code,
+      ),
+    ).toEqual(parseAstmRecords(MOVED_IDENTITY).warnings.map((w) => w.code));
     expect(codes(secondGeneration)).not.toContain(COMPONENTS);
     expect(results(parseAstmRecords(secondGeneration))[0]?.universalTestId?.components).toEqual([
       "|",
@@ -303,7 +311,7 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     expect(rival[2]).toBe("687");
     // It was accepted before by every gate-legal profile, on one tolerable code, and is not now.
     expect(seen.filter((c) => c !== COMPONENTS)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
     ]);
     expect(acceptedUnderMaximalTolerance(residue)).toBe(false);
   });
@@ -313,7 +321,7 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     // split, so it cannot see it. Asserted rather than assumed: the three columns are disjoint.
     const fieldRole = "H|\\^&\rP|1||MRN-0001\rR|1|^^^687|28.6&F&|&U/L||||F\rL|1|N\r";
     const seen = codes(fieldRole);
-    expect(seen).toContain(WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS);
+    expect(seen).toContain(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS);
     expect(seen).not.toContain(COMPONENTS);
   });
 
@@ -322,7 +330,7 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     // which is why that is a separate code with a separate claim.
     const repeatRole = "H|F^&\rP|1||LAB-0001\rR|1|^^^687|28.6&S&F&U/L||||F\rL|1|N\r";
     const seen = codes(repeatRole);
-    expect(seen).toContain(WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD);
+    expect(seen).toContain(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD);
     expect(seen).not.toContain(COMPONENTS);
   });
 
@@ -523,9 +531,9 @@ const TAIL_SUFFIXES = [
  * deliberately NOT in this list, so escape-clean does not consult the criterion it is used to judge.
  */
 const ESCAPE_DEVIATION_CODES = [
-  WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-  WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-  WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+  ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+  ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+  ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
 ] as const;
 
 const declaredSet = (ch: string, role: (typeof SPLITTING_ROLES)[number]) => {
@@ -645,7 +653,7 @@ describe("the corpus, and the property that makes its zeros mean something", () 
       const parsed = parseAstmRecords(t.raw);
       expect(parsed.records).toHaveLength(4);
       expect(parsed.records[2]?.type).toBe("C");
-      expect(codes(t.raw)).not.toContain(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
+      expect(codes(t.raw)).not.toContain(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
     }
   });
 
@@ -721,8 +729,8 @@ describe("the population it moves, on the strict-accepted tier", () => {
       expect(t.escapeClean).toBe(false);
       const seen = codes(t.raw);
       expect(
-        seen.includes(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER) ||
-          seen.includes(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE),
+        seen.includes(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER) ||
+          seen.includes(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE),
       ).toBe(true);
     }
   });

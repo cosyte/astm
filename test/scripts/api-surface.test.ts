@@ -185,15 +185,15 @@ describe("the committed public-export inventory", () => {
       "defineAstmProfile",
       "AstmParseError",
       "VERSION",
-      "WARNING_CODES",
-      "FATAL_CODES",
+      "ASTM_WARNING_CODES",
+      "ASTM_FATAL_CODES",
     ]) {
       expect(names.has(required), `inventory is missing ${required}`).toBe(true);
     }
 
     // The warning codes are a published contract, so the union that names them has to be IN the
     // baseline rather than merely adjacent to it: this is the entry that makes a renamed code drift.
-    const warningCode = inventory.exports.find((entry) => entry.name === "WarningCode");
+    const warningCode = inventory.exports.find((entry) => entry.name === "AstmWarningCode");
     expect(warningCode?.members).toContain('"ASTM_NONSTANDARD_DELIMITERS"');
   });
 

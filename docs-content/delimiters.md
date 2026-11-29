@@ -107,15 +107,18 @@ unrecognized type letter, and treat `ASTM_RECORD_UNKNOWN_TYPE` as making what fo
 
 ## On the way out
 
-The serializer writes the canonical set unless you pass another, and it writes the whole stream in
-one set. A message that arrived under a vendor set comes back with every record in the canonical set,
-`M` and `S` records included, because a header that declared one set above records written in
-another would collapse those records' fields when read again. `M` and `S` bytes are reproduced
-exactly when they already read correctly under the set being written.
+By default the serializer writes each record in the set it was read with: a message that arrived
+under a vendor set comes back in that set, and a stream whose headers declared two sets comes back
+with both, each header ahead of its own records. Pass `{ normalize: true }` to write the whole stream
+in the canonical set, or `{ delimiters }` to name the one set it is written in. Either way the stream
+is written in one set from each header onward, `M` and `S` records included, because a header that
+declared one set above records written in another would collapse those records' fields when read
+again. `M` and `S` bytes are reproduced exactly when they already read correctly under the set being
+written.
 
 Only three characters of a declaration carry a role. A declaration that carries more keeps the extra
-characters on emit, so `H|\^&#` comes back as `H|\^&#`, on the default canonical path too. Two things
-drop them, and the second is not limited to changing sets. A message written in a different set from
+characters on emit, so `H|\^&#` comes back as `H|\^&#`, when you normalize too. When you normalize
+or name a set, two things drop them, and the second is not limited to changing sets. A message written in a different set from
 the one it arrived in loses them, because they belonged to the declaration being replaced. And extra
 characters that could not be read back as such are dropped on every path: ones that include the field
 separator or any control character. Of the 33 C0 and `DEL` control characters, 31 can reach that
@@ -125,7 +128,8 @@ part of it would write a declaration nobody sent. Nothing reports this: emit ret
 
 ### What emit refuses
 
-A set you pass is checked before anything is written. Each delimiter must be exactly one character,
+A set you pass is checked before anything is written, and a set a message was read with is checked
+the moment a field has to be re-encoded in it. Each delimiter must be exactly one character,
 none may be `CR` or `LF`, and no two may be the same; otherwise the output could not be read back as
 the records that produced it, and the call throws `AstmSerializeError` with
 `ASTM_EMIT_INVALID_DELIMITERS`. This is stricter than the reader, which accepts a few declarations it
@@ -141,7 +145,7 @@ value was the patient's laboratory ID, reported final, on a stream whose only wa
 `ASTM_NONSTANDARD_DELIMITERS` an ordinary vendor stream carries too.
 
 That second check is about changing sets, not about the set you asked for, so it can fire with no
-set passed at all:
+set named at all:
 
 ```ts runnable
 import { AstmSerializeError, parseAstmRecords, serializeAstmRecords } from "@cosyte/astm";
@@ -151,7 +155,7 @@ const msg = parseAstmRecords("H#~*!\r|garbled\rL#1\r");
 
 let code = "";
 try {
-  serializeAstmRecords(msg); // the default, canonical set
+  serializeAstmRecords(msg, { normalize: true }); // the canonical set
 } catch (err) {
   if (err instanceof AstmSerializeError) code = err.code;
 }
@@ -159,7 +163,8 @@ code; // => "ASTM_EMIT_TYPE_LETTER_COLLISION"
 ```
 
 Written in the canonical set, that record's `|` would be escaped away, so `serializeAstmRecords` and
-`serializeFramedAstm` both refuse it. The fix is to drop or repair the record whose type letter
+`serializeFramedAstm` both refuse it when you normalize. Written back in its own set, the default, it
+comes back as it was read. The fix is to drop or repair the record whose type letter
 cannot be written.
 
 ### What the refusals do not promise
@@ -167,8 +172,9 @@ cannot be written.
 Together the two refusals promise that every record reads back as its own type. They do not promise
 that every field lands where it did. The escape cases above (a delimiter swallowed by an escape
 sequence, and its mirror, where the alignment taken gains a boundary) are reported when the stream is
-parsed, and writing the message out rewrites the preserved characters into recognized escape
-sequences, so none of them reaches a second generation. Catch them on the first read. The low-level
+parsed. Normalizing the message rewrites the preserved characters into recognized escape sequences,
+so none of them reaches a second generation; the default writes them back as they were read, so the
+next read reports them again. Catch them on the first read. The low-level
 `encodeComponent` and `serializeField` helpers take no record and carry neither guarantee. If you
 write in a set of your own rather than the canonical one, check the round trip on your own traffic.
 

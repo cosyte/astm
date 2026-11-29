@@ -12,7 +12,7 @@
  */
 
 import { parseAstmRecords } from "../records/parse.js";
-import { serializeRecordLines } from "../records/serialize.js";
+import { serializeRecordLines, type AstmSerializeOptions } from "../records/serialize.js";
 import type { AstmMessage, AstmParseOptions, AstmRecord } from "../records/types.js";
 import { composeAstmFrames, type ComposeFramesOptions } from "./encode.js";
 import { decodeAstmFrames } from "./decode.js";
@@ -45,10 +45,10 @@ export interface FramedAstmResult {
  * @param options - Frame decode options **and** record parse options (both layers
  *   honor a shared `strict`).
  * @returns The parsed message plus the frame-layer detail.
- * @throws {@link AstmParseError} `EMPTY_INPUT` when the stream is empty, or when no
+ * @throws {@link AstmParseError} `ASTM_EMPTY_INPUT` when the stream is empty, or when no
  *   trusted records could be reassembled (nothing to parse).
- * @throws {@link AstmFrameStrictError} / {@link AstmStrictError} in `strict` mode on
- *   a frame or record deviation, respectively.
+ * @throws {@link AstmParseError} in `strict` mode at the first frame deviation, or else at the
+ *   first record deviation, with that warning's code and position.
  * @example
  * ```ts
  * import { parseFramedAstm } from "@cosyte/astm";
@@ -72,12 +72,13 @@ export function parseFramedAstm(
 }
 
 /**
- * Serialize an ASTM message (or a bare record list) and frame it into a spec-clean
- * byte stream in one call: the inverse of {@link parseFramedAstm}, composing the
- * two emit layers at the edge.
+ * Serialize an ASTM message (or a bare record list) and frame it into a byte stream
+ * in one call: the inverse of {@link parseFramedAstm}, composing the two emit layers
+ * at the edge.
  *
- * Each record is serialized to spec-clean, `CR`-terminated wire text (canonical
- * delimiters, embedded delimiters re-escaped) and then framed **independently**
+ * Each record is serialized to `CR`-terminated wire text as `serializeAstmRecords`
+ * writes it (faithful by default; `normalize` for canonical delimiters with every
+ * embedded delimiter re-escaped) and then framed **independently**
  * (one record per `ETX`-closed frame run), so the framing exactly mirrors what
  * {@link decodeAstmFrames} reassembles: `parseFramedAstm(serializeFramedAstm(msg))`
  * yields an equal message **with the default `startFrameNumber`**. That clause is
@@ -97,13 +98,15 @@ export function parseFramedAstm(
  * serializes to records perfectly well and cannot be framed.
  *
  * @param input - A parsed {@link AstmMessage} or a list of {@link AstmRecord}s.
- * @param options - Frame-encode options.
+ * @param options - Frame-encode options, and the record emit options `normalize` and
+ *   `delimiters`.
  * @returns The framed byte stream.
  * @throws {@link AstmSerializeError} when a value contains an unencodable `CR`/`LF`
- *   (`ASTM_EMIT_UNENCODABLE_VALUE`), or when a record's own type letter would not
- *   survive being written in the canonical set this function serializes with
- *   (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The second reaches messages parsed under a
- *   **different** delimiter set, since this function passes no set of its own.
+ *   (`ASTM_EMIT_UNENCODABLE_VALUE`), when a set to write in fails a readback
+ *   condition (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's own type letter
+ *   would not survive being written in the set it is written in
+ *   (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last reaches a message parsed under a
+ *   **different** delimiter set when it is normalized.
  * @throws {@link AstmFrameEncodeError} when `options.startFrameNumber` is not a
  *   whole number from `0` to `7` (`ASTM_FRAME_INVALID_START_FRAME_NUMBER`), there
  *   are no records to frame (`ASTM_FRAME_EMPTY_RECORD`), a value holds a
@@ -119,14 +122,19 @@ export function parseFramedAstm(
  */
 export function serializeFramedAstm(
   input: AstmMessage | readonly AstmRecord[],
-  options: ComposeFramesOptions = {},
+  options: ComposeFramesOptions & AstmSerializeOptions = {},
 ): Uint8Array {
   const records: readonly AstmRecord[] = Array.isArray(input)
     ? (input as readonly AstmRecord[])
     : (input as AstmMessage).records;
   // Frame each record independently (record text + its CR terminator) so decode reassembles per record.
-  const recordBytes = serializeRecordLines(records);
-  return composeAstmFrames(recordBytes, options);
+  const { normalize, delimiters, ...frameOptions } = options;
+  const emit: AstmSerializeOptions = {
+    ...(normalize !== undefined ? { normalize } : {}),
+    ...(delimiters !== undefined ? { delimiters } : {}),
+  };
+  const recordBytes = serializeRecordLines(records, emit);
+  return composeAstmFrames(recordBytes, frameOptions);
 }
 
 /** Concatenate the reassembled record byte-strings into one de-framed record stream. */

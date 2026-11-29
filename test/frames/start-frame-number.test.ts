@@ -308,7 +308,7 @@ describe("what a non-default start costs when the stream IS decoded on its own",
     // "a later record being an H means it does not fail": here record 1 IS an H and
     // is the first survivor, and it still throws.
     expect(codeFor(RECORDS)).toBe("ASTM_RECORD_NO_HEADER");
-    expect(codeFor(["H|\\^&\r"])).toBe("EMPTY_INPUT");
+    expect(codeFor(["H|\\^&\r"])).toBe("ASTM_EMPTY_INPUT");
     expect(codeFor(["L|1|N\r", "H|\\^\r", "P|1\r"])).toBe("ASTM_RECORD_UNDECLARED_DELIMITERS");
     // And a second one, where the dropped record was itself an H and a later H exists.
     expect(codeFor(["H|\\^&\r", "P|1\r", "H|\\^&\r", "L|1|N\r"])).toBe("ASTM_RECORD_NO_HEADER");

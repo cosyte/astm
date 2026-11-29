@@ -21,10 +21,13 @@ value.**
   positional context (record + field/component index, or frame number + byte offset): not thrown
   errors and not silent data loss. A `{ strict: true }` mode escalates every tolerated deviation to a
   thrown error at an integration boundary.
-- **Normalized emit.** The serializer writes canonical `H|\^&`
-  delimiters, every embedded delimiter re-escaped, every checksum and frame number computed, never
-  faked. A header declaration carrying characters beyond the three that hold a delimiter role
-  keeps them rather than being truncated, since deleting bytes is the larger claim. Emit returns a
+- **Faithful emit, with a normalizing option.** By default the serializer gives back what was read:
+  each record in the set it was read with, each field as it was read unless you changed it. Each
+  record is closed with `CR` whatever terminator it arrived with. With `{ normalize: true }` it
+  writes canonical `H|\^&` delimiters, every embedded delimiter re-escaped. Every checksum and frame
+  number is computed, never faked. A normalized header declaration carrying characters beyond the
+  three that hold a delimiter role keeps them rather than being truncated, since deleting bytes is
+  the larger claim. Emit returns a
   plain string and has no warning channel, so what it cannot write reversibly is a typed error at the
   call: a value carrying a `CR`/`LF` no escape can encode, a delimiter set that fails one of the
   three conditions readback requires, and a record whose own type letter that set would escape away.
@@ -99,7 +102,7 @@ These are **non-goals**, not missing features: naming them so nothing over-trust
   library refuses rather than substituting or deleting one. The **record** layer deliberately still
   carries such a byte in every modeled value, and round-trips it exactly: only framing reserves it.
   The one position that does not keep it is the surplus of a header's delimiter declaration, which is
-  not a modeled value and from which every control character is dropped on emit. Measured, 31 of the
+  not a modeled value and from which every control character is dropped on a normalized emit. Measured, 31 of the
   33 C0/`DEL` characters can reach that surplus and all 31 cost it; `CR` and `LF` end the record while
   it is being read, so no surplus ever holds them. The **whole** surplus is dropped rather than the
   offending character alone, because a subsequence of an opaque run is a different run, and none of it
@@ -114,8 +117,8 @@ These are **non-goals**, not missing features: naming them so nothing over-trust
   three conditions readback requires, and refuses any record whose own type letter the set being
   written with would escape away (`ASTM_EMIT_TYPE_LETTER_COLLISION`), so an emitted stream re-reads
   as the same record **types**. The second refusal is a transcoding condition rather than a
-  judgment on the set you passed, so it also fires with **no** delimiter argument: a record read
-  under a vendor's own set can carry a type letter the canonical set escapes away, and
+  judgment on the set you passed, so it also fires with **no** set named: normalizing a record read
+  under a vendor's own set can meet a type letter the canonical set escapes away, and
   `serializeFramedAstm` refuses it too. That is not a guarantee that every field lands where it did: an escape sequence whose
   body is an unrecognized character that is itself a delimiter in force is read as one opaque atom,
   so that delimiter never becomes a boundary
@@ -164,8 +167,9 @@ These are **non-goals**, not missing features: naming them so nothing over-trust
   every gained boundary at or before the last modeled component index moves those slots and not only
   the first, while past that index (a name models three components, a test identity four) and inside
   a later repeat it fires and nothing named moves. **None of these
-  reports survives emitting**: this package rewrites the preserved characters into recognized mnemonics, so
-  a re-emitted stream carries the reading that was taken with nothing ambiguous left in it. The
+  reports survives a normalized emit**: it rewrites the preserved characters into recognized mnemonics, so
+  the stream carries the reading that was taken with nothing ambiguous left in it. The default emit
+  writes the characters back as they were read, so the next read reports them again. The
   low-level `encodeComponent` and `serializeField` helpers take no record and so carry neither
   guarantee. If you emit against a set of your own choosing rather than the canonical one, verify the
   round-trip on your own traffic.

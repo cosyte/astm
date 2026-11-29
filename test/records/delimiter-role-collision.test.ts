@@ -35,7 +35,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   AstmSerializeError,
-  AstmStrictError,
   CANONICAL_DELIMITERS,
   defineAstmProfile,
   hasCollidingRoles,
@@ -43,8 +42,9 @@ import {
   readDelimiters,
   serializeAstmRecords,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection, STRICT_REJECTION } from "../_helpers/strict.js";
 
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 
@@ -64,7 +64,10 @@ const sweepStream = (field: string, repeat: string, component: string, escape: s
 const vendorSetProfile = defineAstmProfile({
   name: "vendor-set",
   tolerate: [
-    { code: WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, rationale: "vendor declares its own set" },
+    {
+      code: ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      rationale: "vendor declares its own set",
+    },
   ],
 });
 
@@ -83,8 +86,8 @@ describe("a declaration naming one character in two roles is reported", () => {
   it("reports it on the first header, alongside the non-canonical note", () => {
     const raw = "H|^^&\rP|1||LAB-0001\rR|1|^^^687|28.6|U/L||N||F\rL|1|N\r";
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
     ]);
     const w = parseAstmRecords(raw).warnings[1];
     expect(w?.position).toEqual({ recordIndex: 0, recordType: "H" });
@@ -97,9 +100,9 @@ describe("a declaration naming one character in two roles is reported", () => {
       "H|\\^&\rP|1||LAB-0001\rL|1|N\r" +
       "H|^^&\rP|1||LAB-0002\rR|1|^^^688|99.9|mmol/L||N||F\rL|1|N\r";
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
     ]);
     expect(parseAstmRecords(raw).warnings[2]?.position).toEqual({
       recordIndex: 3,
@@ -111,7 +114,7 @@ describe("a declaration naming one character in two roles is reported", () => {
     // All three roles are the same character here, so all three pairs collide.
     const raw = "H|&&&\rP|1||LAB-0001\rL|1|N\r";
     expect(
-      codes(raw).filter((c) => c === WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION),
+      codes(raw).filter((c) => c === ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION),
     ).toHaveLength(1);
   });
 
@@ -122,8 +125,8 @@ describe("a declaration naming one character in two roles is reported", () => {
     // per header that declares such a set", which this stream measures false.
     const raw = "H|&&&\rP|1||LAB-0001\rL|1|N\rH|&&&\rP|1||LAB-0002\rL|1|N\r";
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
     ]);
   });
 
@@ -135,17 +138,21 @@ describe("a declaration naming one character in two roles is reported", () => {
         strict: true,
         profile: vendorSetProfile,
       }),
-    ).toThrow(AstmStrictError);
+    ).toThrow(STRICT_REJECTION);
   });
 
   it("is not tolerable, and the warning it used to hide behind is", () => {
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION)).toBe(false);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION)).toBe(
+      false,
+    );
     // So a profile cannot be defined that tolerates it.
     expect(() =>
       defineAstmProfile({
         name: "nope",
-        tolerate: [{ code: WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION, rationale: "no" }],
+        tolerate: [
+          { code: ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION, rationale: "no" },
+        ],
       }),
     ).toThrow();
   });
@@ -239,8 +246,8 @@ describe("the sweep: every resolvable declaration over the committed alphabet", 
             const seen = codes(raw);
             for (const c of seen) {
               if (
-                c !== WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS &&
-                c !== WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION
+                c !== ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS &&
+                c !== ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION
               ) {
                 acc.unexpectedCodes.add(c);
               }
@@ -248,7 +255,7 @@ describe("the sweep: every resolvable declaration over the committed alphabet", 
             const collides = repeat === component || repeat === escape || component === escape;
             if (collides) {
               acc.colliding += 1;
-              if (seen.includes(WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION)) {
+              if (seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION)) {
                 acc.collidingReported += 1;
               }
             }
@@ -256,7 +263,7 @@ describe("the sweep: every resolvable declaration over the committed alphabet", 
             try {
               parseAstmRecords(raw, { strict: true, profile: vendorSetProfile });
             } catch (err) {
-              if (!(err instanceof AstmStrictError)) throw err;
+              if (!isStrictRejection(err)) throw err;
               accepted = false;
             }
             if (accepted) {

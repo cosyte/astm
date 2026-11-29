@@ -1,7 +1,7 @@
 /**
  * The **frame** warning registry (`ASTM_FRAME_*`) for the ASTM/CLSI-LIS01 codec:
  * the second of the package's two registries, alongside the record layer's
- * `ASTM_RECORD_*` (both share only the `EMPTY_INPUT` fatal).
+ * `ASTM_RECORD_*` (both share only the `ASTM_EMPTY_INPUT` fatal).
  *
  * A frame warning is the lenient codec's record of a tolerated byte-level
  * deviation: it never crashes, never invents a value, and, critically, never
