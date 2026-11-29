@@ -119,7 +119,7 @@
     "clean": "rm -rf dist coverage",
     "pack:docs": "bash scripts/build-docs-artifacts.sh",
     "attw": "cosyte-attw",
-    "api-surface": "tsx scripts/api-surface.ts",
+    "api-surface": "cosyte-api-surface",
     "smoke": "node scripts/smoke.mjs",
     "version": "changeset version && cosyte-process sync-version && cosyte-process format && cosyte-docs-reference",
     "release": "changeset publish",
