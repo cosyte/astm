@@ -37,7 +37,7 @@ configuration and carries no bump).
 
 One changeset is pending, and it arrived carrying `minor`. It is applied as written: it is the
 batched breaking release of this package, its own text names every change a caller must act on, and
-a minor waits for the operator's own words before it is released.
+a minor is released only once it is approved.
 
 <!-- audit:begin -->
 
@@ -49,7 +49,7 @@ a minor waits for the operator's own words before it is released.
 
 Highest bump in the set: `minor`. Applied to the published `0.1.9`, Changesets resolves
 `@cosyte/astm` to **`0.2.0`**. `test/scripts/release-readiness.test.ts` refuses a `minor` in the
-pending set, and it is left to refuse this one until the operator approves the minor.
+pending set, and it is left to refuse this one until the minor is approved.
 
 ### `strict-emit-codes-and-dates.md`: `minor`
 
@@ -84,7 +84,7 @@ coordinated batch and assert a `1.0.0` stability guarantee nobody has decided to
 pre-1.0 ladder every release is a patch: a break or a narrowing change ships as a patch whose
 changeset states the change and what a caller must do. The breaks `0.1.0` shipped (section 4) went
 out as `minor` before that rule was settled. This set is the batched breaking release, written
-`minor` for the operator to approve or refuse in their own words.
+`minor`, to be approved or refused before it is released.
 
 If a future pending changeset's honest class ever is `major`, the rule is the opposite of a
 convenience: leave its bump unapplied, record it in section 4 as a break candidate escalated to the

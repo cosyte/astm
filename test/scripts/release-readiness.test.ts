@@ -11,7 +11,7 @@
  * WHAT IT ASSERTS
  *   - the pending set is non-empty and resolves the package to the prepared version off the
  *     published base, `0.2.0` off `0.1.9`, and carries `patch` bumps only: no `minor` and no
- *     `major`, so a `minor` stays red until the operator approves it;
+ *     `major`, so a `minor` stays red until it is approved;
  *   - the source-comments changeset, the one the record audits, carries `patch`,
  *     because neither its own text nor the tree since the published base moves a public value;
  *   - the record's audit table accounts for every pending changeset and states the bump each
