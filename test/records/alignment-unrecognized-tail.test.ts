@@ -239,11 +239,17 @@ describe("the field role: a fabricated status bought with a construct the readin
     ).toBe(FIELD_HARM_RECORD);
   });
 
-  it("does not reach through a re-emit, so it must be caught on the FIRST read", () => {
+  it("does not reach through a normalized re-emit, so it must be caught on the FIRST read", () => {
     // Emit rewrites the preserved sequences into recognized mnemonics, and those bytes carry the
     // reading that was taken unambiguously. Generation two is silent and is CORRECT about its own
     // bytes. A clean re-read is not evidence that generation one was read right.
-    const generation2 = serializeAstmRecords(parseAstmRecords(FIELD_HARM));
+    const generation2 = serializeAstmRecords(parseAstmRecords(FIELD_HARM), { normalize: true });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(FIELD_HARM))).warnings.map(
+        (w) => w.code,
+      ),
+    ).toEqual(parseAstmRecords(FIELD_HARM).warnings.map((w) => w.code));
     expect(codes(generation2)).not.toContain(SHIFT);
     expect(acceptedUnderMaximalTolerance(generation2)).toBe(true);
   });

@@ -139,7 +139,7 @@ describe("the loud branch: the type letter is escaped away and the record become
       expect(message).not.toContain("U/L");
       const unsupported = parseAstmRecords("H*~:#\r|1|GARBLED\rL*1\r");
       try {
-        serializeAstmRecords(unsupported);
+        serializeAstmRecords(unsupported, { normalize: true });
         expect.unreachable("expected the garbled record to be refused");
       } catch (other) {
         expect((other as AstmSerializeError).message).toBe(message);
@@ -162,13 +162,13 @@ describe("it is a TRANSCODING condition, so it fires with no delimiter argument"
     "|1|CONTINUATION FROM A DROPPED FRAME\r" +
     "L*1*N\r";
 
-  it("refuses on the default canonical path, and through the frame layer too", () => {
+  it("refuses on the normalized canonical path, and through the frame layer too", () => {
     const msg = parseAstmRecords(VENDOR_STREAM);
     expect(msg.records.map(typeLetter)).toEqual(["H", "P", "R", "|", "L"]);
 
     for (const emit of [
-      (): unknown => serializeAstmRecords(msg), // no `d` argument at all
-      (): unknown => serializeFramedAstm(msg), // passes no set of its own either
+      (): unknown => serializeAstmRecords(msg, { normalize: true }), // no set named at all
+      (): unknown => serializeFramedAstm(msg, { normalize: true }), // nor here
     ]) {
       try {
         emit();
@@ -178,6 +178,17 @@ describe("it is a TRANSCODING condition, so it fires with no delimiter argument"
         expect((err as AstmSerializeError).recordIndex).toBe(3);
       }
     }
+  });
+
+  it("is written back as it was read by default, in the set it was read with", () => {
+    const msg = parseAstmRecords(VENDOR_STREAM);
+    expect(parseAstmRecords(serializeAstmRecords(msg)).records.map(typeLetter)).toEqual([
+      "H",
+      "P",
+      "R",
+      "|",
+      "L",
+    ]);
   });
 
   it("is what the old serializer silently relabeled", () => {

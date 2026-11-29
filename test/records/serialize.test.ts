@@ -82,11 +82,16 @@ describe("serializeAstmRecords", () => {
     expect(results(parseAstmRecords(out))[0]?.value).toBe("1^40");
   });
 
+  it("writes a non-canonical stream back in the set it was read with, by default", () => {
+    const raw = "H#~*\\\rR#1#***687#5.0#U/L\rL#1\r";
+    expect(serializeAstmRecords(parseAstmRecords(raw))).toBe(raw);
+  });
+
   it("normalizes a non-canonical delimiter set to the canonical H|\\^& on emit", () => {
     // Declared field `#`, repeat `~`, component `*`, escape `\`.
     const raw = "H#~*\\\rR#1#***687#5.0#U/L\rL#1";
     const msg = parseAstmRecords(raw);
-    const out = serializeAstmRecords(msg);
+    const out = serializeAstmRecords(msg, { normalize: true });
     expect(out.startsWith("H|\\^&")).toBe(true);
     // The result value + its canonical UTID survive normalization.
     expect(out).toContain("R|1|^^^687|5.0|U/L");
@@ -108,7 +113,7 @@ describe("serializeAstmRecords: one delimiter set for the whole stream", () => {
     "H#~*\\###SYNTHETIC-LAB\rP#1#PRAC-1#LAB-1\rM#1#QC*LEVEL2*LOT-88#4.21*mmol/L*ACCEPT\rS#1#CALIB*SLOPE*0.998\rL#1\r";
 
   it("normalizes M/S to the declared delimiters instead of leaving them mixed", () => {
-    const out = serializeAstmRecords(parseAstmRecords(raw));
+    const out = serializeAstmRecords(parseAstmRecords(raw), { normalize: true });
     expect(out.startsWith("H|\\^&")).toBe(true);
     // No byte of the source delimiter set survives anywhere in the emitted stream.
     for (const sourceDelimiter of ["#", "~", "*"]) expect(out).not.toContain(sourceDelimiter);
@@ -165,7 +170,11 @@ describe("serializeAstmRecord: the header follows the model", () => {
 
   it("always declares the delimiters it emits with, never a set taken from the model", () => {
     const msg = parseAstmRecords("H#~*\\###SYNTHETIC-LAB\rL#1\r");
-    expect(serializeAstmRecord(def(msg.records[0]))).toBe("H|\\^&|||SYNTHETIC-LAB");
+    expect(serializeAstmRecord(def(msg.records[0]), { normalize: true })).toBe(
+      "H|\\^&|||SYNTHETIC-LAB",
+    );
+    // By default a header is written in the set it declared, as it was read.
+    expect(serializeAstmRecord(def(msg.records[0]))).toBe("H#~*\\###SYNTHETIC-LAB");
   });
 
   it("declares the canonical set for a header model that carries no declaration field", () => {

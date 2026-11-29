@@ -192,11 +192,15 @@ describe("the measured fixture: a boundary the leftmost alignment gained", () =>
     expect(splitEscapeAware("a&F&b", "F", "&")).toEqual(["a&F&b"]);
   });
 
-  it("does NOT reach through a re-emit, and the second generation is right about its own bytes", () => {
+  it("does NOT reach through a normalized re-emit, and the second generation is right about its own bytes", () => {
     // Emit escapes the preserved characters into recognized mnemonics, and those bytes carry the
     // reading that was taken with no competing alignment left in them. The disclosure is that the
     // catch point is the FIRST read, not that the round trip is guarded.
-    const emitted = serializeAstmRecords(parseAstmRecords(GAINED));
+    const emitted = serializeAstmRecords(parseAstmRecords(GAINED), { normalize: true });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(GAINED))).warnings.map((w) => w.code),
+    ).toEqual(parseAstmRecords(GAINED).warnings.map((w) => w.code));
     expect(emitted).toContain("28.6&E&Z&E&|&E&U/L");
     expect(codes(emitted)).toEqual([]);
     expect(results(parseAstmRecords(emitted))[0]?.value).toBe("28.6&Z&");

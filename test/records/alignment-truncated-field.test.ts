@@ -277,11 +277,19 @@ describe("what the report does and does not change", () => {
     expect(record?.fields[3]?.repeats.flat().join("")).toContain("&U/L");
   });
 
-  it("does not reach through a re-emit, so it must be caught on the FIRST read", () => {
+  it("does not reach through a normalized re-emit, so it must be caught on the FIRST read", () => {
     // Emit rewrites the preserved sequences into recognized mnemonics, and those bytes carry the
     // reading that was taken unambiguously. Generation two is silent and is CORRECT about its own
     // bytes. A clean re-read is not evidence that generation one was read right.
-    const generation2 = serializeAstmRecords(parseAstmRecords(TRUNCATED_VALUE));
+    const generation2 = serializeAstmRecords(parseAstmRecords(TRUNCATED_VALUE), {
+      normalize: true,
+    });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(TRUNCATED_VALUE))).warnings.map(
+        (w) => w.code,
+      ),
+    ).toEqual(parseAstmRecords(TRUNCATED_VALUE).warnings.map((w) => w.code));
     expect(codes(generation2)).not.toContain(TRUNCATED);
     expect(acceptedUnderMaximalTolerance(generation2)).toBe(true);
   });

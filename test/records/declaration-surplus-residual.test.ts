@@ -18,12 +18,19 @@
  * file stays plain ASCII: a scanner that treats a source file as binary reports
  * nothing about it, and nothing here is worth making invisible.
  *
+ * All of it is about normalized emit (`{ normalize: true }`), which rebuilds the header's
+ * declaration. The faithful default writes a header that reads back as it was read, surplus and
+ * all, and the last case pins that.
+ *
  * All fixtures are synthetic.
  */
 
 import { describe, expect, it } from "vitest";
 
 import { parseAstmRecords, serializeAstmRecords } from "../../src/index.js";
+
+/** The emit these cases measure: the header's declaration rebuilt from its roles. */
+const NORMALIZE = { normalize: true } as const;
 
 /** Every C0 control character plus `DEL`: 33 in total. */
 const CONTROL_CODE_POINTS: readonly number[] = [...Array.from({ length: 0x20 }, (_, i) => i), 0x7f];
@@ -41,7 +48,7 @@ describe("a surplus that reads back as surplus is preserved, byte for byte", () 
     const raw = streamWithSurplus("#$%");
     const msg = parseAstmRecords(raw);
     expect(msg.warnings).toEqual([]);
-    expect(serializeAstmRecords(msg)).toBe(raw);
+    expect(serializeAstmRecords(msg, NORMALIZE)).toBe(raw);
   });
 });
 
@@ -58,7 +65,7 @@ describe("31 of the 33 C0/DEL characters are dropped from a surplus, silently", 
       neverReachedTheRule.push(cp);
       continue;
     }
-    if (serializeAstmRecords(msg).includes(ch)) carriedThrough.push(cp);
+    if (serializeAstmRecords(msg, NORMALIZE).includes(ch)) carriedThrough.push(cp);
     else dropped.push(cp);
   }
 
@@ -77,12 +84,12 @@ describe("31 of the 33 C0/DEL characters are dropped from a surplus, silently", 
       const msg = parseAstmRecords(raw);
       expect(msg.warnings).toEqual([]);
 
-      const emitted = serializeAstmRecords(msg);
+      const emitted = serializeAstmRecords(msg, NORMALIZE);
       expect(emitted).not.toBe(raw);
       expect(emitted.startsWith("H|\\^&|")).toBe(true);
 
       // And it is stable: the loss happens once, then the stream round-trips.
-      expect(serializeAstmRecords(parseAstmRecords(emitted))).toBe(emitted);
+      expect(serializeAstmRecords(parseAstmRecords(emitted), NORMALIZE)).toBe(emitted);
     }
   });
 });
@@ -94,7 +101,7 @@ describe("the drop is all-or-nothing, which is the part no surface stated", () =
     const msg = parseAstmRecords(raw);
     expect(msg.warnings).toEqual([]);
 
-    const emitted = serializeAstmRecords(msg);
+    const emitted = serializeAstmRecords(msg, NORMALIZE);
     expect(emitted.split("\r")[0]).toBe("H|\\^&|||SENDER^SYS");
     // Not merely the control character: the `#` and the `$` are gone with it.
     expect(emitted).not.toContain("#");
@@ -110,7 +117,7 @@ describe("the field-delimiter arm of the rule, and where it really fires", () =>
     const raw = "H|\\^&#|$|||SENDER^SYS\rL|1|N\r";
     const msg = parseAstmRecords(raw);
     expect(msg.records[0]?.fields[1]?.raw).toBe("\\^&#");
-    expect(serializeAstmRecords(msg)).toBe(raw);
+    expect(serializeAstmRecords(msg, NORMALIZE)).toBe(raw);
   });
 
   it("IS reachable with no delimiter argument at all, which the first draft implied it was not", () => {
@@ -124,7 +131,7 @@ describe("the field-delimiter arm of the rule, and where it really fires", () =>
     const msg = parseAstmRecords(raw);
     expect(msg.records[2]?.fields[1]?.raw).toBe("\\^&|Q|||SECOND");
 
-    const emitted = serializeAstmRecords(msg);
+    const emitted = serializeAstmRecords(msg, NORMALIZE);
     expect(emitted.split("\r")[2]).toBe("H|\\^&");
     expect(emitted).not.toContain("SECOND");
 
@@ -133,5 +140,15 @@ describe("the field-delimiter arm of the rule, and where it really fires", () =>
     const codes = msg.warnings.map((w) => w.code);
     expect(codes).toContain("ASTM_RECORD_FIELDS_UNSEPARATED");
     expect(codes).toContain("ASTM_RECORD_DELIMITERS_REDECLARED");
+  });
+});
+
+describe("the faithful default does not reach the rule", () => {
+  it("writes a header that reads back as it was read, its surplus included", () => {
+    const unitSeparator = String.fromCharCode(0x1f);
+    for (const surplus of ["#$%", `#${unitSeparator}$`]) {
+      const raw = streamWithSurplus(surplus);
+      expect(serializeAstmRecords(parseAstmRecords(raw))).toBe(raw);
+    }
   });
 });

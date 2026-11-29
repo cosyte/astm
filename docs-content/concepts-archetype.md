@@ -10,11 +10,12 @@ description: "The model every Cosyte parser shares: a lenient parse, a strict mo
 `@cosyte/astm` follows the model every Cosyte parser shares, so what you learn here carries over to
 the others. `@cosyte/hl7` is the reference implementation, and this package follows its shape.
 
-## Lenient parse, normalized emit
+## Lenient parse, faithful emit
 
 The parser is liberal in what it accepts. A vendor quirk or a tolerated deviation does not fail a
-parse; it becomes a warning. The serializer normalizes what it writes: it uses the canonical
-delimiters and re-escapes every value, so the bytes it writes can differ from the bytes it read, and
+parse; it becomes a warning. The serializer is faithful by default: serializing a parsed message
+gives back what was read, in the delimiter set it was read with, and a field you edit is re-encoded.
+Pass `{ normalize: true }` to rewrite it in the canonical delimiters with every value re-escaped, so
 a quirk read on the way in is not written back out. The builder writes spec-clean records from the
 values you supply. A `{ strict: true }` option turns every tolerated deviation into a thrown error,
 for callers who want the parse to stop instead.

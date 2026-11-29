@@ -96,8 +96,9 @@ birth date and sex where they are.
 The warning says the sender did not write the character the spec-clean way, which is `&E&`. The
 parser does not guess which it meant: it keeps the byte that arrived and reports it. If your feed
 does this routinely, the code is **tolerable**, so a vendor profile can expect it and let you keep
-parsing `{ strict: true }`. Emitting is unaffected: this package always writes a literal escape
-character as `&E&`, so a stream it produced never raises the code.
+parsing `{ strict: true }`. By default emit writes the field back as it was read, so the code fires
+again on the next read; with `{ normalize: true }` a literal escape character is written as `&E&`,
+and a stream normalized that way never raises the code.
 
 **This warning is about one character, not about the record.** A three-character sequence is opaque
 by design (that is what keeps `&F&` one token under a set naming `F` as a delimiter), so a sequence
@@ -108,7 +109,7 @@ of `28.6&|&U/L` with no units and status `unspecified`. That case raises
 second of those is tolerable, so a strict parse refuses the record whatever profile is in force. A
 **recognized** mnemonic is outside it, deliberately: `&F&` under a set naming `F` as the repeat
 delimiter is the sender escaping the field separator on purpose, and it raises neither code. The
-reading itself is unchanged, and it does not survive a re-emit: this package rewrites the preserved
+reading itself is unchanged, and it does not survive a normalized re-emit: this package rewrites the preserved
 sequence into recognized mnemonics, and the resulting stream says that value unambiguously, so a
 second-generation read is silent. Catch it on the first read of the wire bytes.
 
@@ -142,7 +143,7 @@ a claim that nothing was lost there**, so treat an escape character next to a
 delimiter as worth reading the raw line for, **whether or not anything fired**. The other excluded
 case is a delimiter with no escape character two positions past it, which is no competing alignment
 at all. What does fire is a subset of what already raises `ASTM_UNKNOWN_ESCAPE_SEQUENCE`. Like its
-mirror above it does not survive a re-emit: catch it on the first read of the wire bytes. **What to
+mirror above it does not survive a normalized re-emit: catch it on the first read of the wire bytes. **What to
 do:** ask the sender to escape a literal escape character as `&E&`, which removes the competing
 alignment at the source.
 
@@ -201,7 +202,7 @@ to the field indexes and never under-reporting, and that class costs no stream i
 because `ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE` has already refused the record. What holds
 wherever this fires is that the two readings disagree and that both consume every byte. Like the
 codes
-above it does not survive a re-emit: catch it on the first read of the wire bytes. **What to do:**
+above it does not survive a normalized re-emit: catch it on the first read of the wire bytes. **What to do:**
 read the raw line, and ask the sender to escape a literal escape character as `&E&`.
 
 ## A competing alignment split one field into repeats, so its value and identity read short
@@ -246,7 +247,7 @@ a value of `28.6^` with `warnings: []`. **The truncation has the same one except
 where the sequence past the boundary carries the **repeat separator itself**, the two readings read
 the same number of repeats in different places, so the field is not read as more repeats at all, and
 that class was already refused by `ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`. Like the codes above
-it does not survive a re-emit:
+it does not survive a normalized re-emit:
 catch it on the first read of the wire bytes. **What to do:** read the raw line, check `repeats` on
 the field the warning names before trusting its value, and ask the sender to escape a literal escape
 character as `&E&`.
@@ -302,7 +303,7 @@ about the bytes past the boundary rather than where the boundary sits**: where t
 carries the **component separator itself**, the two readings read the same number of components in
 different places, so `DOE&F&^&^&JANE^A` reads three components under both with `A` the middle name
 under both, and that class was already refused by `ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`.
-Like the codes above it does not survive a re-emit: catch it on the first read of the wire bytes.
+Like the codes above it does not survive a normalized re-emit: catch it on the first read of the wire bytes.
 **What to do:** read the raw line, check the field's components against the raw bytes before trusting
 a coding scheme or a name part, and ask the sender to escape a literal escape character as `&E&`.
 
@@ -348,8 +349,9 @@ have written as two repeats of two components reads back as four repeats of one 
 The code is **not** tolerable, deliberately. Every such set is by definition non-canonical, so before
 this code existed the only warning it raised was the tolerable `ASTM_NONSTANDARD_DELIMITERS`, and a
 profile expecting an ordinary vendor set left a strict parse accepting it. Emit refuses the same sets
-with `ASTM_EMIT_INVALID_DELIMITERS`, so `serializeAstmRecords(msg, msg.delimiters)` throws on such a
-message. If you own the sending side, fix the declaration; if you do not, treat the affected
+with `ASTM_EMIT_INVALID_DELIMITERS`, so `serializeAstmRecords(msg, { delimiters: msg.delimiters })`
+throws on such a message, and so does the default emit as soon as a field has to be re-encoded in
+that set. A message you have not edited is written back as it was read. If you own the sending side, fix the declaration; if you do not, treat the affected
 records' repeat and component structure as unrecoverable rather than as read.
 
 **Where the escape role is one of the colliding roles, this code is the only thing standing beside a

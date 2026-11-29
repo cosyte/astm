@@ -1,17 +1,20 @@
 /**
  * The record-layer **emit** side: {@link serializeAstmRecords}.
  *
- * The inverse of `parseAstmRecords`. Where the parser is liberal (vendor quirks
- * become warnings), the serializer is **conservative**: it always emits a
- * spec-clean stream with the **canonical** delimiter set (`H|\^&`), re-escapes
- * every embedded delimiter so an embedded `|`/`^`/`\`/`&` in a value can never
- * break framing (the exact inverse of the escape codec), and terminates
- * each record with a `CR`.
+ * The inverse of `parseAstmRecords`. **Faithful by default**: a parsed message is written
+ * back as it was read, each record in the delimiter set it was read with and each field as
+ * the text it was read from wherever that text still reads back as the field the record
+ * models, so a vendor quirk read on the way in goes back out unchanged and a field the
+ * caller edited is re-encoded. Every record is terminated with a `CR`.
+ *
+ * **`{ normalize: true }`** is the spec-clean rewrite the rest of this header describes:
+ * the **canonical** delimiter set (`H|\^&`), every embedded delimiter re-escaped so an
+ * embedded `|`/`^`/`\`/`&` in a value can never break framing (the exact inverse of the
+ * escape codec).
  *
  * **Round-trip.** `parseAstmRecords(serializeAstmRecords(msg))` reproduces the modeled
- * records: the same components, the same typed accessors, and the canonical delimiter
- * set (a non-canonical source is normalized to `H|\^&` by default). Normalizing sets the
- * four delimiter **roles**; it does not delete a declaration's surplus characters, so a
+ * records on either path: the same components and the same typed accessors. Normalizing
+ * sets the four delimiter **roles**; it does not delete a declaration's surplus characters, so a
  * canonically-declared header that arrived carrying surplus keeps it on the default path
  * too, **except where that surplus could not be read back as surplus, when all of it is
  * dropped** (see `declarationResidual` below). Emit re-encodes what it read, so bytes
@@ -27,8 +30,9 @@
  * under another, the record is re-encoded from its decoded tree instead, so its fields
  * survive as fields rather than collapsing into one on the next read.
  *
- * **Emit follows the model.** Every record type, `H` included, is emitted from its decoded
- * `AstmField.repeats` tree, so an edit to a record's `fields` is reflected on emit. The one
+ * **Emit follows the model.** When normalizing, every record type, `H` included, is emitted
+ * from its decoded `AstmField.repeats` tree, so an edit to a record's `fields` is reflected
+ * on emit; the faithful default reflects it the same way, re-encoding the edited field. The one
  * part of a record that is never taken from the model is the header's delimiter
  * declaration, and only in the three positions that carry a role: those always state the
  * repeat, component and escape characters actually in use, whatever the model says. Any
@@ -101,8 +105,9 @@
  * about its own bytes. Catch both on the first read of the wire bytes.
  */
 
-import { CANONICAL_DELIMITERS, type Delimiters } from "../common/delimiters.js";
+import { CANONICAL_DELIMITERS, readDelimiters, type Delimiters } from "../common/delimiters.js";
 import { decodeEscapes, splitEscapeAware } from "../common/escapes.js";
+import { isPlainField, tokenizeHeader, tokenizeRecord } from "./tokenize.js";
 import type {
   AstmField,
   AstmMessage,
@@ -416,8 +421,19 @@ function encodeField(
 }
 
 /**
- * Serialize a single ASTM record to its spec-clean wire text (no trailing
- * terminator). Emits with the given delimiters, defaulting to the canonical set.
+ * Serialize a single ASTM record to its wire text (no trailing terminator).
+ *
+ * **Faithful by default.** A field whose text as it was read still reads back as the field the
+ * record models is written as that text, so a record parsed and serialized unchanged comes back as
+ * it was read. A field that does not (one you edited, or one the delimiters being written with
+ * would read differently) is re-encoded from its decoded components. A record on its own has no
+ * header in view, so a header is written in the set it declared and any other record in the
+ * canonical `H|\^&` set, unless `options.delimiters` names one: serialize the whole message with
+ * {@link serializeAstmRecords} to keep each record in the set it was read with.
+ *
+ * `options.normalize` re-encodes every field from its decoded components instead, in
+ * `options.delimiters` or the canonical set. That is the spec-clean rewrite: the delimiter set
+ * replaced, every embedded delimiter re-escaped.
  *
  * The header (`H`) is special-cased: its delimiter-definition field is emitted as
  * the **literal** declaration of `d`, never escaped, escaping it would corrupt the
@@ -432,9 +448,9 @@ function encodeField(
  * when they are not, so their fields never collapse into one on the next read.
  *
  * @param record - The record to serialize.
- * @param d - The delimiters to emit against; defaults to `H|\^&`.
+ * @param options - `delimiters` to write in, and `normalize` to re-encode every field.
  * @returns The record's wire text, terminator excluded.
- * @throws {@link AstmSerializeError} when a component contains an unencodable `CR`/`LF`
+ * @throws {AstmSerializeError} when a component contains an unencodable `CR`/`LF`
  *   (`ASTM_EMIT_UNENCODABLE_VALUE`), when `d` fails one of the three conditions
  *   readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when this record's type
  *   letter would not be the first character of its own emitted line
@@ -449,12 +465,23 @@ function encodeField(
  * serializeAstmRecord(msg.records[1]!); // "R|1|^^^687|28.6|U/L||N||F"
  * ```
  */
+export function serializeAstmRecord(record: AstmRecord, options?: AstmSerializeOptions): string;
+/**
+ * The earlier form, with the delimiter set as the second argument: the same as
+ * `{ delimiters, normalize: true }`.
+ *
+ * @deprecated Pass `{ delimiters, normalize: true }`. This form is removed in the next minor
+ *   release.
+ */
+export function serializeAstmRecord(record: AstmRecord, delimiters: Delimiters): string;
 export function serializeAstmRecord(
   record: AstmRecord,
-  d: Delimiters = CANONICAL_DELIMITERS,
+  options: AstmSerializeOptions | Delimiters = {},
 ): string {
-  assertEmittableDelimiters(d, record.recordIndex);
-  return serializeRecordChecked(record, d);
+  const plan = readPlan(options, record.recordIndex);
+  if (plan.normalize) return serializeRecordChecked(record, plan.delimiters);
+  const d = plan.delimiters ?? (record.type === "H" ? record.delimiters : CANONICAL_DELIMITERS);
+  return faithfulRecordText(record, d, undefined);
 }
 
 /** {@link serializeAstmRecord} for callers that have already checked `d`. */
@@ -751,85 +778,299 @@ function declarationResidual(header: HeaderRecord, d: Delimiters): string {
 }
 
 /**
- * Each record's text and its CR terminator, against the canonical set, for the framed write: the
- * text {@link serializeAstmRecord} writes for each, with the canonical set checked once for the
- * list rather than once a record. The canonical set always passes the check.
+ * Each record's text and its CR terminator, as {@link serializeAstmRecords} writes them: the
+ * framed write frames each line on its own.
  *
  * @internal
  */
-export function serializeRecordLines(records: readonly AstmRecord[]): string[] {
-  assertEmittableDelimiters(CANONICAL_DELIMITERS);
-  return records.map((r) => serializeRecordChecked(r, CANONICAL_DELIMITERS) + "\r");
+export function serializeRecordLines(
+  records: readonly AstmRecord[],
+  options: AstmSerializeOptions | Delimiters = {},
+): string[] {
+  const plan = readPlan(options);
+  if (plan.normalize) {
+    const d = plan.delimiters;
+    return records.map((r) => serializeRecordChecked(r, d) + "\r");
+  }
+  // Each record goes out in the set it was read with: a header puts its own set in force for the
+  // records after it, exactly as the reader scopes it, and a record before any header is canonical.
+  let read: Delimiters | undefined;
+  return records.map((r) => {
+    const before = read;
+    if (r.type === "H") read = r.delimiters;
+    const d = plan.delimiters ?? read ?? CANONICAL_DELIMITERS;
+    return faithfulRecordText(r, d, before) + "\r";
+  });
 }
 
 /**
- * Serialize a whole ASTM message (or a bare record list) to a spec-clean,
- * `CR`-terminated record stream: the inverse of `parseAstmRecords`.
+ * Options for {@link serializeAstmRecords}, {@link serializeAstmRecord} and
+ * `serializeFramedAstm`. With neither set, emit is faithful: each record goes out in the
+ * delimiter set it was read with, and each field as it was read wherever that text still reads
+ * back as the field the record models.
  *
- * Emit is **conservative**: the canonical `H|\^&` delimiters, every embedded
- * delimiter re-escaped, each record closed with a `CR`. A message parsed with
- * non-canonical delimiters is **normalized** to the canonical set on emit: every
- * record, `M` and `S` included, so the emitted stream is in one delimiter set and
- * re-parsing it recovers every field. Passing `d` explicitly emits against that set
- * instead, and the header declares it. Normalization replaces the four delimiter
- * **roles**; a header declaration carrying characters beyond the three that hold a
- * role keeps them, on this path as on any other, rather than being truncated. The
- * exception is a surplus that could not be read back as one, carrying the field
- * delimiter or any control character: there the **whole** surplus is dropped, on
- * every path including the default one, and silently, because emit returns a bare
- * string with no channel to say so.
+ * @example
+ * ```ts
+ * import { parseAstmRecords, serializeAstmRecords, type AstmSerializeOptions } from "@cosyte/astm";
+ * const clean: AstmSerializeOptions = { normalize: true };
+ * serializeAstmRecords(parseAstmRecords("H*\\^&\rL*1\r"), clean); // "H|\\^&\rL|1\r"
+ * ```
+ */
+export interface AstmSerializeOptions {
+  /**
+   * Re-encode every record from its decoded fields, in `delimiters` or, when that is not set, the
+   * canonical `H|\^&` set: the spec-clean rewrite. Off by default, when what was read is written
+   * back as it was read.
+   */
+  readonly normalize?: boolean;
+  /**
+   * The delimiter set to write every record in, in place of the set each record was read with. It
+   * is checked before anything is written (`ASTM_EMIT_INVALID_DELIMITERS`). Without `normalize`, a
+   * field whose text as read still reads back under this set keeps that text.
+   */
+  readonly delimiters?: Delimiters;
+}
+
+/** What one emit call does: normalize to one set, or write faithfully in a set or the read sets. */
+type EmitPlan =
+  | { readonly normalize: true; readonly delimiters: Delimiters }
+  | { readonly normalize: false; readonly delimiters: Delimiters | undefined };
+
+/**
+ * Read an emit call's second argument. A delimiter set there is the earlier form, which always
+ * normalized to that set, so it keeps doing so. Whatever names a set is checked before anything is
+ * written. Anything that is neither an options object nor a set (a JavaScript caller's `null`) is
+ * refused as the unusable set it was before options existed.
+ */
+function readPlan(options: AstmSerializeOptions | Delimiters, recordIndex?: number): EmitPlan {
+  if (typeof options !== "object" || options === null || isDelimiterSet(options)) {
+    const d = options as Delimiters;
+    assertEmittableDelimiters(d, recordIndex);
+    return { normalize: true, delimiters: d };
+  }
+  const opts = options as AstmSerializeOptions;
+  const { delimiters } = opts;
+  if (delimiters !== undefined) assertEmittableDelimiters(delimiters, recordIndex);
+  if (opts.normalize === true) {
+    return { normalize: true, delimiters: delimiters ?? CANONICAL_DELIMITERS };
+  }
+  return { normalize: false, delimiters };
+}
+
+/** Whether an emit call's second argument is a delimiter set: it names any of the four roles. */
+function isDelimiterSet(value: object): boolean {
+  return "field" in value || "repeat" in value || "component" in value || "escape" in value;
+}
+
+/**
+ * A record's text in `d`, keeping what was read wherever it still reads back.
  *
- * **`d` is checked before anything is written.** Each of the four separators must be
- * exactly one character, none may be a record terminator, and no two may share a
- * character: otherwise the emitted bytes cannot be read back as the records that
- * produced them, and emit has no warning channel with which to say so. A set that
- * fails is an {@link AstmSerializeError} with code `ASTM_EMIT_INVALID_DELIMITERS`.
- * This is stricter than the parser, which reads some sets it cannot reverse, so
- * `serializeAstmRecords(msg, msg.delimiters)` can refuse a message that parsed:
- * in exactly the cases where it used to emit a stream that read back wrong.
+ * A header, `M` or `S` whose whole line reads back as the record is written as that line. Any
+ * other record is written field by field: a field's text as read where it reads back as that
+ * field, and the field re-encoded from its components where it does not. A field's text can read
+ * back on its own and still not beside another field (an escape character it carries can pair
+ * with one the next field begins with), so a line that reuses such text is read back whole, and a
+ * record whose line does not read back is re-encoded from its fields like a normalized one.
  *
- * **And each record is checked against the set it is being written with.** Those
- * three conditions read the set alone, so they cannot see that `field` = `R`
- * escapes an `R` record's own type letter away. Every record's emitted line is
- * therefore checked to start with the letter the record models, and one that does
- * not is `ASTM_EMIT_TYPE_LETTER_COLLISION` rather than a stream that reads back as
- * different records. What neither check promises is that every *field* lands where
- * it did: an escape sequence whose body is an unrecognized character that is itself a delimiter in
- * force is an opaque atom, so that
- * delimiter never becomes a boundary, and the parse side reports that
- * (`ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`, plus the tolerable
- * `ASTM_UNKNOWN_ESCAPE_SEQUENCE`) rather than emit refusing it. The mirror case, where a sequence
- * ends where another could have begun so a delimiter splits that the competing alignment would
- * have held, is reported the same way (`ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT`). Emitting
- * normalizes both away rather than preserving them, so neither reaches a second generation.
+ * `before` is the set in force before this record: a header that could not declare a set kept it
+ * when it was read, and reads back the same way only where `d` is that set.
+ */
+function faithfulRecordText(
+  record: AstmRecord,
+  d: Delimiters,
+  before: Delimiters | undefined,
+): string {
+  if (record.type === "H" && headerReadsBack(record, d, before)) return record.rawLine;
+  if ((record.type === "M" || record.type === "S") && recoversVerbatim(record, d)) {
+    return record.rawLine;
+  }
+  let reusedEscape = false;
+  const fieldText = (f: AstmField): string => {
+    if (!fieldReadsBack(f, d)) {
+      assertEmittableDelimiters(d, record.recordIndex);
+      return encodeField(f.repeats, d, record.recordIndex);
+    }
+    if (f.raw.includes(d.escape)) reusedEscape = true;
+    return f.raw;
+  };
+  const text =
+    record.type === "H"
+      ? "H" +
+        d.field +
+        d.repeat +
+        d.component +
+        d.escape +
+        declarationResidual(record, d) +
+        record.fields
+          .slice(2)
+          .map((f) => d.field + fieldText(f))
+          .join("")
+      : record.fields.map(fieldText).join(d.field);
+  if (reusedEscape && !lineReadsBack(text, record, d)) {
+    assertEmittableDelimiters(d, record.recordIndex);
+    return serializeRecordChecked(record, d);
+  }
+  return assertTypeLetterSurvives(text, record);
+}
+
+/**
+ * Whether a field's text as read is what writing it in `d` should keep: on its own it holds no
+ * record terminator and no field delimiter outside an escape, and it splits and decodes in `d` to
+ * exactly the repeats and components the field models.
+ */
+function fieldReadsBack(field: AstmField, d: Delimiters): boolean {
+  const raw = field.raw;
+  if (typeof raw !== "string" || raw.includes("\r") || raw.includes("\n")) return false;
+  const repeats = field.repeats;
+  if (isPlainField(raw, d)) {
+    const only = repeats[0];
+    return (
+      !raw.includes(d.field) &&
+      repeats.length === 1 &&
+      only !== undefined &&
+      only.length === 1 &&
+      only[0] === raw
+    );
+  }
+  if (splitEscapeAware(raw, d.field, d.escape).length !== 1) return false;
+  const rawRepeats = splitEscapeAware(raw, d.repeat, d.escape);
+  if (rawRepeats.length !== repeats.length) return false;
+  return rawRepeats.every((rep, r) => {
+    const modeled = repeats[r];
+    const rawComponents = splitEscapeAware(rep, d.component, d.escape);
+    if (modeled === undefined || rawComponents.length !== modeled.length) return false;
+    return rawComponents.every((comp, c) => decodeEscapes(comp, d) === modeled[c]);
+  });
+}
+
+/**
+ * Whether a header's line as read reads back as this header in `d`: the set the line puts in
+ * force (the set it declares, or `before` when it declares none it can) is `d`, and the line
+ * tokenizes in `d` to the fields the header models.
+ */
+function headerReadsBack(
+  header: HeaderRecord,
+  d: Delimiters,
+  before: Delimiters | undefined,
+): boolean {
+  const line = header.rawLine;
+  if (typeof line !== "string" || line.includes("\r") || line.includes("\n")) return false;
+  const inForce = readDelimiters(line) ?? before;
+  if (inForce === undefined || !sameSet(inForce, d)) return false;
+  return sameFields(tokenizeHeader(line, d), header.fields);
+}
+
+/** Whether a line written in `d` tokenizes back to the record's fields. */
+function lineReadsBack(line: string, record: AstmRecord, d: Delimiters): boolean {
+  const fields = record.type === "H" ? tokenizeHeader(line, d) : tokenizeRecord(line, d);
+  return sameFields(fields, record.fields);
+}
+
+/** Whether two field lists hold the same decoded repeats and components. */
+function sameFields(a: readonly AstmField[], b: readonly AstmField[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((field, i) => {
+    const other = b[i];
+    if (other === undefined || field.repeats.length !== other.repeats.length) return false;
+    return field.repeats.every((rep, r) => {
+      const otherRep = other.repeats[r];
+      return (
+        otherRep !== undefined &&
+        rep.length === otherRep.length &&
+        rep.every((c, k) => c === otherRep[k])
+      );
+    });
+  });
+}
+
+/** Whether two delimiter sets agree on all four roles. */
+function sameSet(a: Delimiters, b: Delimiters): boolean {
+  return (
+    a.field === b.field &&
+    a.repeat === b.repeat &&
+    a.component === b.component &&
+    a.escape === b.escape
+  );
+}
+
+/**
+ * Serialize a whole ASTM message (or a bare record list) to a `CR`-terminated record stream: the
+ * inverse of `parseAstmRecords`.
+ *
+ * **Faithful by default: serializing a parsed message gives back what was read.** Each record goes
+ * out in the delimiter set it was read with (every header puts its own set in force for the records
+ * after it, as the reader scopes it), and each field goes out as the text it was read from wherever
+ * that text still reads back as the field the record models. A header, `M` or `S` record whose
+ * whole line reads back is written as that line. A field you changed, or one that would read
+ * differently, is re-encoded from its decoded components. What this does not keep: each record is
+ * closed with a `CR`, whatever terminator it arrived with, and empty lines are not written.
+ *
+ * **`{ normalize: true }` is the spec-clean rewrite.** Every record is re-encoded from its decoded
+ * fields in the canonical `H|\^&` set, or in `delimiters` when that is set, with every embedded
+ * delimiter re-escaped. A message parsed with non-canonical delimiters comes out in one canonical
+ * set, `M` and `S` included. Normalization replaces the four delimiter **roles**; a header
+ * declaration carrying characters beyond the three that hold a role keeps them, rather than being
+ * truncated. The exception is a surplus that could not be read back as one, carrying the field
+ * delimiter or any control character: there the **whole** surplus is dropped, and silently,
+ * because emit returns a bare string with no channel to say so. Normalizing also rewrites an
+ * escape sequence the reader reported as swallowing a delimiter
+ * (`ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE`) or as ambiguous
+ * (`ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT`) into recognized mnemonics, so neither report reaches a
+ * second generation; the faithful default keeps those bytes as they were read.
+ *
+ * **A set that is written in is checked first.** Each of the four separators must be exactly one
+ * character, none may be a record terminator, and no two may share a character: otherwise the
+ * emitted bytes cannot be read back as the records that produced them, and emit has no warning
+ * channel with which to say so. A set passed as `delimiters` is checked before anything is written;
+ * a set a record was read with is checked when a field has to be re-encoded in it. A set that fails
+ * is an {@link AstmSerializeError} with code `ASTM_EMIT_INVALID_DELIMITERS`.
+ *
+ * **And each record is checked against the set it is being written with.** Those three conditions
+ * read the set alone, so they cannot see that `field` = `R` escapes an `R` record's own type
+ * letter away. Every record's emitted line is therefore checked to start with the letter the record
+ * models, and one that does not is `ASTM_EMIT_TYPE_LETTER_COLLISION` rather than a stream that
+ * reads back as different records.
  *
  * @param input - A parsed {@link AstmMessage} or a list of {@link AstmRecord}s.
- * @param d - The delimiters to emit against; defaults to the canonical `H|\^&` set.
+ * @param options - `normalize` for the spec-clean rewrite, and `delimiters` to write in one set.
  * @returns The serialized record stream (`CR` after every record).
- * @throws {@link AstmSerializeError} when a component contains an unencodable `CR`/`LF`
- *   (`ASTM_EMIT_UNENCODABLE_VALUE`), when `d` fails one of the three conditions
- *   readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's type
- *   letter would not be the first character of its own emitted line
- *   (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last of the three fires on the
- *   **default** canonical path as well: it compares each record against the set
- *   being emitted with, so a record read under a different set can carry a type
- *   letter the canonical set escapes away. Omitting `d` is not a way around it.
+ * @throws {AstmSerializeError} when a component contains an unencodable `CR`/`LF`
+ *   (`ASTM_EMIT_UNENCODABLE_VALUE`), when a set to write in fails one of the three conditions
+ *   readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's type letter would not
+ *   be the first character of its own emitted line (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last of
+ *   the three can fire with no `delimiters` passed: a record read under one set and written in
+ *   another (the canonical set when normalizing) can carry a type letter that set escapes away.
  * @example
  * ```ts
  * import { parseAstmRecords, serializeAstmRecords } from "@cosyte/astm";
- * const raw = "H|\\^&\rP|1\rR|1|^^^687|28.6|U/L||N||F\rL|1\r";
+ * const raw = "H*\\^&\rP*1\rR*1*^^^687*28.6*U/L**N**F\rL*1\r";
  * serializeAstmRecords(parseAstmRecords(raw)); // === raw
+ * serializeAstmRecords(parseAstmRecords(raw), { normalize: true }); // "H|\\^&\rP|1\r..."
  * ```
  */
 export function serializeAstmRecords(
   input: AstmMessage | readonly AstmRecord[],
-  d: Delimiters = CANONICAL_DELIMITERS,
+  options?: AstmSerializeOptions,
+): string;
+/**
+ * The earlier form, with the delimiter set as the second argument: the same as
+ * `{ delimiters, normalize: true }`.
+ *
+ * @deprecated Pass `{ delimiters, normalize: true }`. This form is removed in the next minor
+ *   release.
+ */
+export function serializeAstmRecords(
+  input: AstmMessage | readonly AstmRecord[],
+  delimiters: Delimiters,
+): string;
+export function serializeAstmRecords(
+  input: AstmMessage | readonly AstmRecord[],
+  options: AstmSerializeOptions | Delimiters = {},
 ): string {
-  assertEmittableDelimiters(d);
   const records: readonly AstmRecord[] = Array.isArray(input)
     ? (input as readonly AstmRecord[])
     : (input as AstmMessage).records;
-  return records.map((r) => serializeRecordChecked(r, d) + "\r").join("");
+  return serializeRecordLines(records, options).join("");
 }
 
 /**

@@ -253,12 +253,20 @@ describe("the moved slots, measured against both alignments of the same bytes", 
     expect(record?.fields[2]?.raw).toBe(MOVED_IDENTITY_FIELD);
   });
 
-  it("does not reach through a re-emit, so it must be caught on the FIRST read", () => {
+  it("does not reach through a normalized re-emit, so it must be caught on the FIRST read", () => {
     // Emit rewrites the preserved sequence into recognized mnemonics, and those bytes carry the
     // reading that was taken unambiguously. Generation 2 is silent and is CORRECT about its own
     // bytes: the components it reads are the ones generation 1 read. A clean re-read is never
     // evidence that the first read was unambiguous.
-    const secondGeneration = serializeAstmRecords(parseAstmRecords(MOVED_IDENTITY));
+    const secondGeneration = serializeAstmRecords(parseAstmRecords(MOVED_IDENTITY), {
+      normalize: true,
+    });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(MOVED_IDENTITY))).warnings.map(
+        (w) => w.code,
+      ),
+    ).toEqual(parseAstmRecords(MOVED_IDENTITY).warnings.map((w) => w.code));
     expect(codes(secondGeneration)).not.toContain(COMPONENTS);
     expect(results(parseAstmRecords(secondGeneration))[0]?.universalTestId?.components).toEqual([
       "|",

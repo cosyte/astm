@@ -120,11 +120,17 @@ describe("the measured fixture: a swallowed field separator", () => {
     expect(splitEscapeAware("28.6&|&U/L", "|", "&")).toEqual(["28.6&|&U/L"]);
   });
 
-  it("does NOT reach through a re-emit, and the second generation is right about its own bytes", () => {
+  it("does NOT reach through a normalized re-emit, and the second generation is right about its own bytes", () => {
     // Emit launders the preserved sequence into recognized mnemonics. Those bytes then say this
     // value unambiguously, so generation two is silent, and correctly so. The disclosure is that
     // the catch point is the FIRST read, not that the round trip is now guarded.
-    const emitted = serializeAstmRecords(parseAstmRecords(SWALLOWED));
+    const emitted = serializeAstmRecords(parseAstmRecords(SWALLOWED), { normalize: true });
+    // The faithful default keeps the bytes as read, so the report reaches the next read too.
+    expect(
+      parseAstmRecords(serializeAstmRecords(parseAstmRecords(SWALLOWED))).warnings.map(
+        (w) => w.code,
+      ),
+    ).toEqual(parseAstmRecords(SWALLOWED).warnings.map((w) => w.code));
     expect(emitted).toContain("28.6&E&&F&&E&U/L");
     expect(codes(emitted)).toEqual([]);
     expect(results(parseAstmRecords(emitted))[0]?.value).toBe("28.6&|&U/L");

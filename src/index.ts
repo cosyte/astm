@@ -38,12 +38,11 @@
  *
  * The **emit** half is the conservative inverse of the record and framing layers.
  * {@link buildAstmMessage} constructs records from typed caller input, emitting only
- * the values the caller supplied; {@link serializeAstmRecords} writes them out with the
- * canonical `H|\^&` delimiters by default, re-escaping every embedded delimiter in a
- * decoded component leaf (every record type is emitted from its decoded `fields`, except that
- * `M`/`S` bytes pass through untouched when they already read correctly under the emit set, so
- * an edit to the model is reflected on emit and the whole stream goes out in the one
- * delimiter set the header declares); {@link composeAstmFrames} wraps them into frames whose
+ * the values the caller supplied; {@link serializeAstmRecords} writes a parsed message
+ * back as it was read by default, each record in the delimiter set it was read with and
+ * an edited field re-encoded, and with `{ normalize: true }` writes the canonical `H|\^&`
+ * delimiters, re-escaping every embedded delimiter in a decoded component leaf;
+ * {@link composeAstmFrames} wraps them into frames whose
  * modulo-256 checksum is
  * computed rather than accepted; and {@link serializeFramedAstm} composes the last two.
  * The protocol layer has no emit inverse by design: {@link ltpReduce} returns the actions
@@ -75,7 +74,7 @@ export {
   AstmSerializeError,
   ASTM_SERIALIZE_ERROR_CODES,
 } from "./records/serialize.js";
-export type { AstmSerializeErrorCode } from "./records/serialize.js";
+export type { AstmSerializeErrorCode, AstmSerializeOptions } from "./records/serialize.js";
 export { buildAstmMessage } from "./records/build.js";
 export type {
   AstmRecordInput,

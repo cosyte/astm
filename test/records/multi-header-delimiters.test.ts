@@ -102,8 +102,12 @@ describe("a later header that redeclares the delimiters", () => {
     expect(msg.delimiters).toEqual({ field: "|", repeat: "\\", component: "^", escape: "&" });
   });
 
-  it("emits a stream whose records survive a re-read (both messages in one set)", () => {
-    const reparsed = parseAstmRecords(serializeAstmRecords(msg));
+  it("writes each message back in the set it was read with, by default", () => {
+    expect(serializeAstmRecords(msg)).toBe(MSG_CANONICAL + MSG_REDECLARED);
+  });
+
+  it("emits a stream whose records survive a re-read when normalized (both messages in one set)", () => {
+    const reparsed = parseAstmRecords(serializeAstmRecords(msg, { normalize: true }));
     expect(
       messages(reparsed).flatMap((m) =>
         m.results.map((r: ResultRecord) => [r.value, r.units, r.abnormalFlags]),
