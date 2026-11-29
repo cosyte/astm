@@ -10,8 +10,8 @@
  *
  * WHAT IT ASSERTS
  *   - the pending set is non-empty and resolves the package to the prepared version off the
- *     published base, `0.1.9` off `0.1.8`, which needs `patch` bumps only: no `minor` and no
- *     `major`;
+ *     published base, `0.2.0` off `0.1.9`, and carries `patch` bumps only: no `minor` and no
+ *     `major`, so a `minor` stays red until the operator approves it;
  *   - the source-comments changeset, the one the record audits, carries `patch`,
  *     because neither its own text nor the tree since the published base moves a public value;
  *   - the record's audit table accounts for every pending changeset and states the bump each
@@ -62,13 +62,13 @@ const PACKAGE_NAME = "@cosyte/astm";
  * computed from. It is compared against `package.json` rather than trusted: if the two ever
  * disagree, the audit is describing a release that already happened.
  */
-const PUBLISHED_BASE = "0.1.8";
+const PUBLISHED_BASE = "0.1.9";
 
 /** The version the pending set is prepared to resolve to. */
-const PREPARED_VERSION = "0.1.9";
+const PREPARED_VERSION = "0.2.0";
 
 /** The changeset the record audits, whose own text and change move no public value. */
-const AUDITED_CHANGESET = "source-comments-plain-words.md";
+const AUDITED_CHANGESET = "strict-emit-codes-and-dates.md";
 
 type Bump = "patch" | "minor" | "major";
 
