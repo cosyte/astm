@@ -45,7 +45,7 @@ export interface FramedAstmResult {
  * @param options - Frame decode options **and** record parse options (both layers
  *   honor a shared `strict`).
  * @returns The parsed message plus the frame-layer detail.
- * @throws {@link AstmParseError} `EMPTY_INPUT` when the stream is empty, or when no
+ * @throws {@link AstmParseError} `ASTM_EMPTY_INPUT` when the stream is empty, or when no
  *   trusted records could be reassembled (nothing to parse).
  * @throws {@link AstmFrameStrictError} / {@link AstmStrictError} in `strict` mode on
  *   a frame or record deviation, respectively.

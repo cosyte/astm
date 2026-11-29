@@ -144,7 +144,7 @@ export class AstmSerializeError extends Error {
   public constructor(
     message: string,
     recordIndex?: number,
-    code: AstmSerializeErrorCode = "ASTM_EMIT_UNENCODABLE_VALUE",
+    code: AstmSerializeErrorCode = ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_UNENCODABLE_VALUE,
   ) {
     super(message);
     this.name = "AstmSerializeError";
@@ -176,9 +176,29 @@ export class AstmSerializeError extends Error {
  * ```
  */
 export type AstmSerializeErrorCode =
-  | "ASTM_EMIT_UNENCODABLE_VALUE"
-  | "ASTM_EMIT_INVALID_DELIMITERS"
-  | "ASTM_EMIT_TYPE_LETTER_COLLISION";
+  (typeof ASTM_SERIALIZE_ERROR_CODES)[keyof typeof ASTM_SERIALIZE_ERROR_CODES];
+
+/**
+ * The registry of every {@link AstmSerializeErrorCode}, one key per code with the key equal to its
+ * value, so `Object.values` lists the whole set. {@link AstmSerializeErrorCode} lists what each one
+ * means.
+ *
+ * @example
+ * ```ts
+ * import { ASTM_SERIALIZE_ERROR_CODES, AstmSerializeError } from "@cosyte/astm";
+ * function isRefusedValue(err: unknown): boolean {
+ *   return (
+ *     err instanceof AstmSerializeError &&
+ *     err.code === ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_UNENCODABLE_VALUE
+ *   );
+ * }
+ * ```
+ */
+export const ASTM_SERIALIZE_ERROR_CODES = {
+  ASTM_EMIT_UNENCODABLE_VALUE: "ASTM_EMIT_UNENCODABLE_VALUE",
+  ASTM_EMIT_INVALID_DELIMITERS: "ASTM_EMIT_INVALID_DELIMITERS",
+  ASTM_EMIT_TYPE_LETTER_COLLISION: "ASTM_EMIT_TYPE_LETTER_COLLISION",
+} as const;
 
 /**
  * The three conditions a delimiter set must meet for emit to be reversible, in
@@ -246,7 +266,7 @@ function assertEmittableDelimiters(d: Delimiters, recordIndex?: number): void {
     throw new AstmSerializeError(
       `Cannot emit against these delimiters: ${reason}.`,
       recordIndex,
-      "ASTM_EMIT_INVALID_DELIMITERS",
+      ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_INVALID_DELIMITERS,
     );
   };
 
@@ -542,7 +562,7 @@ function assertTypeLetterSurvives(text: string, record: AstmRecord): string {
       "would read back as a different record. The record's index is on the error; the letter " +
       "itself is not quoted, because on an unsupported record it is a byte off the wire.",
     record.recordIndex,
-    "ASTM_EMIT_TYPE_LETTER_COLLISION",
+    ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_TYPE_LETTER_COLLISION,
   );
 }
 

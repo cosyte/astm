@@ -182,7 +182,7 @@ try {
 
 ###### code?
 
-[`AstmFrameEncodeErrorCode`](#astmframeencodeerrorcode-1) = `"ASTM_FRAME_EMPTY_RECORD"`
+[`AstmFrameEncodeErrorCode`](#astmframeencodeerrorcode-1) = `ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_EMPTY_RECORD`
 
 ###### characterIndex?
 
@@ -462,7 +462,7 @@ try {
 
 ###### code?
 
-[`AstmSerializeErrorCode`](#astmserializeerrorcode-1) = `"ASTM_EMIT_UNENCODABLE_VALUE"`
+[`AstmSerializeErrorCode`](#astmserializeerrorcode-1) = `ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_UNENCODABLE_VALUE`
 
 ###### Returns
 
@@ -4061,7 +4061,7 @@ A value from [ASTM\_FATAL\_CODES](#astm_fatal_codes): the type carried by a thro
 
 ### AstmFrameEncodeErrorCode
 
-> **AstmFrameEncodeErrorCode** = `"ASTM_FRAME_EMPTY_RECORD"` \| `"ASTM_FRAME_UNENCODABLE_CHARACTER"` \| `"ASTM_FRAME_RESERVED_BYTE"` \| `"ASTM_FRAME_INVALID_START_FRAME_NUMBER"`
+> **AstmFrameEncodeErrorCode** = *typeof* [`ASTM_FRAME_ENCODE_ERROR_CODES`](#astm_frame_encode_error_codes)\[keyof *typeof* [`ASTM_FRAME_ENCODE_ERROR_CODES`](#astm_frame_encode_error_codes)\]
 
 The reasons [composeAstmFrames](#composeastmframes) refuses rather than emitting bytes that
 are not the record it was handed.
@@ -4136,7 +4136,7 @@ Any record the message builder can emit (the terminator `L` is appended automati
 
 ### AstmSerializeErrorCode
 
-> **AstmSerializeErrorCode** = `"ASTM_EMIT_UNENCODABLE_VALUE"` \| `"ASTM_EMIT_INVALID_DELIMITERS"` \| `"ASTM_EMIT_TYPE_LETTER_COLLISION"`
+> **AstmSerializeErrorCode** = *typeof* [`ASTM_SERIALIZE_ERROR_CODES`](#astm_serialize_error_codes)\[keyof *typeof* [`ASTM_SERIALIZE_ERROR_CODES`](#astm_serialize_error_codes)\]
 
 The reasons emit refuses rather than writing a stream that cannot be read back.
 
@@ -5204,6 +5204,12 @@ Renaming a code is a **breaking change**.
 
 #### Type Declaration
 
+##### ASTM\_EMPTY\_INPUT
+
+> `readonly` **ASTM\_EMPTY\_INPUT**: `"ASTM_EMPTY_INPUT"` = `"ASTM_EMPTY_INPUT"`
+
+Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
+
 ##### ASTM\_RECORD\_NO\_HEADER
 
 > `readonly` **ASTM\_RECORD\_NO\_HEADER**: `"ASTM_RECORD_NO_HEADER"` = `"ASTM_RECORD_NO_HEADER"`
@@ -5226,12 +5232,6 @@ separator reused among the other three ends the delimiter definition where it ap
 truncation reason answers first. The reader names all four because it is also called directly
 and on later headers, where the same conditions are a warning rather than this fatal.
 
-##### EMPTY\_INPUT
-
-> `readonly` **EMPTY\_INPUT**: `"EMPTY_INPUT"` = `"EMPTY_INPUT"`
-
-Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
-
 #### Example
 
 ```ts
@@ -5239,8 +5239,52 @@ import { parseAstmRecords, ASTM_FATAL_CODES, AstmParseError } from "@cosyte/astm
 try {
   parseAstmRecords("");
 } catch (err) {
-  if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.EMPTY_INPUT) {
+  if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.ASTM_EMPTY_INPUT) {
     // handle empty input
+  }
+}
+```
+
+***
+
+### ASTM\_FRAME\_ENCODE\_ERROR\_CODES
+
+> `const` **ASTM\_FRAME\_ENCODE\_ERROR\_CODES**: `object`
+
+The registry of every [AstmFrameEncodeErrorCode](#astmframeencodeerrorcode-1), one key per code with the key equal to
+its value, so `Object.values` lists the whole set. [AstmFrameEncodeErrorCode](#astmframeencodeerrorcode-1) lists what
+each one means.
+
+#### Type Declaration
+
+##### ASTM\_FRAME\_EMPTY\_RECORD
+
+> `readonly` **ASTM\_FRAME\_EMPTY\_RECORD**: `"ASTM_FRAME_EMPTY_RECORD"` = `"ASTM_FRAME_EMPTY_RECORD"`
+
+##### ASTM\_FRAME\_INVALID\_START\_FRAME\_NUMBER
+
+> `readonly` **ASTM\_FRAME\_INVALID\_START\_FRAME\_NUMBER**: `"ASTM_FRAME_INVALID_START_FRAME_NUMBER"` = `"ASTM_FRAME_INVALID_START_FRAME_NUMBER"`
+
+##### ASTM\_FRAME\_RESERVED\_BYTE
+
+> `readonly` **ASTM\_FRAME\_RESERVED\_BYTE**: `"ASTM_FRAME_RESERVED_BYTE"` = `"ASTM_FRAME_RESERVED_BYTE"`
+
+##### ASTM\_FRAME\_UNENCODABLE\_CHARACTER
+
+> `readonly` **ASTM\_FRAME\_UNENCODABLE\_CHARACTER**: `"ASTM_FRAME_UNENCODABLE_CHARACTER"` = `"ASTM_FRAME_UNENCODABLE_CHARACTER"`
+
+#### Example
+
+```ts
+import { composeAstmFrames, AstmFrameEncodeError, ASTM_FRAME_ENCODE_ERROR_CODES } from "@cosyte/astm";
+try {
+  composeAstmFrames([]);
+} catch (err) {
+  if (
+    err instanceof AstmFrameEncodeError &&
+    err.code === ASTM_FRAME_ENCODE_ERROR_CODES.ASTM_FRAME_EMPTY_RECORD
+  ) {
+    // nothing to frame
   }
 }
 ```
@@ -5252,6 +5296,42 @@ try {
 > `const` **ASTM\_NAK**: `21` = `0x15`
 
 Negative acknowledge (`0x15`): the receiver rejected the last frame; retransmit, do not accept.
+
+***
+
+### ASTM\_SERIALIZE\_ERROR\_CODES
+
+> `const` **ASTM\_SERIALIZE\_ERROR\_CODES**: `object`
+
+The registry of every [AstmSerializeErrorCode](#astmserializeerrorcode-1), one key per code with the key equal to its
+value, so `Object.values` lists the whole set. [AstmSerializeErrorCode](#astmserializeerrorcode-1) lists what each one
+means.
+
+#### Type Declaration
+
+##### ASTM\_EMIT\_INVALID\_DELIMITERS
+
+> `readonly` **ASTM\_EMIT\_INVALID\_DELIMITERS**: `"ASTM_EMIT_INVALID_DELIMITERS"` = `"ASTM_EMIT_INVALID_DELIMITERS"`
+
+##### ASTM\_EMIT\_TYPE\_LETTER\_COLLISION
+
+> `readonly` **ASTM\_EMIT\_TYPE\_LETTER\_COLLISION**: `"ASTM_EMIT_TYPE_LETTER_COLLISION"` = `"ASTM_EMIT_TYPE_LETTER_COLLISION"`
+
+##### ASTM\_EMIT\_UNENCODABLE\_VALUE
+
+> `readonly` **ASTM\_EMIT\_UNENCODABLE\_VALUE**: `"ASTM_EMIT_UNENCODABLE_VALUE"` = `"ASTM_EMIT_UNENCODABLE_VALUE"`
+
+#### Example
+
+```ts
+import { ASTM_SERIALIZE_ERROR_CODES, AstmSerializeError } from "@cosyte/astm";
+function isRefusedValue(err: unknown): boolean {
+  return (
+    err instanceof AstmSerializeError &&
+    err.code === ASTM_SERIALIZE_ERROR_CODES.ASTM_EMIT_UNENCODABLE_VALUE
+  );
+}
+```
 
 ***
 
@@ -5887,6 +5967,12 @@ The earlier name of [ASTM\_FATAL\_CODES](#astm_fatal_codes): the same object, ke
 
 #### Type Declaration
 
+##### ~~ASTM\_EMPTY\_INPUT~~
+
+> `readonly` **ASTM\_EMPTY\_INPUT**: `"ASTM_EMPTY_INPUT"` = `"ASTM_EMPTY_INPUT"`
+
+Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
+
 ##### ~~ASTM\_RECORD\_NO\_HEADER~~
 
 > `readonly` **ASTM\_RECORD\_NO\_HEADER**: `"ASTM_RECORD_NO_HEADER"` = `"ASTM_RECORD_NO_HEADER"`
@@ -5908,12 +5994,6 @@ is not an `H` raises `ASTM_RECORD_NO_HEADER` before the declaration is ever read
 separator reused among the other three ends the delimiter definition where it appears, so the
 truncation reason answers first. The reader names all four because it is also called directly
 and on later headers, where the same conditions are a warning rather than this fatal.
-
-##### ~~EMPTY\_INPUT~~
-
-> `readonly` **EMPTY\_INPUT**: `"EMPTY_INPUT"` = `"EMPTY_INPUT"`
-
-Input was empty or whitespace-only: there is nothing to parse. Shared across layers.
 
 #### Deprecated
 
@@ -7563,7 +7643,7 @@ The decoded frames, the reassembled trusted record bytes, and any warnings.
 
 #### Throws
 
-[AstmParseError](#astmparseerror) with `EMPTY_INPUT` when `bytes` is empty (both modes).
+[AstmParseError](#astmparseerror) with `ASTM_EMPTY_INPUT` when `bytes` is empty (both modes).
 
 #### Throws
 
@@ -8961,7 +9041,7 @@ The parsed, deeply-frozen message.
 
 #### Throws
 
-[AstmParseError](#astmparseerror) on a Tier-3 fatal (`EMPTY_INPUT`,
+[AstmParseError](#astmparseerror) on a Tier-3 fatal (`ASTM_EMPTY_INPUT`,
   `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`).
 
 #### Throws
@@ -9057,7 +9137,7 @@ The parsed message plus the frame-layer detail.
 
 #### Throws
 
-[AstmParseError](#astmparseerror) `EMPTY_INPUT` when the stream is empty, or when no
+[AstmParseError](#astmparseerror) `ASTM_EMPTY_INPUT` when the stream is empty, or when no
   trusted records could be reassembled (nothing to parse).
 
 #### Throws

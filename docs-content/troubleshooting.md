@@ -35,7 +35,7 @@ instead. [Handle warnings and fail fast](./handle-warnings.md) shows both.
 ## A parse threw
 
 Only the fatal conditions in `ASTM_FATAL_CODES` throw in lenient mode: an empty input
-(`EMPTY_INPUT`), a stream that does not start with a header (`ASTM_RECORD_NO_HEADER`), and a first
+(`ASTM_EMPTY_INPUT`), a stream that does not start with a header (`ASTM_RECORD_NO_HEADER`), and a first
 header that cannot declare its delimiters (`ASTM_RECORD_UNDECLARED_DELIMITERS`). Each is an
 `AstmParseError`. In `{ strict: true }` mode, any tolerated deviation throws too, as an
 `AstmStrictError`. Catch and inspect the error's code to tell them apart.

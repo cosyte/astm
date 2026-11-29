@@ -5,7 +5,7 @@
  * `AstmMessage`; anything less severe is a Tier-2 warning (see `./warnings.ts`).
  * `AstmParseError` is thrown directly and consumers narrow via the `code`
  * discriminant. {@link AstmFatalCode} is **closed**: these three are all of it. The frame
- * codec reuses `EMPTY_INPUT` (an empty stream is fatal in both its lenient and strict
+ * codec reuses `ASTM_EMPTY_INPUT` (an empty stream is fatal in both its lenient and strict
  * modes) but does not widen the union, its own thrown errors are separate types with
  * their own discriminants: {@link AstmFrameEncodeError} carries
  * `ASTM_FRAME_EMPTY_RECORD`, and {@link AstmFrameStrictError} carries the rejected
@@ -26,7 +26,7 @@ import type { AstmPosition } from "./position.js";
  * try {
  *   parseAstmRecords("");
  * } catch (err) {
- *   if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.EMPTY_INPUT) {
+ *   if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.ASTM_EMPTY_INPUT) {
  *     // handle empty input
  *   }
  * }
@@ -34,7 +34,7 @@ import type { AstmPosition } from "./position.js";
  */
 export const ASTM_FATAL_CODES = {
   /** Input was empty or whitespace-only: there is nothing to parse. Shared across layers. */
-  EMPTY_INPUT: "EMPTY_INPUT",
+  ASTM_EMPTY_INPUT: "ASTM_EMPTY_INPUT",
   /** The first record is not an `H` (header) record: an ASTM message must lead with `H`. */
   ASTM_RECORD_NO_HEADER: "ASTM_RECORD_NO_HEADER",
   /**

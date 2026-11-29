@@ -5,7 +5,7 @@
  * The hard guarantee: feeding **arbitrary / truncated / mixed / control-char-laden**
  * bytes into {@link decodeAstmFrames} must never crash, hang, or OOM, it degrades
  * to a typed error or a value-free warning. In lenient mode the only sanctioned
- * throw is the shared `EMPTY_INPUT` fatal (reachable only on a zero-length stream,
+ * throw is the shared `ASTM_EMPTY_INPUT` fatal (reachable only on a zero-length stream,
  * which these arbitraries never produce), so a lenient decode of non-empty bytes
  * must **never** throw. Every warning it accumulates must carry a registered
  * `ASTM_FRAME_*` code and a numeric byte offset.
@@ -94,7 +94,7 @@ function framesWithNoise(): fc.Arbitrary<Uint8Array> {
 
 /** Assert a thrown value is one of the two sanctioned throws; rethrow anything else. */
 function assertSanctionedLenient(err: unknown): void {
-  if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.EMPTY_INPUT) return;
+  if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.ASTM_EMPTY_INPUT) return;
   throw err;
 }
 
@@ -179,7 +179,7 @@ describe("fuzz: arbitrary bytes never crash the frame decoder (lenient)", () => 
 
 describe("fuzz: strict mode only ever throws a sanctioned typed error", () => {
   it(
-    "random noise in strict mode throws only AstmFrameStrictError / EMPTY_INPUT",
+    "random noise in strict mode throws only AstmFrameStrictError / ASTM_EMPTY_INPUT",
     () => {
       fc.assert(
         fc.property(controlLadenBytes(), (bytes) => {
@@ -188,7 +188,7 @@ describe("fuzz: strict mode only ever throws a sanctioned typed error", () => {
               decodeAstmFrames(bytes, { strict: true });
             } catch (err) {
               if (err instanceof AstmFrameStrictError) return;
-              if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.EMPTY_INPUT)
+              if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.ASTM_EMPTY_INPUT)
                 return;
               throw err;
             }

@@ -219,12 +219,12 @@ describe("decodeAstmFrames, fail-safe: oversize", () => {
 });
 
 describe("decodeAstmFrames: modes and empties", () => {
-  it("throws EMPTY_INPUT on an empty stream (both modes)", () => {
+  it("throws ASTM_EMPTY_INPUT on an empty stream (both modes)", () => {
     expect(() => decodeAstmFrames(new Uint8Array([]))).toThrowError(AstmParseError);
     try {
       decodeAstmFrames(new Uint8Array([]));
     } catch (err) {
-      expect(err instanceof AstmParseError && err.code).toBe(ASTM_FATAL_CODES.EMPTY_INPUT);
+      expect(err instanceof AstmParseError && err.code).toBe(ASTM_FATAL_CODES.ASTM_EMPTY_INPUT);
     }
   });
 

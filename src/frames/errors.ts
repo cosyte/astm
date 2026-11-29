@@ -3,7 +3,7 @@
  * warnings.
  *
  * The frame layer is lenient by default (byte-level deviations become
- * {@link AstmFrameWarning}s), and shares the single {@link ASTM_FATAL_CODES.EMPTY_INPUT}
+ * {@link AstmFrameWarning}s), and shares the single {@link ASTM_FATAL_CODES.ASTM_EMPTY_INPUT}
  * fatal with the record layer (thrown as an {@link AstmParseError} on an empty
  * stream, in both modes). In `strict` mode every tolerated deviation is rejected
  * instead: {@link decodeAstmFrames} throws {@link AstmFrameStrictError} carrying the

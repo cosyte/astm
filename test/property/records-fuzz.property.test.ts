@@ -5,7 +5,7 @@
  * The hard guarantee: feeding **arbitrary / truncated / delimiter-laden / escape-laden** input into
  * {@link parseAstmRecords} must never crash, hang, or OOM, it degrades to a typed fatal or a
  * value-free warning. In lenient mode the only sanctioned throws are the three record-layer Tier-3
- * fatals (`EMPTY_INPUT`, `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`); every warning
+ * fatals (`ASTM_EMPTY_INPUT`, `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`); every warning
  * it accumulates must carry a **registered** `ASTM_WARNING_CODES` entry, never an unregistered code, and
  * never a raw value.
  *
@@ -39,7 +39,7 @@ const TIMEOUT_MS = fuzzTimeout(10_000);
 
 const KNOWN_RECORD_CODES = new Set<string>(Object.values(ASTM_WARNING_CODES));
 const SANCTIONED_LENIENT_FATALS = new Set<string>([
-  ASTM_FATAL_CODES.EMPTY_INPUT,
+  ASTM_FATAL_CODES.ASTM_EMPTY_INPUT,
   ASTM_FATAL_CODES.ASTM_RECORD_NO_HEADER,
   ASTM_FATAL_CODES.ASTM_RECORD_UNDECLARED_DELIMITERS,
 ]);

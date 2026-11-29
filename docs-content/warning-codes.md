@@ -85,7 +85,7 @@ parse into a message.
 
 | Code                                                                                     | Meaning                                                 |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [`EMPTY_INPUT`](./api/README.md#empty_input)                                             | The input was empty or only whitespace.                 |
+| [`ASTM_EMPTY_INPUT`](./api/README.md#astm_empty_input)                                   | The input was empty or only whitespace.                 |
 | [`ASTM_RECORD_NO_HEADER`](./api/README.md#astm_record_no_header)                         | The first record is not an `H` header.                  |
 | [`ASTM_RECORD_UNDECLARED_DELIMITERS`](./api/README.md#astm_record_undeclared_delimiters) | The first header could not declare all four delimiters. |
 
@@ -102,7 +102,8 @@ messages](./read-several-messages.md) shows what to do instead.
 
 ## Errors from emit
 
-Thrown as an `AstmSerializeError` by the record serializer and builder
+Thrown as an `AstmSerializeError` by the record serializer and builder, with a code from
+[`ASTM_SERIALIZE_ERROR_CODES`](./api/README.md#astm_serialize_error_codes)
 ([`AstmSerializeErrorCode`](./api/README.md#astmserializeerrorcode)):
 
 | Code                              | Meaning                                                                                                            |
@@ -111,7 +112,8 @@ Thrown as an `AstmSerializeError` by the record serializer and builder
 | `ASTM_EMIT_INVALID_DELIMITERS`    | The delimiter set to write in is not one character each, holds `CR` or `LF`, or repeats a character.               |
 | `ASTM_EMIT_TYPE_LETTER_COLLISION` | A record's type letter would be escaped away under the set being written, so it would read back as another record. |
 
-Thrown as an `AstmFrameEncodeError` by `composeAstmFrames` and `serializeFramedAstm`
+Thrown as an `AstmFrameEncodeError` by `composeAstmFrames` and `serializeFramedAstm`, with a code
+from [`ASTM_FRAME_ENCODE_ERROR_CODES`](./api/README.md#astm_frame_encode_error_codes)
 ([`AstmFrameEncodeErrorCode`](./api/README.md#astmframeencodeerrorcode)):
 
 | Code                                    | Meaning                                                                |

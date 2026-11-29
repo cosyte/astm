@@ -127,7 +127,7 @@ export class AstmStrictError extends Error {
  *   latin1 so byte values survive 1:1).
  * @param options - Parse options; lenient unless `strict` is set.
  * @returns The parsed, deeply-frozen message.
- * @throws {@link AstmParseError} on a Tier-3 fatal (`EMPTY_INPUT`,
+ * @throws {@link AstmParseError} on a Tier-3 fatal (`ASTM_EMPTY_INPUT`,
  *   `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`).
  * @throws {@link AstmStrictError} when `strict` is set and a deviation occurs.
  * @example
@@ -146,7 +146,9 @@ export function parseAstmRecords(
   // Whether any character is not white space: `\s` is the set `trim` removes, so this is the test
   // `text.trim().length === 0` made, without the trimmed copy of the whole input.
   if (!/\S/u.test(text)) {
-    throw new AstmParseError(ASTM_FATAL_CODES.EMPTY_INPUT, "Input is empty.", { recordIndex: 0 });
+    throw new AstmParseError(ASTM_FATAL_CODES.ASTM_EMPTY_INPUT, "Input is empty.", {
+      recordIndex: 0,
+    });
   }
 
   // Records are CR-delimited (LF / CRLF tolerated). This reader takes de-framed record bytes.

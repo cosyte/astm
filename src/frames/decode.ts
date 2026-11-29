@@ -5,7 +5,7 @@
  * <LF>` frames) into a list of frames plus the reassembled record bytes of the
  * frames that were trusted and contiguous. Lenient by default: byte-level
  * deviations become {@link AstmFrameWarning}s, and the only fatal is the shared
- * `EMPTY_INPUT` (an empty stream). The two safety-critical rules are absolute in
+ * `ASTM_EMPTY_INPUT` (an empty stream). The two safety-critical rules are absolute in
  * **both** modes: a bad-checksum frame is surfaced flagged untrusted and **never**
  * merged into a record, and a sequence gap is **never** silently bridged.
  *
@@ -55,7 +55,7 @@ import type {
  * @param bytes - The framed byte stream.
  * @param options - Decode options; lenient unless `strict` is set.
  * @returns The decoded frames, the reassembled trusted record bytes, and any warnings.
- * @throws {@link AstmParseError} with `EMPTY_INPUT` when `bytes` is empty (both modes).
+ * @throws {@link AstmParseError} with `ASTM_EMPTY_INPUT` when `bytes` is empty (both modes).
  * @throws {@link AstmFrameStrictError} when `strict` is set and any deviation occurred.
  * @example
  * ```ts
@@ -72,7 +72,7 @@ export function decodeAstmFrames(
   options: FrameOptions = {},
 ): DecodeAstmFramesResult {
   if (bytes.length === 0) {
-    throw new AstmParseError(ASTM_FATAL_CODES.EMPTY_INPUT, "Framed input is empty.", {
+    throw new AstmParseError(ASTM_FATAL_CODES.ASTM_EMPTY_INPUT, "Framed input is empty.", {
       recordIndex: 0,
     });
   }

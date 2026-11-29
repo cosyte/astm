@@ -73,6 +73,7 @@ export {
   serializeField,
   encodeComponent,
   AstmSerializeError,
+  ASTM_SERIALIZE_ERROR_CODES,
 } from "./records/serialize.js";
 export type { AstmSerializeErrorCode } from "./records/serialize.js";
 export { buildAstmMessage } from "./records/build.js";
@@ -293,7 +294,11 @@ export type { LtpPhase, LtpState, LtpEvent, LtpAction, LtpTransition } from "./l
 
 // ── The E1381 / CLSI-LIS01 framing layer ──
 export { decodeAstmFrames } from "./frames/decode.js";
-export { composeAstmFrames, AstmFrameEncodeError } from "./frames/encode.js";
+export {
+  composeAstmFrames,
+  AstmFrameEncodeError,
+  ASTM_FRAME_ENCODE_ERROR_CODES,
+} from "./frames/encode.js";
 export type { AstmFrameEncodeErrorCode, ComposeFramesOptions } from "./frames/encode.js";
 export { parseFramedAstm, serializeFramedAstm } from "./frames/compose.js";
 export type { FramedAstmResult } from "./frames/compose.js";

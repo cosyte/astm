@@ -4,6 +4,8 @@ import { sortedCodeSet } from "@cosyte/test-utils";
 import {
   AMBIGUOUS_CODES,
   ASTM_FATAL_CODES,
+  ASTM_FRAME_ENCODE_ERROR_CODES,
+  ASTM_SERIALIZE_ERROR_CODES,
   FRAME_WARNING_CODES,
   LIVD_WARNING_CODES,
   LTP_WARNING_CODES,
@@ -86,17 +88,58 @@ describe("stable code surface", () => {
     `);
   });
 
-  it("fatal codes are stable (EMPTY_INPUT shared across layers)", () => {
+  it("fatal codes are stable (ASTM_EMPTY_INPUT shared across layers)", () => {
     expect(sortedCodeSet(ASTM_FATAL_CODES)).toMatchInlineSnapshot(`
       [
+        "ASTM_EMPTY_INPUT",
         "ASTM_RECORD_NO_HEADER",
         "ASTM_RECORD_UNDECLARED_DELIMITERS",
-        "EMPTY_INPUT",
       ]
     `);
   });
 
+  it("serialize error codes are stable (the ASTM_EMIT_* registry)", () => {
+    expect(sortedCodeSet(ASTM_SERIALIZE_ERROR_CODES)).toMatchInlineSnapshot(`
+      [
+        "ASTM_EMIT_INVALID_DELIMITERS",
+        "ASTM_EMIT_TYPE_LETTER_COLLISION",
+        "ASTM_EMIT_UNENCODABLE_VALUE",
+      ]
+    `);
+  });
+
+  it("frame encode error codes are stable", () => {
+    expect(sortedCodeSet(ASTM_FRAME_ENCODE_ERROR_CODES)).toMatchInlineSnapshot(`
+      [
+        "ASTM_FRAME_EMPTY_RECORD",
+        "ASTM_FRAME_INVALID_START_FRAME_NUMBER",
+        "ASTM_FRAME_RESERVED_BYTE",
+        "ASTM_FRAME_UNENCODABLE_CHARACTER",
+      ]
+    `);
+  });
+
+  it("every code carries the library prefix", () => {
+    const registries = [
+      ASTM_WARNING_CODES,
+      FRAME_WARNING_CODES,
+      LTP_WARNING_CODES,
+      LIVD_WARNING_CODES,
+      ASTM_FATAL_CODES,
+      AMBIGUOUS_CODES,
+      ASTM_SERIALIZE_ERROR_CODES,
+      ASTM_FRAME_ENCODE_ERROR_CODES,
+    ];
+    // PROFILE_QUIRK_APPLIED is the one code without the prefix, the name a profile re-badge carries.
+    const unprefixed = registries
+      .flatMap((r) => Object.values(r))
+      .filter((code) => !code.startsWith("ASTM_") && code !== "PROFILE_QUIRK_APPLIED");
+    expect(unprefixed).toEqual([]);
+  });
+
   it("keeps each registry key === value", () => {
+    for (const [k, v] of Object.entries(ASTM_SERIALIZE_ERROR_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(ASTM_FRAME_ENCODE_ERROR_CODES)) expect(k).toBe(v);
     for (const [k, v] of Object.entries(ASTM_WARNING_CODES)) expect(k).toBe(v);
     for (const [k, v] of Object.entries(FRAME_WARNING_CODES)) expect(k).toBe(v);
     for (const [k, v] of Object.entries(LTP_WARNING_CODES)) expect(k).toBe(v);

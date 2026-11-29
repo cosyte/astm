@@ -104,7 +104,7 @@ for (const raw of ["", "P|1\r", "H\r"]) {
     if (err instanceof AstmParseError) codes.push(err.code);
   }
 }
-codes; // => ["EMPTY_INPUT", "ASTM_RECORD_NO_HEADER", "ASTM_RECORD_UNDECLARED_DELIMITERS"]
+codes; // => ["ASTM_EMPTY_INPUT", "ASTM_RECORD_NO_HEADER", "ASTM_RECORD_UNDECLARED_DELIMITERS"]
 ```
 
 Read a thrown error's `code`, not its message, to tell these apart from an `AstmStrictError` and from
