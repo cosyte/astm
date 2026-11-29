@@ -1,11 +1,8 @@
 /**
- * The shared `@cosyte/*` date conversion surface, over {@link AstmDate}.
- *
- * `toObject`, `toISO` and `toDate` carry the same names, the same return shapes
- * and the same timezone rule in every `@cosyte` parser, so moving between two of
- * them costs nothing to relearn. They are **additive**: {@link astmDateToLocalISO}
- * and {@link parseAstmDate} are untouched, and `toISO` renders exactly the string
- * `astmDateToLocalISO` renders for every value `parseAstmDate` produces.
+ * The date conversion helpers this package used to own, over {@link AstmDate}. They are
+ * **deprecated** and are removed in the next minor release: conversions live in `@cosyte/dates`,
+ * and an {@link AstmDate} is already a {@link DateParts}, so it is passed to that package as it is.
+ * They keep their behavior until then.
  *
  * **ASTM is the strictest case for the rule these functions exist for.** An ASTM
  * timestamp models **no timezone at all**: the value is local to the instrument
@@ -28,54 +25,17 @@
  * that decided it.
  */
 
-import type { AstmDate } from "./dates.js";
-
-/**
- * The calendar components a parsed value actually stated: the shared return
- * shape of {@link toObject} across every `@cosyte` parser.
- *
- * Every value is a `number` and `month` is **spec-native 1 to 12**, never the JS
- * `Date` 0 to 11. A component the value did not state is **absent**: the key is
- * not present at all, rather than present and `undefined`, so `Object.keys()` of
- * the result is exactly the set of stated components and the value's precision is
- * recoverable from it. There is no `precision`, `raw`, `valid` or `truncated` key:
- * this is the calendar reading, not the parse record.
- *
- * Deleting `offsetMinutes` leaves an object `Temporal.PlainDateTime.from` and
- * luxon's `DateTime.fromObject` accept with no key rename and no value
- * adjustment, which is why the keys are singular and the month is 1-based.
- * Neither library is a dependency of this package: the shape is the interop, not
- * an import.
- *
- * `millisecond` and `offsetMinutes` belong to the shared shape and are **never
- * populated by this package**: an ASTM timestamp carries no timezone, and this
- * parser retains no fractional-second component (the digits stay in
- * {@link AstmDate.raw}). They are declared so that code written over two
- * `@cosyte` parsers reads one shape rather than two.
- */
-export interface DateParts {
-  /** Four-digit calendar year, exactly as stated (`50` is the year 50, not 1950). */
-  readonly year?: number;
-  /** Calendar month, **1 to 12**, as the standard states it. */
-  readonly month?: number;
-  /** Day of month, 1 to 31. */
-  readonly day?: number;
-  /** Hour of day, 0 to 23. */
-  readonly hour?: number;
-  /** Minute of hour, 0 to 59. */
-  readonly minute?: number;
-  /** Second of minute, 0 to 59. */
-  readonly second?: number;
-  /** Millisecond. Never populated here: this parser retains no fractional second. */
-  readonly millisecond?: number;
-  /** Signed minutes east of UTC. Never populated here: ASTM states no offset. */
-  readonly offsetMinutes?: number;
-}
+import type { AstmDate, DateParts } from "./dates.js";
 
 /** Same keys as {@link DateParts}, writable, for building one component by component. */
 type MutableDateParts = { -readonly [K in keyof DateParts]: DateParts[K] };
 
-/** The options {@link toDate} accepts. Carries `assumeOffsetMinutes` and nothing else. */
+/**
+ * The options {@link toDate} accepts. Carries `assumeOffsetMinutes` and nothing else.
+ *
+ * @deprecated `@cosyte/dates` takes the zone as its own `ZoneOptions`. This type is removed in the
+ *   next minor release, with {@link toDate}.
+ */
 export interface ToDateOptions {
   /**
    * The zone to read an offset-less value in, as signed minutes east of UTC
@@ -167,6 +127,8 @@ function statesARealCalendarDate(parts: DateParts): boolean {
  * Object.keys(toObject(parseAstmDate("2024")) ?? {}); // ["year"]
  * toObject(parseAstmDate("19881301")); // undefined: there is no month 13
  * ```
+ * @deprecated An {@link AstmDate} is already a {@link DateParts}; check it with `validateParts`
+ *   from `@cosyte/dates`. This function is removed in the next minor release.
  */
 export function toObject(value: AstmDate | null | undefined): DateParts | undefined {
   if (value === null || value === undefined) return undefined;
@@ -217,6 +179,8 @@ export function toObject(value: AstmDate | null | undefined): DateParts | undefi
  * toISO(parseAstmDate("not a date"));   // undefined
  * toISO(parseAstmDate("20240230"));     // undefined: February has no 30th
  * ```
+ * @deprecated Convert with `toISO` from `@cosyte/dates`, which takes an {@link AstmDate} as it
+ *   is. This function is removed in the next minor release.
  */
 export function toISO(value: AstmDate | null | undefined): string | undefined {
   const parts = toObject(value);
@@ -274,6 +238,8 @@ export function toISO(value: AstmDate | null | undefined): string | undefined {
  * toDate(d, { assumeOffsetMinutes: -300 }); // 2024-03-15T05:00:00.000Z
  * toDate(parseAstmDate("19881301"), { assumeOffsetMinutes: 0 }); // undefined, not 1989
  * ```
+ * @deprecated Convert with `toInstant` or `toZonedDateTime` from `@cosyte/dates`, which take an
+ *   {@link AstmDate} as it is. This function is removed in the next minor release.
  */
 export function toDate(
   value: AstmDate | null | undefined,

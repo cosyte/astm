@@ -505,6 +505,11 @@ exactly as far as [AstmDate.precision](#precision). Absent components are left
 `undefined` rather than defaulted, so a consumer can tell "midnight" from
 "no time given". No timezone is modeled: the value is instrument-local.
 
+It is a [DateParts](#dateparts), so it is passed to `@cosyte/dates` as it is: `toISO(date)` renders it
+at the precision it states, and `validateParts(date)` refuses a component out of calendar range
+(month 13, February 30) that this lenient reader keeps as written. Its other keys (`raw`,
+`precision`, `truncated`) are not part of that shape, and `@cosyte/dates` reads past them.
+
 #### Example
 
 ```ts
@@ -514,23 +519,71 @@ d?.precision; // "day"
 d?.hour;      // undefined  (not 0)
 ```
 
+#### Extends
+
+- [`DateParts`](#dateparts)
+
 #### Properties
 
 ##### day?
 
 > `readonly` `optional` **day?**: `number`
 
+Day of month, 1 to 31.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`day`](#day-1)
+
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second digits. Never populated here: this parser keeps no fractional second.
+
+###### Inherited from
+
+[`DateParts`](#dateparts).[`fraction`](#fraction-1)
+
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
+
+Hour of day, 0 to 23.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`hour`](#hour-1)
 
 ##### minute?
 
 > `readonly` `optional` **minute?**: `number`
 
+Minute of hour, 0 to 59.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`minute`](#minute-1)
+
 ##### month?
 
 > `readonly` `optional` **month?**: `number`
+
+Calendar month, **1 to 12**, as the standard states it.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`month`](#month-1)
+
+##### offsetMinutes?
+
+> `readonly` `optional` **offsetMinutes?**: `number`
+
+Signed minutes east of UTC. Never populated here: ASTM states no offset.
+
+###### Inherited from
+
+[`DateParts`](#dateparts).[`offsetMinutes`](#offsetminutes-1)
 
 ##### precision
 
@@ -548,6 +601,12 @@ The raw digit string as it appeared on the wire.
 
 > `readonly` `optional` **second?**: `number`
 
+Second of minute, 0 to 59.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`second`](#second-1)
+
 ##### truncated?
 
 > `readonly` `optional` **truncated?**: `true`
@@ -562,6 +621,12 @@ time**. Absent (never `false`) for a clean value. A caller surfaces this as a va
 ##### year
 
 > `readonly` **year**: `number`
+
+Four-digit calendar year: always present, because every ASTM timestamp opens with one.
+
+###### Overrides
+
+[`DateParts`](#dateparts).[`year`](#year-1)
 
 ***
 
@@ -1574,27 +1639,29 @@ A value outside `0`-`7`, or one that is not a whole number, is refused with
 
 ### DateParts
 
-The calendar components a parsed value actually stated: the shared return
-shape of [toObject](#toobject) across every `@cosyte` parser.
+The calendar components of a date: the one `DateParts` shape `@cosyte/dates` defines, shared by
+every Cosyte parser, so a value read here is passed to that package's conversions as it is.
 
-Every value is a `number` and `month` is **spec-native 1 to 12**, never the JS
-`Date` 0 to 11. A component the value did not state is **absent**: the key is
-not present at all, rather than present and `undefined`, so `Object.keys()` of
-the result is exactly the set of stated components and the value's precision is
-recoverable from it. There is no `precision`, `raw`, `valid` or `truncated` key:
-this is the calendar reading, not the parse record.
+Every value is a `number` and `month` is **spec-native 1 to 12**, never the JS `Date` 0 to 11. A
+component a value did not state is **absent**: the key is not present at all, rather than present
+and `undefined`. The year is four digits as stated (`50` is the year 50, not 1950), and sub-second
+digits are kept as `fraction`.
 
-Deleting `offsetMinutes` leaves an object `Temporal.PlainDateTime.from` and
-luxon's `DateTime.fromObject` accept with no key rename and no value
-adjustment, which is why the keys are singular and the month is 1-based.
-Neither library is a dependency of this package: the shape is the interop, not
-an import.
+`fraction` and `offsetMinutes` are **never populated by this package**: an ASTM timestamp carries
+no timezone, and this parser keeps no fractional-second component (any digits past the seconds
+stay in [AstmDate.raw](#raw-1)). They are declared so that code written over two Cosyte parsers
+reads one shape.
 
-`millisecond` and `offsetMinutes` belong to the shared shape and are **never
-populated by this package**: an ASTM timestamp carries no timezone, and this
-parser retains no fractional-second component (the digits stay in
-[AstmDate.raw](#raw-1)). They are declared so that code written over two
-`@cosyte` parsers reads one shape rather than two.
+#### Example
+
+```ts
+import type { DateParts } from "@cosyte/astm";
+const collected: DateParts = { year: 2024, month: 3, day: 15 };
+```
+
+#### Extended by
+
+- [`AstmDate`](#astmdate)
 
 #### Properties
 
@@ -1604,17 +1671,17 @@ parser retains no fractional-second component (the digits stay in
 
 Day of month, 1 to 31.
 
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second digits. Never populated here: this parser keeps no fractional second.
+
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
 
 Hour of day, 0 to 23.
-
-##### millisecond?
-
-> `readonly` `optional` **millisecond?**: `number`
-
-Millisecond. Never populated here: this parser retains no fractional second.
 
 ##### minute?
 
@@ -3641,13 +3708,18 @@ The record's raw type letter.
 
 ***
 
-### ToDateOptions
+### ~~ToDateOptions~~
 
 The options [toDate](#todate) accepts. Carries `assumeOffsetMinutes` and nothing else.
 
+#### Deprecated
+
+`@cosyte/dates` takes the zone as its own `ZoneOptions`. This type is removed in the
+  next minor release, with [toDate](#todate).
+
 #### Properties
 
-##### assumeOffsetMinutes?
+##### ~~assumeOffsetMinutes?~~
 
 > `readonly` `optional` **assumeOffsetMinutes?**: `number`
 
@@ -7138,7 +7210,7 @@ a?.wireValueDisagreesWithCatalog; // true: reported, never resolved
 
 ***
 
-### astmDateToLocalISO()
+### ~~astmDateToLocalISO()~~
 
 > **astmDateToLocalISO**(`d`): `string`
 
@@ -7167,6 +7239,12 @@ e.g. `"2024-03-15T09:30"` (minute precision) or `"2024-03"` (month).
 import { astmDateToLocalISO, parseAstmDate } from "@cosyte/astm";
 astmDateToLocalISO(parseAstmDate("20240315")!); // "2024-03-15"
 ```
+
+#### Deprecated
+
+Convert with `toISO` from `@cosyte/dates`, which an [AstmDate](#astmdate) can be passed to
+  as it is and which refuses a date that is not on the calendar. This function is removed in the
+  next minor release.
 
 ***
 
@@ -9934,7 +10012,7 @@ toChecksumHex(0x0a); // "0A"
 
 ***
 
-### toDate()
+### ~~toDate()~~
 
 > **toDate**(`value`, `options?`): `Date` \| `undefined`
 
@@ -9992,9 +10070,14 @@ toDate(d, { assumeOffsetMinutes: -300 }); // 2024-03-15T05:00:00.000Z
 toDate(parseAstmDate("19881301"), { assumeOffsetMinutes: 0 }); // undefined, not 1989
 ```
 
+#### Deprecated
+
+Convert with `toInstant` or `toZonedDateTime` from `@cosyte/dates`, which take an
+  [AstmDate](#astmdate) as it is. This function is removed in the next minor release.
+
 ***
 
-### toISO()
+### ~~toISO()~~
 
 > **toISO**(`value`): `string` \| `undefined`
 
@@ -10038,6 +10121,11 @@ toISO(parseAstmDate("202403150930")); // "2024-03-15T09:30"
 toISO(parseAstmDate("not a date"));   // undefined
 toISO(parseAstmDate("20240230"));     // undefined: February has no 30th
 ```
+
+#### Deprecated
+
+Convert with `toISO` from `@cosyte/dates`, which takes an [AstmDate](#astmdate) as it
+  is. This function is removed in the next minor release.
 
 ***
 
@@ -10249,7 +10337,7 @@ fields[3].components[0]; // "28.6"
 
 ***
 
-### toObject()
+### ~~toObject()~~
 
 > **toObject**(`value`): [`DateParts`](#dateparts) \| `undefined`
 
@@ -10290,6 +10378,11 @@ toObject(parseAstmDate("20240315")); // { year: 2024, month: 3, day: 15 }
 Object.keys(toObject(parseAstmDate("2024")) ?? {}); // ["year"]
 toObject(parseAstmDate("19881301")); // undefined: there is no month 13
 ```
+
+#### Deprecated
+
+An [AstmDate](#astmdate) is already a [DateParts](#dateparts); check it with `validateParts`
+  from `@cosyte/dates`. This function is removed in the next minor release.
 
 ***
 

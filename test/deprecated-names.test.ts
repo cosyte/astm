@@ -8,10 +8,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  astmDateToLocalISO,
   ASTM_FATAL_CODES,
   ASTM_WARNING_CODES,
   FATAL_CODES,
+  parseAstmDate,
+  toDate,
+  toISO,
+  toObject,
   WARNING_CODES,
+  type AstmDate,
+  type DateParts,
   type AstmFatalCode,
   type AstmWarningCode,
   type FatalCode,
@@ -36,5 +43,17 @@ describe("earlier names kept for one minor release", () => {
       "ASTM_RECORD_NO_HEADER",
       "ASTM_RECORD_UNKNOWN_TYPE",
     ]);
+  });
+
+  it("the date conversion helpers still convert, beside an AstmDate that is a DateParts", () => {
+    const collected = parseAstmDate("20240315");
+    if (collected === undefined) throw new Error("expected the date to parse");
+    // An AstmDate is the shared DateParts shape, so it is handed to @cosyte/dates as it is.
+    const parts: DateParts = collected satisfies AstmDate;
+    expect(parts.year).toBe(2024);
+    expect(toObject(collected)).toEqual({ year: 2024, month: 3, day: 15 });
+    expect(toISO(collected)).toBe("2024-03-15");
+    expect(toDate(collected)).toBeUndefined();
+    expect(astmDateToLocalISO(collected)).toBe("2024-03-15");
   });
 });

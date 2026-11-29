@@ -214,9 +214,11 @@
       "type": "",
       "members": [
         "day?: number | undefined",
+        "fraction?: number | undefined",
         "hour?: number | undefined",
         "minute?: number | undefined",
         "month?: number | undefined",
+        "offsetMinutes?: number | undefined",
         "precision: AstmDatePrecision",
         "raw: string",
         "second?: number | undefined",
@@ -693,8 +695,8 @@
       "type": "",
       "members": [
         "day?: number | undefined",
+        "fraction?: number | undefined",
         "hour?: number | undefined",
-        "millisecond?: number | undefined",
         "minute?: number | undefined",
         "month?: number | undefined",
         "offsetMinutes?: number | undefined",

@@ -413,10 +413,10 @@ From `./common/dates.js`:
 
 - `AstmDate`
 - `AstmDatePrecision`
+- `DateParts`
 
 From `./common/date-conversion.js`:
 
-- `DateParts`
 - `ToDateOptions`
 
 From `./common/coding-system.js`:

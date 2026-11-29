@@ -132,11 +132,11 @@ describe("shared case table", () => {
    * REASON: NO RETAINED FRACTIONAL-SECOND COMPONENT. `AstmDate` stops at
    * `second`; `parseAstmDate` ignores the trailing digits some vendors append and
    * keeps the whole run in `raw` only. With no stated fraction on the value there
-   * is nothing for the verbatim first-three-digit rule to read, so `millisecond`
-   * is never populated and `toISO` renders no fractional digits.
+   * is nothing for the verbatim rule to read, so `fraction` is never populated
+   * and `toISO` renders no fractional digits.
    */
   it.skip("R7 value with stated fractional seconds: ASTM retains no fractional-second component", () => {
-    expect(toObject(parsed("20240315093045678"))).toHaveProperty("millisecond");
+    expect(toObject(parsed("20240315093045678"))).toHaveProperty("fraction");
   });
 
   it("R8 a value the repo parsed as invalid: all three return undefined, nothing throws", () => {
@@ -213,10 +213,11 @@ describe("the ASTM properties behind the skipped rows", () => {
     }
   });
 
-  it("never carries a millisecond key, even when the wire ran past seconds (R7)", () => {
+  it("never carries a fraction key, even when the wire ran past seconds (R7)", () => {
     const value = parsed("20240315093045678");
     expect(value.raw).toBe("20240315093045678"); // the digits are kept, on `raw` alone
-    expect(toObject(value)).not.toHaveProperty("millisecond");
+    expect(value).not.toHaveProperty("fraction");
+    expect(toObject(value)).not.toHaveProperty("fraction");
     expect(toISO(value)).toBe("2024-03-15T09:30:45");
   });
 
@@ -252,7 +253,7 @@ describe("toObject", () => {
 
   it("carries no parse bookkeeping: no precision, raw, valid or truncated key", () => {
     const parts = toObject(parsed("20240315093045"));
-    for (const key of ["precision", "raw", "valid", "truncated", "offsetMinutes", "millisecond"]) {
+    for (const key of ["precision", "raw", "valid", "truncated", "offsetMinutes", "fraction"]) {
       expect(parts).not.toHaveProperty(key);
     }
     expect(Object.keys(parts ?? {})).toEqual(["year", "month", "day", "hour", "minute", "second"]);
