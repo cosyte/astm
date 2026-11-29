@@ -10,10 +10,10 @@
  *
  * WHAT IT ASSERTS
  *   - the pending set is non-empty and resolves the package to the prepared version off the
- *     published base, `0.2.0` off `0.1.9`, and carries `patch` bumps only: no `minor` and no
- *     `major`, so a `minor` stays red until it is approved;
- *   - the source-comments changeset, the one the record audits, carries `patch`,
- *     because neither its own text nor the tree since the published base moves a public value;
+ *     published base, `0.2.0` off `0.1.9`, and carries `patch` bumps only, except a bump named in
+ *     `APPROVED_BUMPS` with its changeset and the versions it moves between: any other `minor` or
+ *     `major` is refused;
+ *   - the changeset the record audits carries the bump its approval names;
  *   - the record's audit table accounts for every pending changeset and states the bump each
  *     one actually carries;
  *   - the surface the record enumerates is exactly what the entry point re-exports, values
@@ -67,8 +67,27 @@ const PUBLISHED_BASE = "0.1.9";
 /** The version the pending set is prepared to resolve to. */
 const PREPARED_VERSION = "0.2.0";
 
-/** The changeset the record audits, whose own text and change move no public value. */
+/** The changeset the record audits. */
 const AUDITED_CHANGESET = "strict-emit-codes-and-dates.md";
+
+/**
+ * A non-patch bump that was approved before it was written, named by its changeset and by the
+ * versions it moves the package between. Nothing else in the pending set may carry one.
+ */
+interface ApprovedBump {
+  readonly file: string;
+  readonly bump: Exclude<Bump, "patch">;
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * Every approved non-patch bump. The batched breaking release, 0.1.9 to 0.2.0, was approved on
+ * 2026-11-29. Remove an entry once its release is published.
+ */
+const APPROVED_BUMPS: readonly ApprovedBump[] = [
+  { file: "strict-emit-codes-and-dates.md", bump: "minor", from: "0.1.9", to: "0.2.0" },
+];
 
 type Bump = "patch" | "minor" | "major";
 
@@ -106,6 +125,28 @@ function bumpFor(source: string, pkg: string): Bump | undefined {
     return word;
   }
   return undefined;
+}
+
+/**
+ * Every pending changeset that carries a bump other than `patch` without an approval naming that
+ * changeset, that bump, and the move from `base` to `prepared`. An empty list is a pass.
+ */
+function unapprovedBumps(
+  pending: readonly PendingChangeset[],
+  approved: readonly ApprovedBump[],
+  base: string,
+  prepared: string,
+): string[] {
+  return pending
+    .filter((entry) => entry.bump !== undefined && entry.bump !== "patch")
+    .filter(
+      (entry) =>
+        !approved.some(
+          (a) =>
+            a.file === entry.file && a.bump === entry.bump && a.from === base && a.to === prepared,
+        ),
+    )
+    .map((entry) => `${entry.file}: ${String(entry.bump)}`);
 }
 
 /** Every pending changeset: `.changeset/*.md` other than the tool's own README. */
@@ -424,24 +465,63 @@ describe.skipIf(RELEASE_COMMIT)("the pending changeset set", () => {
     expect(manifestVersion()).toBe(PUBLISHED_BASE);
   });
 
-  it("carries patch bumps only, with no minor and no major", () => {
+  it("carries patch bumps only, but for a bump approved by changeset and version", () => {
     // A minor here would mean a public value moved that the record's audit does not account
-    // for, and a major would take the package out of the coordinated batch.
-    expect(BUMPS).not.toContain("minor");
-    expect(BUMPS).not.toContain("major");
+    // for, and a major would take the package out of the coordinated batch. The one exception is
+    // a bump approved before it was written, named in APPROVED_BUMPS with the versions it moves.
+    expect(unapprovedBumps(PENDING, APPROVED_BUMPS, PUBLISHED_BASE, PREPARED_VERSION)).toEqual([]);
   });
 
   it("resolves the package to the prepared version off the published base", () => {
     expect(resolveNextVersion(PUBLISHED_BASE, BUMPS)).toBe(PREPARED_VERSION);
   });
 
-  it("classifies the source-comments changeset as patch", () => {
-    // Its own text says four comments inside the record parser now use plain words, and nothing
-    // in the code changes. No exported name or type moves, so section 1 of the record keeps it at
-    // patch.
+  it("classifies the audited changeset as the bump its approval names", () => {
+    // Section 1 of the record audits it as the batched breaking release: it removes and renames
+    // exports and a code, so it is a minor, and only because that minor was approved.
     const entry = PENDING.find((pending) => pending.file === AUDITED_CHANGESET);
     expect(entry, `${AUDITED_CHANGESET} is not in the pending set`).toBeDefined();
-    expect(entry?.bump).toBe("patch");
+    const approval = APPROVED_BUMPS.find((a) => a.file === AUDITED_CHANGESET);
+    expect(entry?.bump).toBe(approval?.bump ?? "patch");
+  });
+});
+
+describe("refusing a bump nobody approved", () => {
+  const APPROVED: readonly ApprovedBump[] = [
+    { file: "approved.md", bump: "minor", from: "0.1.9", to: "0.2.0" },
+  ];
+
+  it("accepts patches, and the approved minor on its approved versions", () => {
+    const pending: PendingChangeset[] = [
+      { file: "a-fix.md", bump: "patch" },
+      { file: "approved.md", bump: "minor" },
+    ];
+    expect(unapprovedBumps(pending, APPROVED, "0.1.9", "0.2.0")).toEqual([]);
+  });
+
+  it("refuses a different minor", () => {
+    const pending: PendingChangeset[] = [
+      { file: "approved.md", bump: "minor" },
+      { file: "another.md", bump: "minor" },
+    ];
+    expect(unapprovedBumps(pending, APPROVED, "0.1.9", "0.2.0")).toEqual(["another.md: minor"]);
+  });
+
+  it("refuses a major written over an approved minor's changeset", () => {
+    const pending: PendingChangeset[] = [{ file: "approved.md", bump: "major" }];
+    expect(unapprovedBumps(pending, APPROVED, "0.1.9", "0.2.0")).toEqual(["approved.md: major"]);
+  });
+
+  it("refuses the approved changeset against other versions", () => {
+    const pending: PendingChangeset[] = [{ file: "approved.md", bump: "minor" }];
+    expect(unapprovedBumps(pending, APPROVED, "0.2.0", "0.3.0")).toEqual(["approved.md: minor"]);
+  });
+
+  it("refuses the real pending set's minor once its approval is gone", () => {
+    const minors = PENDING.filter((entry) => entry.bump === "minor");
+    expect(unapprovedBumps(minors, [], PUBLISHED_BASE, PREPARED_VERSION)).toHaveLength(
+      minors.length,
+    );
   });
 });
 

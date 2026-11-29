@@ -48,8 +48,9 @@ a minor is released only once it is approved.
 <!-- audit:end -->
 
 Highest bump in the set: `minor`. Applied to the published `0.1.9`, Changesets resolves
-`@cosyte/astm` to **`0.2.0`**. `test/scripts/release-readiness.test.ts` refuses a `minor` in the
-pending set, and it is left to refuse this one until the minor is approved.
+`@cosyte/astm` to **`0.2.0`**. The minor was approved on 2026-11-29, and
+`test/scripts/release-readiness.test.ts` names it in its approved list with the move from `0.1.9` to
+`0.2.0`; it still refuses any other `minor` or `major`.
 
 ### `strict-emit-codes-and-dates.md`: `minor`
 
