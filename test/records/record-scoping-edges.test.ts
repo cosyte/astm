@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   attachComments,
   parseAstmRecords,
   query,
@@ -26,16 +26,16 @@ describe("a later header that redeclares the delimiters", () => {
     // The first header declares `@` as the repeat delimiter, the second puts the standard set back.
     const msg = parseAstmRecords("H|@^&\rP|1\rL|1\rH|\\^&\rP|2\rL|1\r");
     expect(placed(msg.warnings)).toEqual([
-      [WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, 0],
-      [WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, 3],
+      [ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, 0],
+      [ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, 3],
     ]);
   });
 
   it("adopts a set that differs from the one in force only in its escape delimiter", () => {
     const msg = parseAstmRecords("H|\\^&\rP|1\rL|1\rH|\\^!\rM|1|RAW!F!DATA\rL|1\r");
     expect(placed(msg.warnings)).toEqual([
-      [WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, 3],
-      [WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, 3],
+      [ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED, 3],
+      [ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS, 3],
     ]);
     // Under the second header `!F!` is the field-delimiter escape, so the value reads `RAW|DATA`.
     const block = msg.records[4];

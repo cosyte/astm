@@ -33,7 +33,7 @@ import {
   AstmStrictError,
   SAFETY_CRITICAL_CODES,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   defineAstmProfile,
   isSafetyCriticalCode,
   messages,
@@ -44,7 +44,7 @@ import {
 
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 const unseparated = (raw: string): number =>
-  codes(raw).filter((c) => c === WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED).length;
+  codes(raw).filter((c) => c === ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED).length;
 
 /** A conformant single-message stream in the canonical set. Nothing here may ever trip the code. */
 const CLEAN = "H|\\^&\rP|1||LAB-0001\rO|1|SPEC-0001\rR|1|^^^687|28.6|U/L||N||F\rL|1|N\r";
@@ -63,7 +63,7 @@ describe("a record the delimiters in force cannot split is reported", () => {
     expect(only?.status.isActiveFinal).toBe(false);
 
     // What changed is that it is no longer silent.
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED]);
     expect(msg.warnings[0]?.position).toMatchObject({ recordIndex: 2, recordType: "R" });
   });
 
@@ -79,7 +79,7 @@ describe("a record the delimiters in force cannot split is reported", () => {
     const raw = "H|\\^&\rO*1*SPEC-0002\rR*1*:::688*99.9*mmol/L**H**F\rL*1*N\r";
     expect(
       parseAstmRecords(raw)
-        .warnings.filter((w) => w.code === WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)
+        .warnings.filter((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)
         .map((w) => [w.position.recordIndex, w.position.recordType]),
     ).toEqual([
       [1, "O"],
@@ -136,8 +136,8 @@ describe("what it must never fire on", () => {
     const raw = "H|\\^&|||s\rL|1|N\rH*~:#*||*s2\rR*1*:::688*9.0*U**H**F\rL*1*N\r";
     expect(unseparated(raw)).toBe(0);
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
     ]);
     // And the redeclared message's value survives, which is what the scoping rule is for. The
     // stream carries two messages, so the per-message reader is the one entitled to answer.
@@ -199,7 +199,7 @@ describe("the limits: shapes that lose data and are deliberately NOT reported", 
     // The same record without that one byte is the total form, and IS reported. One character is
     // the whole difference between the covered case and the uncovered one.
     expect(codes("H|\\^&\rP|1||LAB-0001\rR*1*^^^688*99.9*mmol/L**H**F\rL|1|N\r")).toEqual([
-      WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+      ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
     ]);
   });
 
@@ -210,7 +210,7 @@ describe("the limits: shapes that lose data and are deliberately NOT reported", 
     const raw =
       "H|\\^&|||s\rP|1||LAB-0001\rL|1|N\r H*~:#*\rP*1**LAB-0002\rR*1*^^^688*99.9*mmol/L**H**F|\rL*1*N\r";
     const reported = parseAstmRecords(raw)
-      .warnings.filter((w) => w.code === WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)
+      .warnings.filter((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)
       .map((w) => w.position.recordIndex);
     expect(reported).toEqual([3, 4, 6]);
     // Record 5 is the `R`, and it is the one that lost its value.
@@ -232,7 +232,7 @@ describe("the limits: shapes that lose data and are deliberately NOT reported", 
     expect(only?.value).toBe("28.6&");
     expect(only?.units).toBe("U/L");
     expect(only?.status.isActiveFinal).toBe(true);
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER]);
   });
 
   it("but an `&X&` whose body IS a delimiter still swallows it, and still costs the value", () => {
@@ -250,11 +250,11 @@ describe("the limits: shapes that lose data and are deliberately NOT reported", 
     // the only report is a TOLERABLE code, which is what let a profile leave a strict parse
     // accepting the record.
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     ]);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)).toBe(
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)).toBe(
       false,
     );
   });
@@ -278,9 +278,9 @@ describe("the limits: shapes that lose data and are deliberately NOT reported", 
 
 describe("no profile may tolerate it", () => {
   it("is safety-critical by construction (default-deny), not by an entry someone remembered", () => {
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)).toBe(false);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)).toBe(true);
+    expect(isSafetyCriticalCode(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED)).toBe(true);
   });
 
   it("no profile the factory will build can quiet it or let strict mode accept it", () => {
@@ -291,7 +291,7 @@ describe("no profile may tolerate it", () => {
         tolerate: [{ code, rationale: "a deviation this profile expects" }],
       });
       expect(parseAstmRecords(raw, { profile }).warnings.map((w) => w.code)).toEqual([
-        WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+        ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
       ]);
       expect(() => parseAstmRecords(raw, { strict: true, profile })).toThrow(AstmStrictError);
     }

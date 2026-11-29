@@ -24,8 +24,8 @@ import {
 
 import {
   AstmParseError,
-  FATAL_CODES,
-  WARNING_CODES,
+  ASTM_FATAL_CODES,
+  ASTM_WARNING_CODES,
   parseAstmRecords,
   serializeAstmRecords,
   type AstmMessage,
@@ -34,8 +34,8 @@ import {
 
 import { checkProperty, propertyRun } from "./_property.js";
 
-const fatalCodes = new Set<string>(Object.values(FATAL_CODES));
-const knownWarningCodes = new Set<string>(Object.values(WARNING_CODES));
+const fatalCodes = new Set<string>(Object.values(ASTM_FATAL_CODES));
+const knownWarningCodes = new Set<string>(Object.values(ASTM_WARNING_CODES));
 
 /** A single ASTM record line built from a random type letter and random fields. */
 function recordLine(): fc.Arbitrary<string> {

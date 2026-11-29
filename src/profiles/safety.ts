@@ -324,7 +324,7 @@
  * structure.
  */
 
-import { WARNING_CODES } from "../common/warnings.js";
+import { ASTM_WARNING_CODES } from "../common/warnings.js";
 import { FRAME_WARNING_CODES } from "../frames/warnings.js";
 import { LTP_WARNING_CODES } from "../ltp/warnings.js";
 
@@ -391,10 +391,10 @@ import type { AnyAstmWarningCode } from "./types.js";
  */
 export const TOLERABLE_CODES: ReadonlySet<AnyAstmWarningCode> = Object.freeze(
   new Set<AnyAstmWarningCode>([
-    WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-    WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-    WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-    WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
+    ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+    ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+    ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+    ASTM_WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
   ]),
 );
 
@@ -406,7 +406,7 @@ export const TOLERABLE_CODES: ReadonlySet<AnyAstmWarningCode> = Object.freeze(
  * @internal
  */
 const ALL_WARNING_CODES: readonly AnyAstmWarningCode[] = [
-  ...Object.values(WARNING_CODES),
+  ...Object.values(ASTM_WARNING_CODES),
   ...Object.values(FRAME_WARNING_CODES),
   ...Object.values(LTP_WARNING_CODES),
 ];

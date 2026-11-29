@@ -3,7 +3,7 @@
  *
  * A warning is the lenient parser's record of a tolerated deviation: it never
  * throws, never drops data, and never fabricates a value. Consumers compare
- * `warning.code === WARNING_CODES.<CODE>` to react; renaming a code is a
+ * `warning.code === ASTM_WARNING_CODES.<CODE>` to react; renaming a code is a
  * **breaking change**. Every warning carries a stable code plus a
  * {@link AstmPosition} and **never** a field value (PHI discipline).
  */
@@ -21,12 +21,12 @@ import {
  *
  * @example
  * ```ts
- * import { parseAstmRecords, WARNING_CODES } from "@cosyte/astm";
+ * import { parseAstmRecords, ASTM_WARNING_CODES } from "@cosyte/astm";
  * const msg = parseAstmRecords("H|\\^&\rL|1\r");
- * msg.warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
+ * msg.warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
  * ```
  */
-export const WARNING_CODES = {
+export const ASTM_WARNING_CODES = {
   /**
    * A record's type letter is not one of the modeled types: surfaced as an unsupported record,
    * never dropped. Treat it as a possible lost message boundary, because a header the reader did
@@ -54,14 +54,14 @@ export const WARNING_CODES = {
    * opaque atom, so that delimiter does not split
    * and every field after it shifts. The escape role's worst case has narrowed and not
    * disappeared: an escape character heading no sequence is now read as a literal and reported
-   * under {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} rather than merging the rest of the
+   * under {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} rather than merging the rest of the
    * record, and a delimiter swallowed inside an `&X&` body now raises
-   * {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} as well as the tolerable
-   * {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, though it still splits the same way. The
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} as well as the tolerable
+   * {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, though it still splits the same way. The
    * mirror of that case, where the leftmost alignment lets a delimiter split that a competing
    * alignment would have held, gains a boundary rather than losing one, so the record splits into
    * more fields than another reading gives and this code cannot see it either
-   * ({@link WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} reports that). Treat this code as a
+   * ({@link ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} reports that). Treat this code as a
    * report that one record definitely lost its fields, never as a sweep that would have fired if
    * any had.
    */
@@ -75,7 +75,7 @@ export const WARNING_CODES = {
    *
    * The field separator is not part of this: a declaration naming it in another role is refused
    * earlier (the `ASTM_RECORD_UNDECLARED_DELIMITERS` fatal on the first header,
-   * {@link WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION} on a later one). What this code
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION} on a later one). What this code
    * covers is the three unordered pairs among the rest: **repeat/component, repeat/escape,
    * component/escape**.
    *
@@ -87,13 +87,13 @@ export const WARNING_CODES = {
    *
    * **It is not tolerable**, and the reason is the pair it travels with: such a set is always
    * non-canonical, so before this code existed the only warning on the stream was
-   * {@link WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS}, which a profile may tolerate. That made a
+   * {@link ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS}, which a profile may tolerate. That made a
    * structurally unreadable declaration indistinguishable, to a strict consumer, from an ordinary
    * vendor set. Emit refuses the same sets outright (`ASTM_EMIT_INVALID_DELIMITERS`).
    *
    * One warning per header that **changes** the set in force into such a set, not one per colliding
    * pair. A later header restating the colliding set already in force is a no-op and warns nothing,
-   * on the same rule as {@link WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS}: the set it names was
+   * on the same rule as {@link ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS}: the set it names was
    * already reported when it came into force.
    */
   ASTM_RECORD_DELIMITER_ROLE_COLLISION: "ASTM_RECORD_DELIMITER_ROLE_COLLISION",
@@ -107,7 +107,7 @@ export const WARNING_CODES = {
    * **no units** and status `unspecified` rather than `final`.
    *
    * **This is the code that says a boundary was lost.** The same condition also raises
-   * {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, which stays and stays tolerable: that code
+   * {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, which stays and stays tolerable: that code
    * reports only that a body was not recognized, which is true of bodies that cost nothing. This one
    * is the narrower, safety-critical half, and no profile may tolerate it.
    *
@@ -127,7 +127,7 @@ export const WARNING_CODES = {
    * component, and under the other it sits inside an opaque atom and ends nothing. The leftmost
    * reading is kept, every byte is preserved, and nothing is re-split.
    *
-   * **This is the mirror of {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE}, and
+   * **This is the mirror of {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE}, and
    * the direction is the reason it needs its own code.** That one reports a boundary the reading
    * **lost**; this one reports a boundary the reading may have **gained**, which is the more
    * dangerous direction, because a gained boundary hands back a value the sender's bytes do not
@@ -172,7 +172,7 @@ export const WARNING_CODES = {
    * status of **`final`**, and both are consequences of the alignment rather than values the sender
    * placed in those slots. A downstream system reading `final` would act on a result the bytes do
    * not say was finalised. Before this code the only warning on that stream was the **tolerable**
-   * {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER}, so the widest gate-legal profile plus
+   * {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER}, so the widest gate-legal profile plus
    * `{ strict: true }` accepted it.
    *
    * **It is a report, not a repair.** The split is unchanged, every decoded byte is identical, and
@@ -180,7 +180,7 @@ export const WARNING_CODES = {
    * be a different guess with no more evidence behind it, and it would change values on a published
    * package. What is new is that the shift is reported by a code no profile may tolerate.
    *
-   * **It fires alongside {@link WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT}, not instead
+   * **It fires alongside {@link ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT}, not instead
    * of it, and neither test is a widening of the other.** That code asks whether this codec's
    * vocabulary prefers the reading taken *at* the contested position, and is silent where the
    * earlier body is a recognized mnemonic. This one asks what the reading taken makes of the bytes
@@ -196,13 +196,13 @@ export const WARNING_CODES = {
    *   last, first and middle. A gained component boundary shifts those, so a local code can be read
    *   as a coding scheme and a given name as a middle name. Measured, and it used to be reported by
    *   nothing where the earlier body was a recognized mnemonic (only the tolerable
-   *   {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} fired, so a gate-legal profile accepted
+   *   {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} fired, so a gate-legal profile accepted
    *   it). It is now reported by
-   *   {@link WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS}, a separate code on the same
+   *   {@link ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS}, a separate code on the same
    *   tail test wired to the component split, because wiring this sink to another split is a
    *   different criterion needing its own population measurement. It is still not something **this**
    *   code covers. The repeat role costs the **value**, which this code does not report either, and
-   *   which {@link WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD} reports.
+   *   which {@link ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD} reports.
    * - **The tail is weighed one construct deep, and exactly one tail is excluded.** Where the escape
    *   character the reading taken resumes on heads a sequence this codec *recognizes*, the reading
    *   taken interprets a construct and leaves nothing unread: under a set naming the field separator
@@ -229,7 +229,7 @@ export const WARNING_CODES = {
    * 9 under both, and what differs is the units: `&|&U/L` against `&U/L`. This still fires there,
    * which is over-reporting relative to the field indexes and never under-reporting, and the class
    * costs no stream its disposition: that tail body is a splitting delimiter in force, so
-   * {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} has already refused the record.
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} has already refused the record.
    * What holds on **every** firing tuple is that the two readings disagree and that both consume
    * every byte, so neither is forced.
    *
@@ -242,7 +242,7 @@ export const WARNING_CODES = {
    * Two escape alignments of the same bytes disagreed about a **repeat** boundary, the reading
    * taken kept it, and the escape character that reading resumes on **heads no sequence this codec
    * can interpret**. Same contested position and same tail test as
-   * {@link WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS}, on a different delimiter role, and
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS}, on a different delimiter role, and
    * what it costs is a different thing, which is why it is a different code.
    *
    * **Nothing shifts, and that is not the same as nothing being lost.** No field-indexed slot
@@ -267,8 +267,8 @@ export const WARNING_CODES = {
    *   could not cover, because components are modeled **inside** a field.
    *
    * Before this code the only warnings on those streams were **tolerable** ones
-   * ({@link WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS} and, where the tail applies,
-   * {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER}), so the widest gate-legal profile plus
+   * ({@link ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS} and, where the tail applies,
+   * {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER}), so the widest gate-legal profile plus
    * `{ strict: true }` accepted a truncated value and an emptied Universal Test ID.
    *
    * **Where it is a LATER boundary, no modeled slot moves and this still fires.** The first repeat
@@ -289,7 +289,7 @@ export const WARNING_CODES = {
    * - **Only the repeat role.** The **component** role reaches a modeled slot too, and differently:
    *   there the components stay in the record and move along the component list, so a local code
    *   reads as a coding scheme and a given name as a middle name. That is measured and is now reported by
-   *   {@link WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS}, a third code on the same tail
+   *   {@link ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS}, a third code on the same tail
    *   test wired to the component split. It is still not covered **here**, because wiring a sink to
    *   another split is another criterion, which is why it took its own population measurement.
    * - **The tail is weighed one construct deep**, exactly as for the shift report, **and exactly
@@ -315,7 +315,7 @@ export const WARNING_CODES = {
    * `28.6&F&\&\&U/L` reads two repeats under both. This still fires there, which is over-reporting
    * relative to the repeat count and never under-reporting, and the class costs no stream its
    * disposition: that tail body is a splitting delimiter in force, so
-   * {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} has already refused the record.
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} has already refused the record.
    * What holds on **every** firing tuple is that the two readings disagree and that both consume
    * every byte, so neither is forced.
    *
@@ -329,8 +329,8 @@ export const WARNING_CODES = {
    * Two escape alignments of the same bytes disagreed about a **component** boundary, the reading
    * taken kept it, and the escape character that reading resumes on **heads no sequence this codec
    * can interpret**. Same contested position and same tail test as
-   * {@link WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS} and
-   * {@link WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD}, on the third and last splitting
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS} and
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD}, on the third and last splitting
    * role, and what it costs is a third thing again, which is why it is a third code.
    *
    * **The components are neither shifted out of the record nor dropped from it: they MOVE along the
@@ -352,7 +352,7 @@ export const WARNING_CODES = {
    *   competing one `A` is the **given** name with no middle name at all.
    *
    * Before this code the only warning on those streams was the **tolerable**
-   * {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER}, so the widest gate-legal profile plus
+   * {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER}, so the widest gate-legal profile plus
    * `{ strict: true }` accepted a test identity and a patient name whose parts were decided by the
    * alignment rather than by the sender.
    *
@@ -411,7 +411,7 @@ export const WARNING_CODES = {
    * canonical set `P|1||MRN-0001||DOE&F&^&^&JANE^A||19700101|F` reads three components under both,
    * with `A` the middle name under both. This still fires there, and the class costs no stream its
    * disposition: that tail body is a splitting delimiter in force, so
-   * {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} has already refused the record.
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE} has already refused the record.
    * What holds on **every** firing tuple is that the two readings disagree and that both consume
    * every byte, so neither is forced.
    *
@@ -442,7 +442,7 @@ export const WARNING_CODES = {
    * *different* escape character in the same record may still head a real three-character sequence,
    * and if that sequence's body happens to be a delimiter (`&|&` under the canonical set) the atom
    * rule means that delimiter does not split. That case is reported separately, under
-   * {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE}, and it still costs a field
+   * {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE}, and it still costs a field
    * boundary.
    */
   ASTM_UNPAIRED_ESCAPE_CHARACTER: "ASTM_UNPAIRED_ESCAPE_CHARACTER",
@@ -538,9 +538,23 @@ export const WARNING_CODES = {
 /**
  * Discriminant type for {@link AstmRecordWarning.code}. Narrowing by this code
  * lets consumers write exhaustive `switch` blocks and guarantees a typo-free
- * comparison against {@link WARNING_CODES}.
+ * comparison against {@link ASTM_WARNING_CODES}.
  */
-export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
+export type AstmWarningCode = (typeof ASTM_WARNING_CODES)[keyof typeof ASTM_WARNING_CODES];
+
+/**
+ * The earlier name of {@link ASTM_WARNING_CODES}: the same object, kept for one minor release.
+ *
+ * @deprecated Use {@link ASTM_WARNING_CODES}. This name is removed in the next minor release.
+ */
+export const WARNING_CODES = ASTM_WARNING_CODES;
+
+/**
+ * The earlier name of {@link AstmWarningCode}, kept for one minor release.
+ *
+ * @deprecated Use {@link AstmWarningCode}. This name is removed in the next minor release.
+ */
+export type WarningCode = AstmWarningCode;
 
 /**
  * A single Tier-2 warning: a stable code, a value-free human-readable message,
@@ -557,13 +571,13 @@ export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
  * ```
  */
 export interface AstmRecordWarning {
-  readonly code: WarningCode;
+  readonly code: AstmWarningCode;
   /** Human-readable detail for logs. Never contains a field value. */
   readonly message: string;
   readonly position: AstmPosition;
   /**
    * `true` when an active vendor {@link AstmProfile} *expected* this deviation and re-badged it as a
-   * {@link WARNING_CODES.PROFILE_QUIRK_APPLIED}. An `expected` warning does **not** escalate to a
+   * {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}. An `expected` warning does **not** escalate to a
    * thrown `AstmStrictError` in strict mode (the whole point of the profile is that this deviation is
    * known and benign): it is still recorded, so nothing is hidden. Absent on an untolerated warning.
    */
@@ -571,10 +585,10 @@ export interface AstmRecordWarning {
   /** The name of the {@link AstmProfile} that tolerated this warning, when `expected`. */
   readonly profile?: string;
   /**
-   * When `code` is {@link WARNING_CODES.PROFILE_QUIRK_APPLIED}, the original warning code the profile
+   * When `code` is {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}, the original warning code the profile
    * tolerated, so a consumer can still see *which* deviation was re-badged as expected.
    */
-  readonly toleratedCode?: WarningCode;
+  readonly toleratedCode?: AstmWarningCode;
 }
 
 /**
@@ -594,7 +608,7 @@ export interface AstmRecordWarning {
  */
 export function unknownRecordType(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
     message:
       "Unrecognized record type, surfaced verbatim as an unsupported record. " +
       "If this record was a header, message grouping did not open a new message here.",
@@ -613,7 +627,7 @@ export function unknownRecordType(position: AstmPosition): AstmRecordWarning {
  * one go. The fields are not reconstructed, because doing so would mean guessing
  * which set the sender meant, so a profile is not permitted to tolerate this code.
  *
- * **It is a report, not a sweep.** See {@link WARNING_CODES} for the two classes
+ * **It is a report, not a sweep.** See {@link ASTM_WARNING_CODES} for the two classes
  * of the same loss it does not see: its absence never certifies a record split
  * correctly.
  *
@@ -625,7 +639,7 @@ export function unknownRecordType(position: AstmPosition): AstmRecordWarning {
  */
 export function fieldsUnseparated(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
     message:
       "The delimiters in force found no field separator in this record, so its whole content read " +
       "back as one field and none of its modeled fields could be recovered. The raw line is " +
@@ -646,7 +660,7 @@ export function fieldsUnseparated(position: AstmPosition): AstmRecordWarning {
  */
 export function nonStandardDelimiters(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+    code: ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
     message: "Header declared non-canonical delimiters, read from the header and honored.",
     position,
   };
@@ -660,7 +674,7 @@ export function nonStandardDelimiters(position: AstmPosition): AstmRecordWarning
  *
  * A profile may **not** tolerate this code: it reports a distinction the bytes no
  * longer carry, and the only other warning such a set raises
- * ({@link WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS}) is tolerable.
+ * ({@link ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS}) is tolerable.
  *
  * @example
  * ```ts
@@ -670,7 +684,7 @@ export function nonStandardDelimiters(position: AstmPosition): AstmRecordWarning
  */
 export function delimiterRoleCollision(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
     message:
       "Header declared one character in two delimiter roles, honored as declared; the boundary " +
       "between those two roles cannot be recovered from the bytes, and emit refuses such a set.",
@@ -686,7 +700,7 @@ export function delimiterRoleCollision(position: AstmPosition): AstmRecordWarnin
  * did not happen.
  *
  * A profile may **not** tolerate this code. It fires alongside
- * {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, which remains tolerable and
+ * {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, which remains tolerable and
  * reports the strictly weaker fact that a body was not recognized.
  *
  * @example
@@ -697,7 +711,7 @@ export function delimiterRoleCollision(position: AstmPosition): AstmRecordWarnin
  */
 export function delimiterSwallowedByEscape(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     message:
       "An unrecognized escape sequence held a delimiter in force, so that delimiter did not end a " +
       "field, repeat or component. The sequence is preserved verbatim and nothing is re-split.",
@@ -713,7 +727,7 @@ export function delimiterSwallowedByEscape(position: AstmPosition): AstmRecordWa
  * preserved; what the warning reports is that the boundary is a choice.
  *
  * A profile may **not** tolerate this code. It fires alongside
- * {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, which remains tolerable and
+ * {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE}, which remains tolerable and
  * reports the strictly weaker fact that a body was not recognized.
  *
  * @example
@@ -724,7 +738,7 @@ export function delimiterSwallowedByEscape(position: AstmPosition): AstmRecordWa
  */
 export function ambiguousEscapeAlignment(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
     message:
       "An unrecognized escape sequence ended where another one could have begun, so a delimiter " +
       "that ended a field, repeat or component here sits inside a sequence under the other " +
@@ -743,12 +757,12 @@ export function ambiguousEscapeAlignment(position: AstmPosition): AstmRecordWarn
  * does not give it, is stated once on {@link ShiftedFieldsSink}**; it is not fixed.
  *
  * A profile may **not** tolerate this code. **Which tolerable escape report accompanies it depends
- * on the tail**: {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} where the tail heads no
- * sequence at all, and {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE} where it heads one whose
+ * on the tail**: {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} where the tail heads no
+ * sequence at all, and {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE} where it heads one whose
  * body is unrecognized. Both report strictly weaker facts. **Which of them accompanies this code,
  * and the declaration under which neither does, is stated once on the tail test itself**; see
  * {@link ShiftedFieldsSink}. It fires alongside
- * {@link WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} where that also applies. The reading
+ * {@link ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} where that also applies. The reading
  * is unchanged: this reports the shift, it does not repair it.
  *
  * @example
@@ -759,7 +773,7 @@ export function ambiguousEscapeAlignment(position: AstmPosition): AstmRecordWarn
  */
 export function alignmentShiftedFields(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
     message:
       "A field boundary here is one of two escape alignments the bytes carry, and the reading that " +
       "took it resumes on an escape character heading no sequence this reader can interpret, which " +
@@ -791,12 +805,12 @@ export function alignmentShiftedFields(position: AstmPosition): AstmRecordWarnin
  * {@link ShiftedFieldsSink}.**
  *
  * A profile may **not** tolerate this code. **Which tolerable escape report accompanies it depends
- * on the tail**: {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} where the tail heads no
- * sequence at all, and {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE} where it heads one whose
+ * on the tail**: {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} where the tail heads no
+ * sequence at all, and {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE} where it heads one whose
  * body is unrecognized. Both report strictly weaker facts. **Which of them accompanies this code,
  * and the declaration under which neither does, is stated once on the tail test itself**; see
  * {@link ShiftedFieldsSink}. It fires alongside
- * {@link WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} where that also applies. The reading
+ * {@link ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} where that also applies. The reading
  * is unchanged: this reports the gained boundary, it does not repair it.
  *
  * @example
@@ -807,7 +821,7 @@ export function alignmentShiftedFields(position: AstmPosition): AstmRecordWarnin
  */
 export function alignmentTruncatedField(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
     message:
       "A repeat boundary here is one of two escape alignments the bytes carry, and the reading that " +
       "took it resumes on an escape character heading no sequence this reader can interpret, which " +
@@ -838,12 +852,12 @@ export function alignmentTruncatedField(position: AstmPosition): AstmRecordWarni
  * stated once on {@link ShiftedFieldsSink}**; it is not fixed.
  *
  * A profile may **not** tolerate this code. **Which tolerable escape report accompanies it depends
- * on the tail**: {@link WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} where the tail heads no
- * sequence at all, and {@link WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE} where it heads one whose
+ * on the tail**: {@link ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER} where the tail heads no
+ * sequence at all, and {@link ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE} where it heads one whose
  * body is unrecognized. Both report strictly weaker facts. **Which of them accompanies this code,
  * and the declaration under which neither does, is stated once on the tail test itself**; see
  * {@link ShiftedFieldsSink}. It fires alongside
- * {@link WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} where that also applies. The reading
+ * {@link ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT} where that also applies. The reading
  * is unchanged: this reports the moved components, it does not repair them.
  *
  * @example
@@ -854,7 +868,7 @@ export function alignmentTruncatedField(position: AstmPosition): AstmRecordWarni
  */
 export function alignmentShiftedComponents(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
     message:
       "A component boundary here is one of two escape alignments the bytes carry, and the reading " +
       "that took it resumes on an escape character heading no sequence this reader can interpret, " +
@@ -885,7 +899,7 @@ export function alignmentShiftedComponents(position: AstmPosition): AstmRecordWa
  */
 export function delimitersRedeclared(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_DELIMITERS_REDECLARED,
     message:
       "A later header declared different delimiters, honored from that header onward; earlier records keep the set they were read with.",
     position,
@@ -905,7 +919,7 @@ export function delimitersRedeclared(position: AstmPosition): AstmRecordWarning 
  */
 export function unreadableRedeclaration(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNREADABLE_REDECLARATION,
     message:
       "A later header could not declare a usable delimiter set, the delimiters already in force were kept.",
     position,
@@ -925,7 +939,7 @@ export function unreadableRedeclaration(position: AstmPosition): AstmRecordWarni
  */
 export function unknownEscapeSequence(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+    code: ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
     message: "Unrecognized escape sequence preserved verbatim.",
     position,
   };
@@ -942,7 +956,7 @@ export function unknownEscapeSequence(position: AstmPosition): AstmRecordWarning
  * sequence, and if that sequence's body is an unrecognized character that is itself a delimiter in
  * force, that delimiter does not
  * split, which is reported separately by
- * {@link WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE}.
+ * {@link ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE}.
  *
  * A profile **may** tolerate this code: the value it reports is byte-identical
  * with the warning and without it, because reading the character as a literal is
@@ -956,7 +970,7 @@ export function unknownEscapeSequence(position: AstmPosition): AstmRecordWarning
  */
 export function unpairedEscapeCharacter(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+    code: ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     message:
       "An escape character headed no escape sequence, read as the literal character it is " +
       "rather than opening a sequence that never closes. The spec-clean form is the escaped one.",
@@ -977,7 +991,7 @@ export function unpairedEscapeCharacter(position: AstmPosition): AstmRecordWarni
  */
 export function ambiguousValueSplit(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_VALUE_SPLIT,
     message:
       "Result value contained an unescaped component delimiter, full raw value and split both surfaced.",
     position,
@@ -998,7 +1012,7 @@ export function ambiguousValueSplit(position: AstmPosition): AstmRecordWarning {
  */
 export function undefinedAbnormalFlag(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG,
     message:
       `Abnormal flag is not a code in the vocabulary it was ` +
       `${describeVocabulary(ABNORMAL_FLAG_VOCABULARY)}, ` +
@@ -1021,7 +1035,7 @@ export function undefinedAbnormalFlag(position: AstmPosition): AstmRecordWarning
  */
 export function undefinedResultStatus(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
     message:
       `Result status is not a recognized status letter, surfaced as undefined. ` +
       `${describeVocabulary(RESULT_STATUS_VOCABULARY)}`,
@@ -1041,7 +1055,7 @@ export function undefinedResultStatus(position: AstmPosition): AstmRecordWarning
  */
 export function unparseableReferenceRange(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE,
     message:
       "Reference range did not match a recognized form, surfaced verbatim, no bound invented.",
     position,
@@ -1060,7 +1074,7 @@ export function unparseableReferenceRange(position: AstmPosition): AstmRecordWar
  */
 export function unitsAbsent(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNITS_ABSENT,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNITS_ABSENT,
     message: "Numeric result value carried no units, never defaulted, guessed, or converted.",
     position,
   };
@@ -1079,7 +1093,7 @@ export function unitsAbsent(position: AstmPosition): AstmRecordWarning {
  */
 export function orphanComment(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_ORPHAN_COMMENT,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_ORPHAN_COMMENT,
     message: "Comment had no valid preceding parent, attached to the message root, never dropped.",
     position,
   };
@@ -1098,7 +1112,7 @@ export function orphanComment(position: AstmPosition): AstmRecordWarning {
  */
 export function partialTimestamp(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP,
     message: "Timestamp digit run truncates a component, preserved verbatim, never zero-filled.",
     position,
   };
@@ -1117,7 +1131,7 @@ export function partialTimestamp(position: AstmPosition): AstmRecordWarning {
  */
 export function uninterpretedQueryStatus(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_UNINTERPRETED_QUERY_STATUS,
     message:
       "Query request-information status surfaced verbatim, code set paywalled, never interpreted.",
     position,
@@ -1138,7 +1152,7 @@ export function uninterpretedQueryStatus(position: AstmPosition): AstmRecordWarn
  */
 export function ambiguousMessageKind(position: AstmPosition): AstmRecordWarning {
   return {
-    code: WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
+    code: ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
     message:
       "Stream carried both a Q (request) and an R (result) record, classified host-query; Q dominates.",
     position,
@@ -1171,7 +1185,7 @@ export function profileQuirkApplied(
   profileName: string,
 ): AstmRecordWarning {
   return {
-    code: WARNING_CODES.PROFILE_QUIRK_APPLIED,
+    code: ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
     message: `Profile "${profileName}" expected ${original.code}: ${original.message}`,
     position: original.position,
     expected: true,

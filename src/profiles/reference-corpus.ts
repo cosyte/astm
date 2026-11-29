@@ -49,10 +49,10 @@ import type { AstmProfile } from "./types.js";
  *
  * @example
  * ```ts
- * import { parseAstmRecords, astmProfiles, WARNING_CODES } from "@cosyte/astm";
+ * import { parseAstmRecords, astmProfiles, ASTM_WARNING_CODES } from "@cosyte/astm";
  * const msg = parseAstmRecords(raw, { profile: astmProfiles.referenceCorpus });
  * // an unknown-escape deviation arrives as PROFILE_QUIRK_APPLIED (expected), not a bare warning:
- * const quirks = msg.warnings.filter((w) => w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED);
+ * const quirks = msg.warnings.filter((w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
  * ```
  */
 export const referenceCorpus: AstmProfile = defineAstmProfile({

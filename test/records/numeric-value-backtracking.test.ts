@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAstmRecords, WARNING_CODES } from "../../src/index.js";
+import { parseAstmRecords, ASTM_WARNING_CODES } from "../../src/index.js";
 
 /**
  * The numeric test behind `ASTM_RECORD_UNITS_ABSENT` runs on the result value the sender wrote.
@@ -17,7 +17,7 @@ function messageWithValue(value: string): string {
 
 function warnsUnitsAbsent(value: string): boolean {
   return parseAstmRecords(messageWithValue(value)).warnings.some(
-    (w) => w.code === WARNING_CODES.ASTM_RECORD_UNITS_ABSENT,
+    (w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNITS_ABSENT,
   );
 }
 

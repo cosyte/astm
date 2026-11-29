@@ -10,7 +10,7 @@
  *
  * A profile **never changes an extracted value**. It operates purely at the
  * warning layer (downgrading an *already-emitted*, non-safety-critical warning to
- * a {@link WARNING_CODES.PROFILE_QUIRK_APPLIED}) and at the transport-detection
+ * a {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}) and at the transport-detection
  * layer (forcing framed/raw before a single byte is parsed). The two load-bearing
  * safety rules, enforced by `defineAstmProfile`:
  *
@@ -22,12 +22,12 @@
  *    make a bad checksum "ok", a cancelled result read "final", or quiet the
  *    warning that says two messages were read as one.
  * 2. **A tolerated deviation is downgraded, never dropped.** The parser still
- *    records it (re-coded {@link WARNING_CODES.PROFILE_QUIRK_APPLIED}, flagged
+ *    records it (re-coded {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}, flagged
  *    `expected: true`, carrying the original `toleratedCode`) so nothing is
  *    silently hidden, Postel's Law with a receipt.
  */
 
-import type { WarningCode } from "../common/warnings.js";
+import type { AstmWarningCode } from "../common/warnings.js";
 import type { FrameWarningCode } from "../frames/warnings.js";
 import type { LtpWarningCode } from "../ltp/warnings.js";
 import type { AstmFraming } from "../ltp/transport.js";
@@ -40,7 +40,7 @@ import type { AstmFraming } from "../ltp/transport.js";
  * but the small, benign, record-layer subset, so the union exists mainly to let
  * the gate reject a frame/LTP code with a precise, typed message.
  */
-export type AnyAstmWarningCode = WarningCode | FrameWarningCode | LtpWarningCode;
+export type AnyAstmWarningCode = AstmWarningCode | FrameWarningCode | LtpWarningCode;
 
 /**
  * Provenance for an {@link AstmProfile}: the **real, cited public artifact** a

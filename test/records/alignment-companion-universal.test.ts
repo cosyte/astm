@@ -69,13 +69,13 @@ import {
   defineAstmProfile,
   parseAstmRecords,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
 
-const SHIFT = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
-const TRUNCATED = WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
-const COMPONENTS = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
-const COLLISION = WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION;
+const SHIFT = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
+const TRUNCATED = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
+const COMPONENTS = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
+const COLLISION = ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION;
 
 /** The three tail codes, one per splitting role. There is no fourth: nothing splits on the escape role. */
 const TAIL_CODES: readonly string[] = [SHIFT, TRUNCATED, COMPONENTS];
@@ -85,8 +85,8 @@ const TAIL_CODES: readonly string[] = [SHIFT, TRUNCATED, COMPONENTS];
  * beside a tail code is an **orphan**, and the retired sentence said there were none.
  */
 const ESCAPE_COMPANIONS: readonly string[] = [
-  WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-  WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+  ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+  ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
 ];
 
 const codes = (raw: string): readonly string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
@@ -522,7 +522,7 @@ describe("what replaces it, and it is weaker in exactly one place", () => {
         !t.seen.some((c) =>
           [
             ...ESCAPE_COMPANIONS,
-            WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+            ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
             COLLISION,
           ].includes(c),
         ),

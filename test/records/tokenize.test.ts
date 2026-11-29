@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CANONICAL_DELIMITERS,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   fieldScalar,
   parseAstmRecords,
   tokenizeHeader,
@@ -114,10 +114,10 @@ describe("tokenizeHeader", () => {
   it("raises both reports as warnings on a parsed header", () => {
     const warnings = parseAstmRecords("H|\\^&|||28.6&S&\\&U/L|&F&^&GLU^L^687\rL|1\r").warnings;
     const at = (code: string) => warnings.filter((w) => w.code === code).map((w) => w.position);
-    expect(at(WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD)).toEqual([
+    expect(at(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD)).toEqual([
       { recordIndex: 0, recordType: "H", fieldIndex: 5 },
     ]);
-    expect(at(WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS)).toEqual([
+    expect(at(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS)).toEqual([
       { recordIndex: 0, recordType: "H", fieldIndex: 6 },
     ]);
   });

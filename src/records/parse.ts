@@ -8,7 +8,7 @@
  * only three unrecoverable structural conditions are fatal.
  */
 
-import { AstmParseError, FATAL_CODES } from "../common/errors.js";
+import { AstmParseError, ASTM_FATAL_CODES } from "../common/errors.js";
 import { deepFreeze, freezeBuilt } from "../common/freeze.js";
 import {
   hasCollidingRoles,
@@ -146,7 +146,7 @@ export function parseAstmRecords(
   // Whether any character is not white space: `\s` is the set `trim` removes, so this is the test
   // `text.trim().length === 0` made, without the trimmed copy of the whole input.
   if (!/\S/u.test(text)) {
-    throw new AstmParseError(FATAL_CODES.EMPTY_INPUT, "Input is empty.", { recordIndex: 0 });
+    throw new AstmParseError(ASTM_FATAL_CODES.EMPTY_INPUT, "Input is empty.", { recordIndex: 0 });
   }
 
   // Records are CR-delimited (LF / CRLF tolerated). This reader takes de-framed record bytes.
@@ -156,7 +156,7 @@ export function parseAstmRecords(
   if (first === undefined || first.charAt(0) !== "H") {
     const leadType = first?.charAt(0);
     throw new AstmParseError(
-      FATAL_CODES.ASTM_RECORD_NO_HEADER,
+      ASTM_FATAL_CODES.ASTM_RECORD_NO_HEADER,
       "First record is not an H (header) record.",
       /* v8 ignore next -- the empty-input check above leaves at least one non-empty line, so the first record always has a type letter and the bare position is never built */
       leadType !== undefined && leadType.length > 0
@@ -168,7 +168,7 @@ export function parseAstmRecords(
   const declaration = readDelimiterDeclaration(first);
   if (!declaration.ok) {
     throw new AstmParseError(
-      FATAL_CODES.ASTM_RECORD_UNDECLARED_DELIMITERS,
+      ASTM_FATAL_CODES.ASTM_RECORD_UNDECLARED_DELIMITERS,
       UNDECLARED_DELIMITER_MESSAGES[declaration.fault],
       { recordIndex: 0, recordType: "H" },
     );

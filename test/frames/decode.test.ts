@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AstmFrameStrictError,
   AstmParseError,
-  FATAL_CODES,
+  ASTM_FATAL_CODES,
   FRAME_WARNING_CODES,
   computeChecksum,
   decodeAstmFrames,
@@ -224,7 +224,7 @@ describe("decodeAstmFrames: modes and empties", () => {
     try {
       decodeAstmFrames(new Uint8Array([]));
     } catch (err) {
-      expect(err instanceof AstmParseError && err.code).toBe(FATAL_CODES.EMPTY_INPUT);
+      expect(err instanceof AstmParseError && err.code).toBe(ASTM_FATAL_CODES.EMPTY_INPUT);
     }
   });
 

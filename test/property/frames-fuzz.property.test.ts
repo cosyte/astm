@@ -22,7 +22,7 @@ import fc from "fast-check";
 import {
   AstmFrameStrictError,
   AstmParseError,
-  FATAL_CODES,
+  ASTM_FATAL_CODES,
   FRAME_WARNING_CODES,
   decodeAstmFrames,
 } from "../../src/index.js";
@@ -94,7 +94,7 @@ function framesWithNoise(): fc.Arbitrary<Uint8Array> {
 
 /** Assert a thrown value is one of the two sanctioned throws; rethrow anything else. */
 function assertSanctionedLenient(err: unknown): void {
-  if (err instanceof AstmParseError && err.code === FATAL_CODES.EMPTY_INPUT) return;
+  if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.EMPTY_INPUT) return;
   throw err;
 }
 
@@ -188,7 +188,8 @@ describe("fuzz: strict mode only ever throws a sanctioned typed error", () => {
               decodeAstmFrames(bytes, { strict: true });
             } catch (err) {
               if (err instanceof AstmFrameStrictError) return;
-              if (err instanceof AstmParseError && err.code === FATAL_CODES.EMPTY_INPUT) return;
+              if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.EMPTY_INPUT)
+                return;
               throw err;
             }
           });

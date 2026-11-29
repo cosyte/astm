@@ -43,7 +43,7 @@ import {
   serializeAstmRecords,
   splitEscapeAware,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
 
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
@@ -75,8 +75,8 @@ describe("the measured fixture: a swallowed field separator", () => {
     expect(only?.status.isActiveFinal).toBe(false);
 
     expect(codes(SWALLOWED)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     ]);
     const w = parseAstmRecords(SWALLOWED).warnings[1];
     expect(w?.position).toEqual({ recordIndex: 2, recordType: "R", fieldIndex: 4 });
@@ -93,20 +93,20 @@ describe("the measured fixture: a swallowed field separator", () => {
     } catch (err) {
       const escalating = (err as AstmStrictError).warnings.map((x) => x.code);
       // The tolerated one is re-badged and does not escalate; the new one does.
-      expect(escalating).toEqual([WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE]);
+      expect(escalating).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE]);
     }
   });
 
   it("keeps the tolerable code tolerable and the new one out of reach of a profile", () => {
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)).toBe(
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)).toBe(
       false,
     );
     expect(() =>
       defineAstmProfile({
         name: "nope",
         tolerate: [
-          { code: WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE, rationale: "no" },
+          { code: ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE, rationale: "no" },
         ],
       }),
     ).toThrow();
@@ -137,8 +137,8 @@ describe("the sweep over the committed body alphabet", () => {
       const raw = bodyStream(body);
       const seen = codes(raw);
       // Every body in this alphabet is unrecognized, so this fires for all twelve.
-      expect(seen).toContain(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE);
-      if (seen.includes(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)) {
+      expect(seen).toContain(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE);
+      if (seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)) {
         reported.push(body);
       }
       try {
@@ -171,8 +171,8 @@ describe("the sweep over the committed body alphabet", () => {
     // it does, and its indices are shifted back to whole-record positions.
     const raw = "H|\\^&|28.6&|&U/L|sender\rP|1||LAB-0001\rL|1|N\r";
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     ]);
     expect(parseAstmRecords(raw).warnings[1]?.position).toEqual({
       recordIndex: 0,
@@ -187,15 +187,15 @@ describe("the sweep over the committed body alphabet", () => {
     // field instead, so it reports nothing, while the data portion after it reports normally: the
     // stream below carries ONE pair of escape warnings, from the data, not two.
     expect(codes("H|&^&|28.6&^&5\rP|1||LAB-0001\rL|1|N\r")).toEqual([
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     ]);
     // A header with no data portion at all reports only what its declaration is worth.
     expect(codes("H|&^&\rP|1||LAB-0001\rL|1|N\r")).toEqual([
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_ROLE_COLLISION,
     ]);
   });
 
@@ -204,7 +204,7 @@ describe("the sweep over the committed body alphabet", () => {
     // separator on purpose. Reporting a swallowed repeat boundary there would report the escape
     // mechanism working as a defect.
     const raw = "H|F^&\rP|1||LAB-0001\rR|1|^^^687|28.6&F&5|U/L||N||F\rL|1|N\r";
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS]);
     expect(results(parseAstmRecords(raw))[0]?.value).toBe("28.6|5");
   });
 });

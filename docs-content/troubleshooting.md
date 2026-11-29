@@ -28,13 +28,13 @@ for (const w of warnings) {
 warnings.length; // => 1
 ```
 
-Each warning carries a **stable code** (`WARNING_CODES`) and positional context. If a deviation
+Each warning carries a **stable code** (`ASTM_WARNING_CODES`) and positional context. If a deviation
 should be a hard failure for your integration, re-parse with `{ strict: true }` to have it thrown
 instead. [Handle warnings and fail fast](./handle-warnings.md) shows both.
 
 ## A parse threw
 
-Only the fatal conditions in `FATAL_CODES` throw in lenient mode: an empty input
+Only the fatal conditions in `ASTM_FATAL_CODES` throw in lenient mode: an empty input
 (`EMPTY_INPUT`), a stream that does not start with a header (`ASTM_RECORD_NO_HEADER`), and a first
 header that cannot declare its delimiters (`ASTM_RECORD_UNDECLARED_DELIMITERS`). Each is an
 `AstmParseError`. In `{ strict: true }` mode, any tolerated deviation throws too, as an

@@ -37,7 +37,7 @@ import {
   AstmStrictError,
   CANONICAL_DELIMITERS,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   decodeEscapes,
   defineAstmProfile,
   isSafetyCriticalCode,
@@ -52,7 +52,7 @@ import {
 const D = CANONICAL_DELIMITERS;
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 const unpaired = (raw: string): number =>
-  codes(raw).filter((c) => c === WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER).length;
+  codes(raw).filter((c) => c === ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER).length;
 
 const HEADER = "H|\\^&|||SYNTHETIC-LAB";
 const stream = (...lines: string[]): string => [...lines, ""].join("\r");
@@ -106,7 +106,7 @@ describe("an unpaired escape character no longer swallows the rest of the record
   it("and says so, exactly once, positioned on the record and field that carried it", () => {
     const msg = parseAstmRecords(RESULT_WITH_LONE_ESCAPE);
     const reported = msg.warnings.filter(
-      (w) => w.code === WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      (w) => w.code === ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     );
     expect(reported).toHaveLength(1);
     const [w] = reported;
@@ -180,7 +180,7 @@ describe("the negative controls: what must NOT report, and must not change", () 
 
   it("an unrecognized single-character body is still ASTM_UNKNOWN_ESCAPE_SEQUENCE, not this code", () => {
     const raw = stream(HEADER, "P|1||LAB-0001||A&Z&B^JANE||19800101|F", "L|1|N");
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE]);
     expect(unpaired(raw)).toBe(0);
   });
 });
@@ -203,12 +203,12 @@ describe("the boundary of what this fixed: an `&X&` atom still swallows a delimi
     // That second one is not tolerable, so a profile can no longer leave a strict parse accepting
     // this record.
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     ]);
     expect(unpaired(raw)).toBe(0);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)).toBe(
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE)).toBe(
       false,
     );
   });
@@ -282,8 +282,8 @@ describe("the round trip no longer bakes a mis-read into a spec-clean line", () 
 
 describe("the safety gate: this one is tolerable, and the reason is a property of the parse", () => {
   it("is on the tolerable list and is not safety-critical", () => {
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(false);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
+    expect(isSafetyCriticalCode(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(false);
   });
 
   it("a tolerating profile changes the report and NOT one byte of the parsed value", () => {
@@ -302,8 +302,10 @@ describe("the safety gate: this one is tolerable, and the reason is a property o
     expect(b?.units).toBe(a?.units);
     expect(b?.status.meaning).toBe(a?.status.meaning);
 
-    const quirk = tolerated.warnings.find((w) => w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED);
-    expect(quirk?.toleratedCode).toBe(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER);
+    const quirk = tolerated.warnings.find(
+      (w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+    );
+    expect(quirk?.toleratedCode).toBe(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER);
     // Negative control on the comparison itself: the two parses must differ SOMEWHERE, or the
     // assertion above is comparing a thing to itself.
     expect(tolerated.warnings.map((w) => w.code)).not.toEqual(plain.warnings.map((w) => w.code));

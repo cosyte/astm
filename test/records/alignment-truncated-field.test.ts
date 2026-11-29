@@ -56,19 +56,19 @@ import {
   serializeAstmRecords,
   splitEscapeAware,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
 
-const TRUNCATED = WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
-const SHIFT = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
+const TRUNCATED = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
+const SHIFT = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
 /**
  * The code that landed after this one, asking the same tail question on the third and last
  * splitting role, the component split. It is held out of this file's tier on both sides, so the
  * figures below stay the delta this code caused rather than a mixed base. Its own delta is measured
  * in its own file.
  */
-const LATER_TAIL_CODE = WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
-const ALIGNMENT = WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
+const LATER_TAIL_CODE = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS;
+const ALIGNMENT = ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
 
 const codes = (raw: string) => parseAstmRecords(raw).warnings.map((w) => w.code);
 
@@ -200,7 +200,7 @@ describe("the truncated value, measured against both alignments of the same byte
     // gate-legal profile plus strict mode accepted the truncation.
     const seen = codes(TRUNCATED_VALUE);
     expect(seen.filter((c) => c !== TRUNCATED)).toEqual([
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     expect(seen.filter((c) => c !== TRUNCATED).every((c) => TOLERABLE_CODES.has(c))).toBe(true);
     expect(seen).toContain(TRUNCATED);
@@ -241,7 +241,7 @@ describe("the deleted identity, which is the half a shift report could not reach
     const seen = codes(DELETED_IDENTITY);
     expect(seen).toContain(TRUNCATED);
     expect(seen.filter((c) => c !== TRUNCATED)).toEqual([
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     expect(acceptedUnderMaximalTolerance(DELETED_IDENTITY)).toBe(false);
   });
@@ -370,7 +370,7 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     ]);
     // It was accepted before by every gate-legal profile, on one tolerable code, and is not now.
     expect(seen.filter((c) => c !== TRUNCATED)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
     ]);
     expect(seen.filter((c) => c !== TRUNCATED).every((c) => TOLERABLE_CODES.has(c))).toBe(true);
     expect(acceptedUnderMaximalTolerance(residue)).toBe(false);
@@ -397,8 +397,8 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
     // THIS code rather than a stale claim that nothing reports these streams.
     const utid = "H|\\^&\rP|1||MRN-0001\rR|1|&F&^&GLU^L^687|28.6|U/L||||F\rL|1|N\r";
     expect(codes(utid)).toEqual([
-      WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     expect(acceptedUnderMaximalTolerance(utid)).toBe(false);
     const id = results(parseAstmRecords(utid))[0]?.universalTestId;
@@ -410,8 +410,8 @@ describe("the streams it must NOT touch, which is what the tail axis decides", (
 
     const name = "H|\\^&\rP|1||MRN-0001||DOE&F&^&JANE^A||19700101|F\rL|1|N\r";
     expect(codes(name)).toEqual([
-      WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     expect(acceptedUnderMaximalTolerance(name)).toBe(false);
     expect(patient(parseAstmRecords(name))?.name).toMatchObject({ first: "&JANE", middle: "A" });
@@ -462,9 +462,9 @@ const TAIL_SUFFIXES = [
  * deliberately NOT in this list, so escape-clean does not consult the criterion it is used to judge.
  */
 const ESCAPE_DEVIATION_CODES = [
-  WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-  WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-  WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+  ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+  ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+  ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
 ] as const;
 
 const declaredSet = (ch: string, role: (typeof SPLITTING_ROLES)[number]) => {
@@ -584,7 +584,7 @@ describe("the corpus, and the property that makes its zeros mean something", () 
       const parsed = parseAstmRecords(t.raw);
       expect(parsed.records).toHaveLength(4);
       expect(parsed.records[2]?.type).toBe("C");
-      expect(codes(t.raw)).not.toContain(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
+      expect(codes(t.raw)).not.toContain(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
     }
   });
 
@@ -632,8 +632,8 @@ describe("what the truncation report moves, on the strict-accepted tier", () => 
     for (const t of fires) {
       const seen = codes(t.raw);
       expect(
-        seen.includes(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER) ||
-          seen.includes(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE),
+        seen.includes(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER) ||
+          seen.includes(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE),
       ).toBe(true);
     }
     // And it never coincides with the shift report: they are wired to different splits.

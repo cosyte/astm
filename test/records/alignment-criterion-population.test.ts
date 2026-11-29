@@ -40,10 +40,10 @@ import {
   parseAstmRecords,
   results,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
 
-const ALIGNMENT = WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
+const ALIGNMENT = ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT;
 
 /**
  * The widest profile the safety gate permits, built **from** the allow-list so it cannot drift out
@@ -131,9 +131,9 @@ const TAIL_SUFFIXES = [
  * the whole point of the mechanism, not a residue of it.
  */
 const ESCAPE_DEVIATION_CODES = [
-  WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-  WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
-  WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+  ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+  ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+  ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
 ] as const;
 
 interface DeclaredSet {
@@ -278,7 +278,7 @@ describe("the corpus, and the axis that decides the answer", () => {
       const parsed = parseAstmRecords(t.raw);
       expect(parsed.records).toHaveLength(4);
       expect(parsed.records[2]?.type).toBe("C");
-      expect(codes(t.raw)).not.toContain(WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
+      expect(codes(t.raw)).not.toContain(ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED);
     }
   });
 
@@ -360,7 +360,7 @@ describe("the population the candidate criterion would move, on the strict-accep
     // declaring a mnemonic letter as a splitting delimiter, so no sender on the canonical set is
     // affected either way.
     for (const t of corpus.filter((x) => x.acceptedNow && !x.acceptedUnderCandidate)) {
-      expect(codes(t.raw)).toContain(WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS);
+      expect(codes(t.raw)).toContain(ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS);
     }
   });
 });
@@ -396,7 +396,7 @@ describe("why the candidate is rejected rather than shipped", () => {
     // deviation at all. The candidate's count sees only the contested pair, reads one against one,
     // and would refuse it under a code no profile may tolerate.
     const wellFormed = "HF\\^&\rPF1FFLAB-0001\rCF1FIF28.6&F&F&F&U/LFG\rLF1FN\r";
-    expect(codes(wellFormed)).toEqual([WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS]);
+    expect(codes(wellFormed)).toEqual([ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS]);
     expect(acceptedUnderMaximalTolerance(wellFormed)).toBe(true);
     expect(candidateReports("F", "F")).toBe(true);
     // Both escape sequences survive into the split, decoded to the separator each stood for, which
@@ -435,9 +435,9 @@ describe("why the candidate is rejected rather than shipped", () => {
     // split, under a code of its own. The reading is untouched (every assertion above still holds
     // byte for byte), and what changed is that a gate-legal profile no longer accepts it.
     expect(codes(harm)).toEqual([
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     expect(acceptedUnderMaximalTolerance(harm)).toBe(false);
 

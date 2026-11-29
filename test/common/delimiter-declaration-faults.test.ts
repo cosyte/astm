@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AstmParseError,
-  FATAL_CODES,
+  ASTM_FATAL_CODES,
   parseAstmRecords,
   readDelimiterDeclaration,
   readDelimiters,
@@ -64,7 +64,7 @@ const fatalMessage = (raw: string): string => {
     parseAstmRecords(raw);
   } catch (err) {
     if (err instanceof AstmParseError) {
-      expect(err.code).toBe(FATAL_CODES.ASTM_RECORD_UNDECLARED_DELIMITERS);
+      expect(err.code).toBe(ASTM_FATAL_CODES.ASTM_RECORD_UNDECLARED_DELIMITERS);
       return err.message;
     }
     throw err;

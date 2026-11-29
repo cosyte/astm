@@ -14,7 +14,7 @@
  * both layers at the edge.
  */
 
-import { AstmParseError, FATAL_CODES } from "../common/errors.js";
+import { AstmParseError, ASTM_FATAL_CODES } from "../common/errors.js";
 import {
   CR,
   ETB,
@@ -72,7 +72,9 @@ export function decodeAstmFrames(
   options: FrameOptions = {},
 ): DecodeAstmFramesResult {
   if (bytes.length === 0) {
-    throw new AstmParseError(FATAL_CODES.EMPTY_INPUT, "Framed input is empty.", { recordIndex: 0 });
+    throw new AstmParseError(ASTM_FATAL_CODES.EMPTY_INPUT, "Framed input is empty.", {
+      recordIndex: 0,
+    });
   }
 
   const frames: AstmFrame[] = [];

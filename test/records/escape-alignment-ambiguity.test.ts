@@ -51,7 +51,7 @@ import {
   serializeAstmRecords,
   splitEscapeAware,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
 
 const codes = (raw: string) => parseAstmRecords(raw).warnings.map((w) => w.code);
@@ -121,9 +121,9 @@ const MNEMONICS = ["F", "S", "R", "E"] as const;
  * delta is measured separately, below.
  */
 const LATER_TAIL_CODES = [
-  WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
-  WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
-  WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
+  ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+  ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
+  ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS,
 ] as const;
 
 describe("the measured fixture: a boundary the leftmost alignment gained", () => {
@@ -140,10 +140,10 @@ describe("the measured fixture: a boundary the leftmost alignment gained", () =>
     // other: this code answers whether the codec's vocabulary prefers the reading taken AT the
     // contested position, that one answers what the reading makes of the bytes AFTER it.
     expect(codes(GAINED)).toEqual([
-      WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
-      WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     const w = parseAstmRecords(GAINED).warnings[0];
     // The field the gained boundary ended: the value field, not the one it created.
@@ -161,20 +161,24 @@ describe("the measured fixture: a boundary the leftmost alignment gained", () =>
       const escalating = (err as AstmStrictError).warnings.map((x) => x.code);
       // The two tolerated ones are re-badged and do not escalate; the two untolerable ones do.
       expect(escalating).toEqual([
-        WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
-        WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+        ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+        ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
       ]);
     }
   });
 
   it("keeps both tolerable codes tolerable and the new one out of reach of a profile", () => {
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
-    expect(TOLERABLE_CODES.has(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT)).toBe(false);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER)).toBe(true);
+    expect(TOLERABLE_CODES.has(ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT)).toBe(
+      false,
+    );
     expect(() =>
       defineAstmProfile({
         name: "nope",
-        tolerate: [{ code: WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT, rationale: "no" }],
+        tolerate: [
+          { code: ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT, rationale: "no" },
+        ],
       }),
     ).toThrow();
   });
@@ -215,7 +219,7 @@ describe("the sweep over the committed alignment alphabet", () => {
         }
         if (
           codes(neutralStream(body, next)).includes(
-            WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+            ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
           )
         ) {
           reported.push(body + next);
@@ -243,12 +247,12 @@ describe("the sweep over the committed alignment alphabet", () => {
       for (const next of ALIGNMENT_ALPHABET) {
         const raw = neutralStream(body, next);
         const seen = codes(raw);
-        const fired = seen.includes(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
+        const fired = seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
         const heldOut = seen.filter((c) => !(LATER_TAIL_CODES as readonly string[]).includes(c));
         // What the parse would have been before this code existed: the code is purely additive, so
         // dropping the new code from the list reconstructs the previous warning set exactly.
         const acceptedBefore = heldOut
-          .filter((c) => c !== WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT)
+          .filter((c) => c !== ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT)
           .every((c) => TOLERABLE_CODES.has(c));
         const acceptedOnThisCode = heldOut.every((c) => TOLERABLE_CODES.has(c));
         if (acceptedOnThisCode) acceptedNow += 1;
@@ -279,14 +283,14 @@ describe("the sweep over the committed alignment alphabet", () => {
       for (const next of ALIGNMENT_ALPHABET) {
         const raw = neutralStream(body, next);
         const seen = codes(raw);
-        if (seen.includes(WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS))
+        if (seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS))
           fires.push(body + next);
         const acceptedHoldingItOut = seen
-          .filter((c) => c !== WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS)
+          .filter((c) => c !== ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS)
           .every((c) => TOLERABLE_CODES.has(c));
         if (
           acceptedHoldingItOut &&
-          seen.includes(WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS)
+          seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS)
         ) {
           newlyRefusedByShift += 1;
         }
@@ -313,10 +317,10 @@ describe("the sweep over the committed alignment alphabet", () => {
       for (const next of ALIGNMENT_ALPHABET) {
         const raw = neutralStream(body, next);
         const seen = codes(raw);
-        const fired = seen.includes(WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD);
+        const fired = seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD);
         if (fired) fires.push(body + next);
         const acceptedHoldingItOut = seen
-          .filter((c) => c !== WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD)
+          .filter((c) => c !== ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD)
           .every((c) => TOLERABLE_CODES.has(c));
         if (acceptedHoldingItOut && fired) newlyRefusedByTruncation += 1;
       }
@@ -343,10 +347,10 @@ describe("the sweep over the committed alignment alphabet", () => {
       for (const next of ALIGNMENT_ALPHABET) {
         const raw = neutralStream(body, next);
         const seen = codes(raw);
-        const fired = seen.includes(WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS);
+        const fired = seen.includes(ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS);
         if (fired) fires.push(body + next);
         const acceptedHoldingItOut = seen
-          .filter((c) => c !== WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS)
+          .filter((c) => c !== ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS)
           .every((c) => TOLERABLE_CODES.has(c));
         if (acceptedHoldingItOut && fired) newlyRefusedByComponents += 1;
       }
@@ -388,15 +392,15 @@ describe("what it deliberately does not report", () => {
     // reporting it would report the mechanism working. That exclusion is unchanged by the later
     // codes and is pinned here so a widening of THIS test cannot land silently.
     const raw = "H|\\^&\rP|1||LAB-0001\rR|1|^^^687|28.6&F&|&U/L||||F\rL|1|N\r";
-    expect(codes(raw)).not.toContain(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
+    expect(codes(raw)).not.toContain(ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
     // What it never followed from that argument is that the reading taken is CONFORMANT. It is not:
     // it carries a bare escape character, the value holds a raw field separator, and the gained
     // FIELD boundary shifts every later field, so the sender's trailing `F` is read out of the
     // result-status slot. That is answered by a different question about the same position, and
     // therefore by a different code, not by widening the test above.
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     const [only] = results(parseAstmRecords(raw));
     expect(only?.value).toBe("28.6|");
@@ -414,11 +418,11 @@ describe("what it deliberately does not report", () => {
     // so a widening of this test cannot land silently. What answers the case is the same tail
     // question the shift report asks, taken on the repeat split instead, which is a third code.
     const raw = "H|F^&\rP|1||LAB-0001\rR|1|^^^687|28.6&S&F&U/L||||F\rL|1|N\r";
-    expect(codes(raw)).not.toContain(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
+    expect(codes(raw)).not.toContain(ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
     expect(codes(raw)).toEqual([
-      WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
-      WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
-      WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
+      ASTM_WARNING_CODES.ASTM_NONSTANDARD_DELIMITERS,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD,
+      ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER,
     ]);
     const [only] = results(parseAstmRecords(raw));
     // What the gained REPEAT boundary costs is the VALUE, and only the value. It reaches no
@@ -438,7 +442,7 @@ describe("what it deliberately does not report", () => {
     // would never close and there is only one reading. An ordinary escaped value followed by an
     // ordinary boundary must not become noisy.
     const raw = "H|\\^&\rP|1||LAB-0001\rR|1|^^^687|28.6&Z&|U/L||N||F\rL|1|N\r";
-    expect(codes(raw)).toEqual([WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE]);
+    expect(codes(raw)).toEqual([ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE]);
     expect(codes("H|\\^&\rP|1||LAB-0001\rR|1|^^^687|1&S&40|U/L||N||F\rL|1|N\r")).toEqual([]);
   });
 
@@ -447,8 +451,8 @@ describe("what it deliberately does not report", () => {
     // there, so this code correctly stays out of it.
     const swallowed = "H|\\^&\rP|1||LAB-0001\rR|1|^^^687|28.6&|&U/L||||F\rL|1|N\r";
     expect(codes(swallowed)).toEqual([
-      WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
-      WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
+      ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE,
+      ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE,
     ]);
   });
 });
@@ -461,7 +465,7 @@ describe("the three splitting roles, each asked exactly once", () => {
     const componentised = "H|\\^&\rP|1||LAB-0001\rC|1|I|28.6&Z&^&U/L|G\rL|1|N\r";
     for (const raw of [repeated, componentised]) {
       const fired = codes(raw).filter(
-        (c) => c === WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+        (c) => c === ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
       );
       expect(fired).toHaveLength(1);
     }
@@ -472,15 +476,15 @@ describe("the three splitting roles, each asked exactly once", () => {
     // literally. The declaration is opaque and reports nothing; the data portion reports normally,
     // with its indices shifted back to whole-record positions.
     const raw = "H|\\^&|28.6&Z&|&U/L|sender\rP|1||LAB-0001\rL|1|N\r";
-    expect(codes(raw)).toContain(WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
+    expect(codes(raw)).toContain(ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
     const w = parseAstmRecords(raw).warnings.find(
-      (x) => x.code === WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+      (x) => x.code === ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
     );
     expect(w?.position).toEqual({ recordIndex: 0, recordType: "H", fieldIndex: 3 });
     // A declaration whose own bytes have the shape of a sequence followed by a delimiter is taken
     // verbatim as one opaque field, so it contributes nothing here.
     expect(codes("H|&^&\rP|1||LAB-0001\rL|1|N\r")).not.toContain(
-      WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+      ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
     );
   });
 });

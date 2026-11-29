@@ -5,7 +5,7 @@ import {
   ALL_ASTM_WARNING_CODES,
   SAFETY_CRITICAL_CODES,
   TOLERABLE_CODES,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
   defineAstmProfile,
   parseAstmRecords,
   type AstmProfile,
@@ -71,7 +71,7 @@ describe("a profile never changes a message's parse (property)", () => {
         // Same number of warnings: re-badged, never dropped or added.
         expect(withProfile.warnings).toHaveLength(bare.warnings.length);
         for (const w of withProfile.warnings) {
-          if (w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED) {
+          if (w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED) {
             expect(w.expected).toBe(true);
             const tolerated = w.toleratedCode;
             expect(tolerated).toBeDefined();
@@ -88,7 +88,7 @@ describe("a profile never changes a message's parse (property)", () => {
         // original, so it has no counterpart in the bare parse.
         const genuineCritical = (w: { code: string }): boolean =>
           SAFETY_CRITICAL_CODES.has(w.code as never) &&
-          w.code !== WARNING_CODES.PROFILE_QUIRK_APPLIED;
+          w.code !== ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED;
         expect(withProfile.warnings.filter(genuineCritical)).toEqual(
           bare.warnings.filter(genuineCritical),
         );

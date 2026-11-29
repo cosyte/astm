@@ -36,9 +36,9 @@ Warnings and fatal errors carry stable codes, and you branch on them, so a code'
 the public contract: renaming or removing one is a breaking change. Each registry is an object whose
 keys equal their values, so `Object.values(...)` gives the full set.
 
-There is one registry per layer: `WARNING_CODES` for the records, `FRAME_WARNING_CODES` for the frame
+There is one registry per layer: `ASTM_WARNING_CODES` for the records, `FRAME_WARNING_CODES` for the frame
 codec, `LTP_WARNING_CODES` for the transport, and `LIVD_WARNING_CODES` for the LOINC mapping, plus
-`FATAL_CODES` for what always throws. [Warning and error codes](./warning-codes.md) lists every one.
+`ASTM_FATAL_CODES` for what always throws. [Warning and error codes](./warning-codes.md) lists every one.
 
 ## Values, never in a warning
 

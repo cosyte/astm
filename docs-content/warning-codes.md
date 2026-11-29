@@ -15,7 +15,7 @@ Whether a vendor profile may tolerate a warning is decided by the library, and t
 between releases as codes are added, so ask `isSafetyCriticalCode(code)` rather than copying a list.
 [Write a vendor profile](./guides-vendor-profiles.md#the-profile-safety-gate) explains the rule.
 
-## Record warnings: `WARNING_CODES`
+## Record warnings: `ASTM_WARNING_CODES`
 
 Returned on `msg.warnings` by `parseAstmRecords`, each with a record position and never a value.
 
@@ -78,7 +78,7 @@ Returned by `applyLivd`, except the last, which is on the catalog's own `warning
 | [`ASTM_LIVD_AMBIGUOUS_MAPPING`](./api/README.md#astm_livd_ambiguous_mapping)               | A vendor code matched several LOINCs that the units did not settle. All are listed and none is chosen.  |
 | [`ASTM_LIVD_CATALOG_NO_LOINC_VERSION`](./api/README.md#astm_livd_catalog_no_loinc_version) | A catalog was defined without a LOINC version. Raised once, on `catalog.warnings`, and never a refusal. |
 
-## Errors that always throw: `FATAL_CODES`
+## Errors that always throw: `ASTM_FATAL_CODES`
 
 Thrown by `parseAstmRecords` as an `AstmParseError`, in lenient mode too, when there is nothing to
 parse into a message.

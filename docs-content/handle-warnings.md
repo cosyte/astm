@@ -17,16 +17,16 @@ Compare `warning.code` with the registry constants. A code's name is part of the
 the branch will not drift:
 
 ```ts runnable
-import { parseAstmRecords, WARNING_CODES } from "@cosyte/astm";
+import { parseAstmRecords, ASTM_WARNING_CODES } from "@cosyte/astm";
 
 const { warnings } = parseAstmRecords("H|\\^&\rR|1|^^^687|28.6||||F\rL|1\r");
 
-const needsReview = warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNITS_ABSENT);
+const needsReview = warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNITS_ABSENT);
 needsReview; // => true
 warnings[0]?.position; // => { recordIndex: 1, recordType: "R", fieldIndex: 5 }
 ```
 
-The record layer's codes are in `WARNING_CODES`; the frame decoder's in `FRAME_WARNING_CODES`; the
+The record layer's codes are in `ASTM_WARNING_CODES`; the frame decoder's in `FRAME_WARNING_CODES`; the
 transport's in `LTP_WARNING_CODES`; and the LOINC mapping's in `LIVD_WARNING_CODES`. [Warning and
 error codes](./warning-codes.md) lists every one.
 
@@ -91,7 +91,7 @@ profile](./guides-vendor-profiles.md#the-profile-safety-gate) explains the safet
 ## Catch what always throws
 
 Three conditions throw even in lenient mode, because there is nothing to parse into a message. Each
-is an `AstmParseError` with a code from `FATAL_CODES`:
+is an `AstmParseError` with a code from `ASTM_FATAL_CODES`:
 
 ```ts runnable
 import { AstmParseError, parseAstmRecords } from "@cosyte/astm";
@@ -112,7 +112,7 @@ the accessors' `AstmAmbiguousStreamError`.
 
 ## Reference
 
-- [`WARNING_CODES`](./api/README.md#warning_codes), [`FATAL_CODES`](./api/README.md#fatal_codes)
+- [`ASTM_WARNING_CODES`](./api/README.md#astm_warning_codes), [`ASTM_FATAL_CODES`](./api/README.md#astm_fatal_codes)
   and [`AstmRecordWarning`](./api/README.md#astmrecordwarning)
 - [`AstmStrictError`](./api/README.md#astmstricterror),
   [`AstmParseError`](./api/README.md#astmparseerror) and

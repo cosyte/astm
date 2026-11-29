@@ -139,9 +139,10 @@ export type {
   UnsupportedRecord,
 } from "./records/types.js";
 
-export { FATAL_CODES, AstmParseError } from "./common/errors.js";
-export type { FatalCode } from "./common/errors.js";
+export { ASTM_FATAL_CODES, FATAL_CODES, AstmParseError } from "./common/errors.js";
+export type { AstmFatalCode, FatalCode } from "./common/errors.js";
 export {
+  ASTM_WARNING_CODES,
   WARNING_CODES,
   unknownRecordType,
   fieldsUnseparated,
@@ -167,7 +168,7 @@ export {
   unreadableRedeclaration,
   profileQuirkApplied,
 } from "./common/warnings.js";
-export type { WarningCode, AstmRecordWarning } from "./common/warnings.js";
+export type { AstmWarningCode, WarningCode, AstmRecordWarning } from "./common/warnings.js";
 export type { AstmPosition } from "./common/position.js";
 
 export {

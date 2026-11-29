@@ -8,7 +8,7 @@ import {
   RESULT_STATUS_VOCABULARY,
   parseAstmRecords,
   results,
-  WARNING_CODES,
+  ASTM_WARNING_CODES,
 } from "../../src/index.js";
 
 /**
@@ -36,7 +36,7 @@ describe("parseAstmRecords: modeled result semantics", () => {
     expect(
       msg.warnings.some(
         (w) =>
-          w.code === WARNING_CODES.ASTM_RECORD_UNITS_ABSENT &&
+          w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNITS_ABSENT &&
           w.position.recordIndex === rec?.recordIndex,
       ),
     ).toBe(true);
@@ -61,7 +61,7 @@ describe("parseAstmRecords: modeled result semantics", () => {
     expect(
       msg.warnings.some(
         (w) =>
-          w.code === WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG &&
+          w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG &&
           w.position.recordIndex === rec?.recordIndex &&
           w.position.fieldIndex === 7,
       ),
@@ -78,7 +78,7 @@ describe("parseAstmRecords: modeled result semantics", () => {
     expect(
       msg.warnings.some(
         (w) =>
-          w.code === WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE &&
+          w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE &&
           w.position.recordIndex === rec?.recordIndex,
       ),
     ).toBe(true);
@@ -95,7 +95,9 @@ describe("parseAstmRecords: modeled result semantics", () => {
     expect(rec?.range?.low).toBeUndefined();
     expect(rec?.range?.high).toBeUndefined();
     expect(
-      msg.warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE),
+      msg.warnings.some(
+        (w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE,
+      ),
     ).toBe(true);
   });
 
@@ -141,7 +143,7 @@ describe("parseAstmRecords: the unrecognized warnings name the same vocabulary",
   it("the unrecognized-FLAG warning names the flag vocabulary's identifier and version", () => {
     const message = warningFor(
       stream("ZZ", "F"),
-      WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG,
+      ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG,
     );
     expect(message).toBeDefined();
     expect(message).toContain(ABNORMAL_FLAG_VOCABULARY.system);
@@ -153,7 +155,10 @@ describe("parseAstmRecords: the unrecognized warnings name the same vocabulary",
   });
 
   it("the unrecognized-STATUS warning says the set is unattributed, with no identifier", () => {
-    const message = warningFor(stream("N", "Z"), WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS);
+    const message = warningFor(
+      stream("N", "Z"),
+      ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
+    );
     expect(message).toBeDefined();
     expect(message).toContain(RESULT_STATUS_VOCABULARY.reason);
     // Never the flag vocabulary's identifier or version.
@@ -170,8 +175,8 @@ describe("parseAstmRecords: the unrecognized warnings name the same vocabulary",
     const msg = parseAstmRecords(raw);
     const attributed = msg.warnings.filter(
       (w) =>
-        w.code === WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG ||
-        w.code === WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
+        w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG ||
+        w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
     );
     expect(attributed).toHaveLength(2); // both fired
     for (const w of attributed) {
@@ -206,7 +211,7 @@ describe("parseAstmRecords: the unrecognized warnings name the same vocabulary",
     ] as const) {
       const msg = parseAstmRecords(stream(flag, "F"));
       expect(
-        msg.warnings.some((w) => w.code === WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG),
+        msg.warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG),
       ).toBe(false);
       const rec = results(msg)[0];
       expect(rec?.abnormalFlags).toBe(flag); // raw preserved
@@ -221,10 +226,10 @@ describe("parseAstmRecords: spec-clean Tier-1 result stays warning-free", () => 
   it("a canonical H/P/O/R/L message models cleanly with no semantics warnings", () => {
     const msg = parseAstmRecords(fixture("tier1-result.astm"));
     const semanticsCodes = new Set<string>([
-      WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG,
-      WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
-      WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE,
-      WARNING_CODES.ASTM_RECORD_UNITS_ABSENT,
+      ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_ABNORMAL_FLAG,
+      ASTM_WARNING_CODES.ASTM_RECORD_UNDEFINED_RESULT_STATUS,
+      ASTM_WARNING_CODES.ASTM_RECORD_UNPARSEABLE_REFERENCE_RANGE,
+      ASTM_WARNING_CODES.ASTM_RECORD_UNITS_ABSENT,
     ]);
     expect(msg.warnings.filter((w) => semanticsCodes.has(w.code))).toHaveLength(0);
     const r = results(msg);
