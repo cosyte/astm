@@ -15,7 +15,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   AstmParseError,
-  AstmStrictError,
   ASTM_WARNING_CODES,
   defineAstmProfile,
   AstmProfileDefinitionError,
@@ -24,6 +23,7 @@ import {
   messages,
   type ResultRecord,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 /**
  * These fixtures are multi-message streams, so the flat `results()` refuses them
@@ -120,7 +120,7 @@ describe("a later header that redeclares the delimiters", () => {
 
   it("is rejected by strict mode, where before the fix it was silently accepted", () => {
     expect(() => parseAstmRecords(MSG_CANONICAL + MSG_REDECLARED, { strict: true })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
   });
 });

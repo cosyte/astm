@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ALL_ASTM_WARNING_CODES,
   AstmProfileDefinitionError,
-  AstmStrictError,
   FRAME_WARNING_CODES,
   LTP_WARNING_CODES,
   SAFETY_CRITICAL_CODES,
@@ -29,6 +28,7 @@ import {
   type AstmProfile,
   type AstmRecordWarning,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 /**
  * Coverage of the vendor-profile engine, `defineAstmProfile`, the
@@ -383,7 +383,7 @@ describe("integration with parseAstmRecords", () => {
 
   it("strict mode: an expected quirk does NOT throw; the same deviation without a profile DOES", () => {
     expect(() => parseAstmRecords(fixture(ESCAPE_FIXTURE), { strict: true })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
     expect(() =>
       parseAstmRecords(fixture(ESCAPE_FIXTURE), {

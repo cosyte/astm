@@ -66,7 +66,7 @@
  */
 export const VERSION: string = "0.1.9";
 
-export { parseAstmRecords, AstmStrictError, attachComments } from "./records/parse.js";
+export { parseAstmRecords, attachComments } from "./records/parse.js";
 export {
   serializeAstmRecords,
   serializeAstmRecord,
@@ -141,7 +141,7 @@ export type {
 } from "./records/types.js";
 
 export { ASTM_FATAL_CODES, FATAL_CODES, AstmParseError } from "./common/errors.js";
-export type { AstmFatalCode, FatalCode } from "./common/errors.js";
+export type { AstmFatalCode, AstmParseErrorCode, FatalCode } from "./common/errors.js";
 export {
   ASTM_WARNING_CODES,
   WARNING_CODES,
@@ -303,7 +303,6 @@ export type { AstmFrameEncodeErrorCode, ComposeFramesOptions } from "./frames/en
 export { parseFramedAstm, serializeFramedAstm } from "./frames/compose.js";
 export type { FramedAstmResult } from "./frames/compose.js";
 export { computeChecksum, toChecksumHex, parseChecksumHex } from "./frames/checksum.js";
-export { AstmFrameStrictError } from "./frames/errors.js";
 export {
   FRAME_WARNING_CODES,
   frameBadChecksum,

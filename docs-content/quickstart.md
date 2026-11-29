@@ -72,7 +72,8 @@ warnings[0]?.code; // => "ASTM_RECORD_UNITS_ABSENT"
 warnings[0]?.position; // => { recordIndex: 1, recordType: "R", fieldIndex: 5 }
 ```
 
-Pass `{ strict: true }` to turn every warning into a thrown `AstmStrictError` instead. [Handle
+Pass `{ strict: true }` to throw an `AstmParseError` at the first warning instead, with that
+warning's code. [Handle
 warnings and fail fast](./handle-warnings.md) shows both, and [Warning and error
 codes](./warning-codes.md) lists every code.
 

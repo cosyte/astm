@@ -44,7 +44,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmStrictError,
   defineAstmProfile,
   parseAstmRecords,
   results,
@@ -53,6 +52,7 @@ import {
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection, strictRejection } from "../_helpers/strict.js";
 
 const codes = (raw: string) => parseAstmRecords(raw).warnings.map((w) => w.code);
 
@@ -80,7 +80,7 @@ const acceptedUnderMaximalTolerance = (raw: string): boolean => {
     parseAstmRecords(raw, { strict: true, profile: maximalTolerance });
     return true;
   } catch (err) {
-    if (err instanceof AstmStrictError) return false;
+    if (isStrictRejection(err)) return false;
     throw err;
   }
 };
@@ -154,17 +154,19 @@ describe("the measured fixture: a boundary the leftmost alignment gained", () =>
 
   it("is refused in strict mode under the widest gate-legal profile there can be", () => {
     expect(acceptedUnderMaximalTolerance(GAINED)).toBe(false);
-    try {
-      parseAstmRecords(GAINED, { strict: true, profile: maximalTolerance });
-      expect.unreachable("the new code must escalate");
-    } catch (err) {
-      const escalating = (err as AstmStrictError).warnings.map((x) => x.code);
-      // The two tolerated ones are re-badged and do not escalate; the two untolerable ones do.
-      expect(escalating).toEqual([
-        ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
-        ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
-      ]);
-    }
+    const err = strictRejection(() =>
+      parseAstmRecords(GAINED, { strict: true, profile: maximalTolerance }),
+    );
+    // Strict throws at the first of the two untolerable ones.
+    expect(err.code).toBe(ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT);
+    const escalating = parseAstmRecords(GAINED, { profile: maximalTolerance })
+      .warnings.filter((w) => w.expected !== true)
+      .map((w) => w.code);
+    // The two tolerated ones are re-badged and do not escalate; the two untolerable ones do.
+    expect(escalating).toEqual([
+      ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_ESCAPE_ALIGNMENT,
+      ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS,
+    ]);
   });
 
   it("keeps both tolerable codes tolerable and the new one out of reach of a profile", () => {

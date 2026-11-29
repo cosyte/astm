@@ -6,14 +6,15 @@
  * `AstmParseError` is thrown directly and consumers narrow via the `code`
  * discriminant. {@link AstmFatalCode} is **closed**: these three are all of it. The frame
  * codec reuses `ASTM_EMPTY_INPUT` (an empty stream is fatal in both its lenient and strict
- * modes) but does not widen the union, its own thrown errors are separate types with
- * their own discriminants: {@link AstmFrameEncodeError} carries
- * `ASTM_FRAME_EMPTY_RECORD`, and {@link AstmFrameStrictError} carries the rejected
- * warnings rather than a `code`. So narrowing an `AstmParseError` on `code` will only
- * ever see a value from this set.
+ * modes). Strict mode throws the same `AstmParseError` at the first warning, with that
+ * warning's code, so the `code` an `AstmParseError` carries is a fatal code, a record warning
+ * code, or a frame warning code: {@link AstmParseErrorCode} is that union, and nothing is cast.
  */
 
+import type { AstmFramePosition } from "../frames/position.js";
+import type { FrameWarningCode } from "../frames/warnings.js";
 import type { AstmPosition } from "./position.js";
+import type { AstmWarningCode } from "./warnings.js";
 
 /**
  * Stable string codes for every Tier-3 fatal the record parser may throw.
@@ -73,10 +74,21 @@ export const FATAL_CODES = ASTM_FATAL_CODES;
 export type FatalCode = AstmFatalCode;
 
 /**
- * Thrown by {@link parseAstmRecords} when the input violates one of the Tier-3
- * unrecoverable structural rules (empty input, no leading `H`, or an `H` that
- * cannot declare its delimiters). Carries positional context so consumers can
- * log an actionable error.
+ * Every code an {@link AstmParseError} can carry: a fatal code from {@link ASTM_FATAL_CODES}, or,
+ * when `strict` is set, the code of the first warning the parse would have recorded (a record
+ * warning from {@link ASTM_WARNING_CODES}, or a frame warning from `FRAME_WARNING_CODES` on the
+ * frame decoder).
+ */
+export type AstmParseErrorCode = AstmFatalCode | AstmWarningCode | FrameWarningCode;
+
+/**
+ * Thrown by {@link parseAstmRecords}, {@link decodeAstmFrames} and {@link parseFramedAstm}: on a
+ * Tier-3 fatal (empty input, no leading `H`, or an `H` that cannot declare its delimiters) in every
+ * mode, and, when `strict` is set, at the first warning the lenient parse would have recorded.
+ *
+ * Narrow on `code`. A fatal carries a code from {@link ASTM_FATAL_CODES}; a strict-mode rejection
+ * carries the code of the warning it rejected, and its `position` is that warning's position, an
+ * {@link AstmPosition} on the record layer or an {@link AstmFramePosition} on the frame layer.
  *
  * **PHI:** the error carries a stable code + position only, never a field value.
  *
@@ -84,17 +96,17 @@ export type FatalCode = AstmFatalCode;
  * ```ts
  * import { parseAstmRecords, AstmParseError } from "@cosyte/astm";
  * try {
- *   parseAstmRecords("P|1");
+ *   parseAstmRecords("H|\\^&\rZ|1\r", { strict: true });
  * } catch (err) {
- *   if (err instanceof AstmParseError && err.code === "ASTM_RECORD_NO_HEADER") {
- *     // err.position is available; err carries no field value
+ *   if (err instanceof AstmParseError && err.code === "ASTM_RECORD_UNKNOWN_TYPE") {
+ *     // err.position.recordIndex is 1; err carries no field value
  *   }
  * }
  * ```
  */
 export class AstmParseError extends Error {
-  public readonly code: AstmFatalCode;
-  public readonly position: AstmPosition;
+  public readonly code: AstmParseErrorCode;
+  public readonly position: AstmPosition | AstmFramePosition;
 
   /**
    * Construct a new `AstmParseError`. Both fields are required so every thrower
@@ -102,7 +114,11 @@ export class AstmParseError extends Error {
    *
    * @internal
    */
-  public constructor(code: AstmFatalCode, message: string, position: AstmPosition) {
+  public constructor(
+    code: AstmParseErrorCode,
+    message: string,
+    position: AstmPosition | AstmFramePosition,
+  ) {
     super(message);
     this.name = "AstmParseError";
     this.code = code;

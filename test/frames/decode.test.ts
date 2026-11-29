@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmFrameStrictError,
   AstmParseError,
   ASTM_FATAL_CODES,
   FRAME_WARNING_CODES,
   computeChecksum,
   decodeAstmFrames,
 } from "../../src/index.js";
+import { STRICT_REJECTION, strictRejection } from "../_helpers/strict.js";
 
 import {
   bytesOf,
@@ -228,18 +228,13 @@ describe("decodeAstmFrames: modes and empties", () => {
     }
   });
 
-  it("strict mode throws AstmFrameStrictError carrying the deviations", () => {
+  it("strict mode throws AstmParseError at the first deviation, with its code and position", () => {
     const bytes = stream(frame("R|1|x\r", { fn: 1, forceChecksum: 0x00 }));
-    expect(() => decodeAstmFrames(bytes, { strict: true })).toThrowError(AstmFrameStrictError);
-    try {
-      decodeAstmFrames(bytes, { strict: true });
-    } catch (err) {
-      expect(err instanceof AstmFrameStrictError).toBe(true);
-      if (err instanceof AstmFrameStrictError) {
-        expect(err.warnings.length).toBeGreaterThan(0);
-        expect(err.warnings[0]?.code).toBe(FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
-      }
-    }
+    expect(() => decodeAstmFrames(bytes, { strict: true })).toThrowError(STRICT_REJECTION);
+    const err = strictRejection(() => decodeAstmFrames(bytes, { strict: true }));
+    const lenient = decodeAstmFrames(bytes).warnings[0];
+    expect(err.code).toBe(FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
+    expect(err.position).toEqual(lenient?.position);
   });
 
   it("strict mode passes a clean stream through unchanged", () => {

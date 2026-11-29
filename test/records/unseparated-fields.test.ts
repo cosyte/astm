@@ -30,7 +30,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmStrictError,
   SAFETY_CRITICAL_CODES,
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
@@ -41,6 +40,7 @@ import {
   results,
   serializeAstmRecords,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 const unseparated = (raw: string): number =>
@@ -99,7 +99,7 @@ describe("a record the delimiters in force cannot split is reported", () => {
   it("strict mode refuses it: a collapsed record is not a stream to accept quietly", () => {
     expect(() =>
       parseAstmRecords("H|\\^&\rR*1*:::688*99.9*mmol/L**H**F\rL|1|N\r", { strict: true }),
-    ).toThrow(AstmStrictError);
+    ).toThrow(STRICT_REJECTION);
   });
 });
 
@@ -293,7 +293,7 @@ describe("no profile may tolerate it", () => {
       expect(parseAstmRecords(raw, { profile }).warnings.map((w) => w.code)).toEqual([
         ASTM_WARNING_CODES.ASTM_RECORD_FIELDS_UNSEPARATED,
       ]);
-      expect(() => parseAstmRecords(raw, { strict: true, profile })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(raw, { strict: true, profile })).toThrow(STRICT_REJECTION);
     }
   });
 });

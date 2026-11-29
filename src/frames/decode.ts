@@ -28,7 +28,6 @@ import {
   STX,
 } from "./constants.js";
 import { computeChecksum, parseChecksumHex } from "./checksum.js";
-import { AstmFrameStrictError } from "./errors.js";
 import {
   frameBadChecksum,
   frameOversize,
@@ -56,7 +55,8 @@ import type {
  * @param options - Decode options; lenient unless `strict` is set.
  * @returns The decoded frames, the reassembled trusted record bytes, and any warnings.
  * @throws {@link AstmParseError} with `ASTM_EMPTY_INPUT` when `bytes` is empty (both modes).
- * @throws {@link AstmFrameStrictError} when `strict` is set and any deviation occurred.
+ * @throws {@link AstmParseError} when `strict` is set, at the first frame deviation, with that
+ *   warning's code and frame position.
  * @example
  * ```ts
  * import { decodeAstmFrames } from "@cosyte/astm";
@@ -217,8 +217,14 @@ export function decodeAstmFrames(
     warnings.push(frameUnterminated({ byteOffset: n }));
   }
 
-  if (options.strict === true && warnings.length > 0) {
-    throw new AstmFrameStrictError(warnings);
+  // The first deviation in stream order is thrown, with its own code and position.
+  const first = warnings[0];
+  if (options.strict === true && first !== undefined) {
+    throw new AstmParseError(
+      first.code,
+      `Strict mode rejected a frame deviation: ${first.message}`,
+      first.position,
+    );
   }
 
   return freezeResult({ records, frames, warnings });

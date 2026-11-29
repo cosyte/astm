@@ -81,36 +81,11 @@ import type {
 } from "./types.js";
 
 /**
- * Thrown by {@link parseAstmRecords} in `strict` mode when the lenient parser
- * would otherwise have accumulated one or more Tier-2 warnings. Carries the
- * warnings (code + position, never a value) so a caller can see every deviation.
- *
- * @example
- * ```ts
- * import { parseAstmRecords, AstmStrictError } from "@cosyte/astm";
- * try {
- *   parseAstmRecords("H|\\^&\rZ|1\r", { strict: true });
- * } catch (err) {
- *   if (err instanceof AstmStrictError) err.warnings.length; // >= 1
- * }
- * ```
- */
-export class AstmStrictError extends Error {
-  public readonly warnings: readonly AstmRecordWarning[];
-  /** @internal */
-  public constructor(warnings: readonly AstmRecordWarning[]) {
-    super(`Strict mode: ${String(warnings.length)} tolerated deviation(s) rejected.`);
-    this.name = "AstmStrictError";
-    this.warnings = warnings;
-  }
-}
-
-/**
  * Parse an ASTM/CLSI-LIS02 record stream into an immutable {@link AstmMessage}.
  *
  * The stream is a sequence of records separated by `CR` (with `LF`/`CRLF`
  * tolerated); the first record must be an `H` header, which declares the
- * delimiters. Lenient by default: set `strict` to reject any tolerated deviation.
+ * delimiters. Lenient by default: set `strict` to throw at the first tolerated deviation.
  *
  * **Several messages in one stream.** A message runs `H` … `L`, so a stream may carry
  * more than one, and each `H` declares the delimiters for the records that follow it.
@@ -129,7 +104,9 @@ export class AstmStrictError extends Error {
  * @returns The parsed, deeply-frozen message.
  * @throws {@link AstmParseError} on a Tier-3 fatal (`ASTM_EMPTY_INPUT`,
  *   `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`).
- * @throws {@link AstmStrictError} when `strict` is set and a deviation occurs.
+ * @throws {@link AstmParseError} when `strict` is set, at the first warning the lenient parse would
+ *   have recorded, with that warning's code and position. A warning a profile expected
+ *   (`PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
  * @example
  * ```ts
  * import { parseAstmRecords, results } from "@cosyte/astm";
@@ -237,10 +214,16 @@ export function parseAstmRecords(
 
   // Strict mode escalates only the deviations that were NOT expected by a profile:
   // an expected PROFILE_QUIRK_APPLIED is known and benign, so it is recorded, not thrown.
+  // The first one in emission order is thrown, with its own code and position: a strict caller
+  // narrows on one typed `code` rather than reading a list.
   if (options.strict === true) {
-    const escalating = finalWarnings.filter((w) => w.expected !== true);
-    if (escalating.length > 0) {
-      throw new AstmStrictError(escalating);
+    const first = finalWarnings.find((w) => w.expected !== true);
+    if (first !== undefined) {
+      throw new AstmParseError(
+        first.code,
+        `Strict mode rejected a tolerated deviation: ${first.message}`,
+        first.position,
+      );
     }
   }
 

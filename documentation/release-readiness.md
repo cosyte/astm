@@ -97,7 +97,7 @@ Since the `v0.1.0` tag `src/index.ts` has changed only in the value of `VERSION`
 writes, and in that constant's doc comment, so the enumeration below is the one `0.1.0` certified,
 and the test grades it against this branch's entry point, not against that tag.
 
-Counts: **122 values, 104 types, 226 identifiers**. The enumeration below is compared against the
+Counts: **120 values, 105 types, 225 identifiers**. The enumeration below is compared against the
 entry point by `test/scripts/release-readiness.test.ts`, which names every added and every removed
 identifier when the two differ, so this list cannot go stale in silence.
 
@@ -112,7 +112,6 @@ Declared in the entry point itself:
 From `./records/parse.js`:
 
 - `parseAstmRecords`
-- `AstmStrictError`
 - `attachComments`
 
 From `./records/serialize.js`:
@@ -305,10 +304,6 @@ From `./frames/checksum.js`:
 - `toChecksumHex`
 - `parseChecksumHex`
 
-From `./frames/errors.js`:
-
-- `AstmFrameStrictError`
-
 From `./frames/warnings.js`:
 
 - `FRAME_WARNING_CODES`
@@ -385,6 +380,7 @@ From `./records/types.js`:
 From `./common/errors.js`:
 
 - `AstmFatalCode`
+- `AstmParseErrorCode`
 - `FatalCode`
 
 From `./common/warnings.js`:

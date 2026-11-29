@@ -89,9 +89,9 @@ export interface DecodeAstmFramesResult {
  */
 export interface FrameOptions {
   /**
-   * When `true`, escalate any tolerated frame deviation (bad checksum, sequence
-   * gap, unterminated, oversize) to a thrown {@link AstmFrameStrictError} instead
-   * of accumulating a warning. Off by default.
+   * When `true`, throw an `AstmParseError` at the first tolerated frame deviation
+   * (bad checksum, sequence gap, unterminated, oversize), with that warning's code
+   * and frame position, instead of accumulating a warning. Off by default.
    */
   readonly strict?: boolean;
 }

@@ -48,8 +48,8 @@ Returned on `msg.warnings` by `parseAstmRecords`, each with a record position an
 ## Frame warnings: `FRAME_WARNING_CODES`
 
 Returned by `decodeAstmFrames` and on `frameWarnings` from `parseFramedAstm`, each with a frame
-number and byte offset. With `{ strict: true }` they are thrown together as an
-`AstmFrameStrictError`.
+number and byte offset. With `{ strict: true }` the first one is thrown as an `AstmParseError`
+carrying its code.
 
 | Code                                                                 | Meaning                                                                                                  |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -128,7 +128,9 @@ about each.
 
 ## Errors from strict mode
 
-`{ strict: true }` turns warnings into thrown errors that carry them all: `AstmStrictError` from
-`parseAstmRecords` (record warnings) and `AstmFrameStrictError` from the frame decoder (frame
-warnings). `AstmProfileDefinitionError` is thrown by `defineAstmProfile` for a profile that breaks a
+`{ strict: true }` throws an `AstmParseError` at the first warning, from `parseAstmRecords` (a
+record warning) and from the frame decoder (a frame warning). Its `code` is that warning's code and
+its `position` is that warning's position, so the error's code type,
+[`AstmParseErrorCode`](./api/README.md#astmparseerrorcode), covers the fatal codes and both warning
+registries. `AstmProfileDefinitionError` is thrown by `defineAstmProfile` for a profile that breaks a
 rule, such as tolerating a code the safety gate refuses.

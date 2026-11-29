@@ -34,7 +34,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmStrictError,
   CANONICAL_DELIMITERS,
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
@@ -48,6 +47,7 @@ import {
   splitEscapeAware,
   tokenizeHeader,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 const D = CANONICAL_DELIMITERS;
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
@@ -313,7 +313,7 @@ describe("the safety gate: this one is tolerable, and the reason is a property o
 
   it("strict refuses an untolerated one, and accepts it once a profile expects it", () => {
     expect(() => parseAstmRecords(RESULT_WITH_LONE_ESCAPE, { strict: true })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
     const profile = defineAstmProfile({
       name: "synthetic-vendor",

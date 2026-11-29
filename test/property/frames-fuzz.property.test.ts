@@ -20,12 +20,12 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 
 import {
-  AstmFrameStrictError,
   AstmParseError,
   ASTM_FATAL_CODES,
   FRAME_WARNING_CODES,
   decodeAstmFrames,
 } from "../../src/index.js";
+import { isStrictRejection } from "../_helpers/strict.js";
 
 import { checksumOf, def, frame, hex2 } from "../frames/_frame-builder.js";
 
@@ -187,7 +187,7 @@ describe("fuzz: strict mode only ever throws a sanctioned typed error", () => {
             try {
               decodeAstmFrames(bytes, { strict: true });
             } catch (err) {
-              if (err instanceof AstmFrameStrictError) return;
+              if (isStrictRejection(err)) return;
               if (err instanceof AstmParseError && err.code === ASTM_FATAL_CODES.ASTM_EMPTY_INPUT)
                 return;
               throw err;

@@ -44,7 +44,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ALL_ASTM_WARNING_CODES,
   AstmProfileDefinitionError,
-  AstmStrictError,
   SAFETY_CRITICAL_CODES,
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
@@ -59,6 +58,7 @@ import {
   type AnyAstmWarningCode,
   type AstmProfile,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 /**
  * Two messages. The first names a patient and carries one result; the second is result-only, the
@@ -157,7 +157,7 @@ describe("an unrecognized header re-merges two messages", () => {
     expect(msg.warnings.map((w) => w.code)).toEqual(MANGLED_CODES);
     // Both land on the record the stray byte made unreadable; neither identifies it as a header.
     for (const w of msg.warnings) expect(w.position).toMatchObject({ recordIndex: 5 });
-    expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(AstmStrictError);
+    expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(STRICT_REJECTION);
   });
 
   /**
@@ -208,7 +208,7 @@ describe("an unrecognized header re-merges two messages", () => {
     );
     // And strict mode refuses the collapse: the code is safety-critical, so no profile reaches it.
     expect(() => parseAstmRecords(`${first} H${second}`, { strict: true })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
   });
 
@@ -282,7 +282,9 @@ describe("the type letter has a second load-bearing reader: message classificati
       expect(parseAstmRecords(Q_MANGLED, { profile }).warnings.map((w) => w.code)).toEqual([
         ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
       ]);
-      expect(() => parseAstmRecords(Q_MANGLED, { strict: true, profile })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(Q_MANGLED, { strict: true, profile })).toThrow(
+        STRICT_REJECTION,
+      );
     }
   });
 });
@@ -375,7 +377,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       expect(msg.warnings.map((w) => w.toleratedCode)).not.toContain(
         ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE,
       );
-      expect(() => parseAstmRecords(MANGLED, { strict: true, profile })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(MANGLED, { strict: true, profile })).toThrow(STRICT_REJECTION);
     }
   });
 
@@ -408,7 +410,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       // The one the profile named is untouched: not re-badged, not marked expected.
       expect(msg.warnings.every((w) => w.expected === undefined)).toBe(true);
       expect(() => parseAstmRecords(MANGLED, { strict: true, profile: handAuthored })).toThrow(
-        AstmStrictError,
+        STRICT_REJECTION,
       );
     });
 
@@ -416,7 +418,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
       setDefaultAstmProfile(handAuthored);
       const msg = parseAstmRecords(MANGLED);
       expect(msg.warnings.map((w) => w.code)).toEqual(MANGLED_CODES);
-      expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(AstmStrictError);
+      expect(() => parseAstmRecords(MANGLED, { strict: true })).toThrow(STRICT_REJECTION);
     });
 
     it("still downgrades the codes it is genuinely allowed to, so the guard is not a blanket", () => {

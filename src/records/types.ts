@@ -537,8 +537,8 @@ export interface AstmMessage {
  */
 export interface AstmParseOptions {
   /**
-   * When `true`, escalate any Tier-2 deviation to a thrown {@link AstmStrictError}
-   * instead of accumulating a warning. Off by default. A deviation a profile
+   * When `true`, throw an `AstmParseError` at the first Tier-2 deviation, with that
+   * warning's code and position, instead of accumulating a warning. Off by default. A deviation a profile
    * *expected* (a `PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
    * benign, and still recorded.
    */

@@ -20,11 +20,11 @@ import fc from "fast-check";
 
 import {
   AstmParseError,
-  AstmStrictError,
   ASTM_FATAL_CODES,
   ASTM_WARNING_CODES,
   parseAstmRecords,
 } from "../../src/index.js";
+import { isStrictRejection } from "../_helpers/strict.js";
 
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
@@ -146,7 +146,7 @@ describe("fuzz: strict mode only ever throws a sanctioned typed error", () => {
             try {
               parseAstmRecords(raw, { strict: true });
             } catch (err) {
-              if (err instanceof AstmStrictError) return;
+              if (isStrictRejection(err)) return;
               assertSanctionedLenient(err);
             }
           });

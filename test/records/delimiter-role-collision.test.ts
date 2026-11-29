@@ -35,7 +35,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   AstmSerializeError,
-  AstmStrictError,
   CANONICAL_DELIMITERS,
   defineAstmProfile,
   hasCollidingRoles,
@@ -45,6 +44,7 @@ import {
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection, STRICT_REJECTION } from "../_helpers/strict.js";
 
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 
@@ -138,7 +138,7 @@ describe("a declaration naming one character in two roles is reported", () => {
         strict: true,
         profile: vendorSetProfile,
       }),
-    ).toThrow(AstmStrictError);
+    ).toThrow(STRICT_REJECTION);
   });
 
   it("is not tolerable, and the warning it used to hide behind is", () => {
@@ -263,7 +263,7 @@ describe("the sweep: every resolvable declaration over the committed alphabet", 
             try {
               parseAstmRecords(raw, { strict: true, profile: vendorSetProfile });
             } catch (err) {
-              if (!(err instanceof AstmStrictError)) throw err;
+              if (!isStrictRejection(err)) throw err;
               accepted = false;
             }
             if (accepted) {

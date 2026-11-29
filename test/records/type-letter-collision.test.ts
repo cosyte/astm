@@ -29,7 +29,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   AstmSerializeError,
-  AstmStrictError,
   defineAstmProfile,
   encodeComponent,
   parseAstmRecords,
@@ -41,6 +40,7 @@ import {
   type AstmRecord,
   type Delimiters,
 } from "../../src/index.js";
+import { STRICT_REJECTION } from "../_helpers/strict.js";
 
 const CANONICAL: Delimiters = { field: "|", repeat: "\\", component: "^", escape: "&" };
 
@@ -286,7 +286,7 @@ describe("the SILENT branch the defect record did not have: the record re-reads 
         strict: true,
         profile: vendorNonCanonical,
       }),
-    ).toThrow(AstmStrictError);
+    ).toThrow(STRICT_REJECTION);
   });
 
   it("is now refused before any bytes are written", () => {
@@ -433,7 +433,7 @@ describe("what the guard does NOT reach, pinned so it is not read as wider", () 
       parseAstmRecords(emitted, { strict: true, profile: vendorNonCanonical }),
     ).not.toThrow();
     expect(() => parseAstmRecords(emitted, { strict: true, profile: null })).toThrow(
-      AstmStrictError,
+      STRICT_REJECTION,
     );
   });
 });

@@ -578,7 +578,7 @@ export interface AstmRecordWarning {
   /**
    * `true` when an active vendor {@link AstmProfile} *expected* this deviation and re-badged it as a
    * {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}. An `expected` warning does **not** escalate to a
-   * thrown `AstmStrictError` in strict mode (the whole point of the profile is that this deviation is
+   * thrown `AstmParseError` in strict mode (the whole point of the profile is that this deviation is
    * known and benign): it is still recorded, so nothing is hidden. Absent on an untolerated warning.
    */
   readonly expected?: boolean;

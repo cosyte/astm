@@ -36,7 +36,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   astmProfiles,
-  AstmStrictError,
   defineAstmProfile,
   parseAstmRecords,
   results,
@@ -45,6 +44,7 @@ import {
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection, STRICT_REJECTION, strictRejection } from "../_helpers/strict.js";
 
 const codes = (raw: string): string[] => parseAstmRecords(raw).warnings.map((w) => w.code);
 
@@ -87,14 +87,16 @@ describe("the measured fixture: a swallowed field separator", () => {
   it("is refused under the shipped referenceCorpus profile in strict mode", () => {
     expect(() =>
       parseAstmRecords(SWALLOWED, { strict: true, profile: astmProfiles.referenceCorpus }),
-    ).toThrow(AstmStrictError);
-    try {
-      parseAstmRecords(SWALLOWED, { strict: true, profile: astmProfiles.referenceCorpus });
-    } catch (err) {
-      const escalating = (err as AstmStrictError).warnings.map((x) => x.code);
-      // The tolerated one is re-badged and does not escalate; the new one does.
-      expect(escalating).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE]);
-    }
+    ).toThrow(STRICT_REJECTION);
+    const err = strictRejection(() =>
+      parseAstmRecords(SWALLOWED, { strict: true, profile: astmProfiles.referenceCorpus }),
+    );
+    expect(err.code).toBe(ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE);
+    const escalating = parseAstmRecords(SWALLOWED, { profile: astmProfiles.referenceCorpus })
+      .warnings.filter((w) => w.expected !== true)
+      .map((w) => w.code);
+    // The tolerated one is re-badged and does not escalate; the new one does.
+    expect(escalating).toEqual([ASTM_WARNING_CODES.ASTM_RECORD_DELIMITER_SWALLOWED_BY_ESCAPE]);
   });
 
   it("keeps the tolerable code tolerable and the new one out of reach of a profile", () => {
@@ -145,7 +147,7 @@ describe("the sweep over the committed body alphabet", () => {
         parseAstmRecords(raw, { strict: true, profile: astmProfiles.referenceCorpus });
         accepted.push(body);
       } catch (err) {
-        if (!(err instanceof AstmStrictError)) throw err;
+        if (!isStrictRejection(err)) throw err;
       }
     }
     // Three of twelve, enumerated: the field, repeat and component roles of the canonical set.

@@ -70,7 +70,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AstmStrictError,
   defineAstmProfile,
   parseAstmRecords,
   patient,
@@ -80,6 +79,7 @@ import {
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
 } from "../../src/index.js";
+import { isStrictRejection } from "../_helpers/strict.js";
 
 const SHIFT = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS;
 const TRUNCATED = ASTM_WARNING_CODES.ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD;
@@ -118,7 +118,7 @@ const acceptedUnderMaximalTolerance = (raw: string): boolean => {
     parseAstmRecords(raw, { strict: true, profile: maximalTolerance });
     return true;
   } catch (err) {
-    if (err instanceof AstmStrictError) return false;
+    if (isStrictRejection(err)) return false;
     throw err;
   }
 };

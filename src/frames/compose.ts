@@ -47,8 +47,8 @@ export interface FramedAstmResult {
  * @returns The parsed message plus the frame-layer detail.
  * @throws {@link AstmParseError} `ASTM_EMPTY_INPUT` when the stream is empty, or when no
  *   trusted records could be reassembled (nothing to parse).
- * @throws {@link AstmFrameStrictError} / {@link AstmStrictError} in `strict` mode on
- *   a frame or record deviation, respectively.
+ * @throws {@link AstmParseError} in `strict` mode at the first frame deviation, or else at the
+ *   first record deviation, with that warning's code and position.
  * @example
  * ```ts
  * import { parseFramedAstm } from "@cosyte/astm";

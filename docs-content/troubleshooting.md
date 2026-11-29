@@ -37,8 +37,9 @@ instead. [Handle warnings and fail fast](./handle-warnings.md) shows both.
 Only the fatal conditions in `ASTM_FATAL_CODES` throw in lenient mode: an empty input
 (`ASTM_EMPTY_INPUT`), a stream that does not start with a header (`ASTM_RECORD_NO_HEADER`), and a first
 header that cannot declare its delimiters (`ASTM_RECORD_UNDECLARED_DELIMITERS`). Each is an
-`AstmParseError`. In `{ strict: true }` mode, any tolerated deviation throws too, as an
-`AstmStrictError`. Catch and inspect the error's code to tell them apart.
+`AstmParseError`. In `{ strict: true }` mode, the first tolerated deviation throws too, as an
+`AstmParseError` carrying that warning's code. Catch and inspect the error's code to tell them
+apart: a code in `ASTM_FATAL_CODES` is a fatal.
 
 ## An accessor threw `AstmAmbiguousStreamError`
 
@@ -372,7 +373,7 @@ header terminates itself one character short and is refused outright.
 
 The frame layer validates every modulo-256 checksum and tracks the frame-number sequence. A
 bad-checksum frame is flagged `trusted: false` and **never merged** into a record (a warning in
-lenient mode, a thrown `AstmFrameStrictError` in strict); a sequence gap is warned and **never
+lenient mode, a thrown `AstmParseError` with that code in strict); a sequence gap is warned and **never
 silently bridged**. Read `frameWarnings` from `parseFramedAstm`: each carries a frame number and byte
 offset, never the record bytes.
 

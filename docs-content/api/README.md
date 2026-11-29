@@ -222,65 +222,15 @@ Index of the offending record within the input, when applicable.
 
 ***
 
-### AstmFrameStrictError
-
-Thrown by [decodeAstmFrames](#decodeastmframes) in `strict` mode when the lenient codec would
-otherwise have accumulated one or more frame warnings (a bad checksum, a
-sequence gap, an unterminated frame, or an oversize frame). Carries every
-warning (code + position, never the frame's record bytes) so a caller can see
-each deviation.
-
-#### Example
-
-```ts
-import { decodeAstmFrames, AstmFrameStrictError } from "@cosyte/astm";
-try {
-  decodeAstmFrames(someFramedBytes, { strict: true });
-} catch (err) {
-  if (err instanceof AstmFrameStrictError) err.warnings.length; // >= 1
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new AstmFrameStrictError**(`warnings`): [`AstmFrameStrictError`](#astmframestricterror)
-
-**`Internal`**
-
-###### Parameters
-
-###### warnings
-
-readonly [`AstmFrameWarning`](#astmframewarning)[]
-
-###### Returns
-
-[`AstmFrameStrictError`](#astmframestricterror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### warnings
-
-> `readonly` **warnings**: readonly [`AstmFrameWarning`](#astmframewarning)[]
-
-***
-
 ### AstmParseError
 
-Thrown by [parseAstmRecords](#parseastmrecords) when the input violates one of the Tier-3
-unrecoverable structural rules (empty input, no leading `H`, or an `H` that
-cannot declare its delimiters). Carries positional context so consumers can
-log an actionable error.
+Thrown by [parseAstmRecords](#parseastmrecords), [decodeAstmFrames](#decodeastmframes) and [parseFramedAstm](#parseframedastm): on a
+Tier-3 fatal (empty input, no leading `H`, or an `H` that cannot declare its delimiters) in every
+mode, and, when `strict` is set, at the first warning the lenient parse would have recorded.
+
+Narrow on `code`. A fatal carries a code from [ASTM\_FATAL\_CODES](#astm_fatal_codes); a strict-mode rejection
+carries the code of the warning it rejected, and its `position` is that warning's position, an
+[AstmPosition](#astmposition) on the record layer or an [AstmFramePosition](#astmframeposition) on the frame layer.
 
 **PHI:** the error carries a stable code + position only, never a field value.
 
@@ -289,10 +239,10 @@ log an actionable error.
 ```ts
 import { parseAstmRecords, AstmParseError } from "@cosyte/astm";
 try {
-  parseAstmRecords("P|1");
+  parseAstmRecords("H|\\^&\rZ|1\r", { strict: true });
 } catch (err) {
-  if (err instanceof AstmParseError && err.code === "ASTM_RECORD_NO_HEADER") {
-    // err.position is available; err carries no field value
+  if (err instanceof AstmParseError && err.code === "ASTM_RECORD_UNKNOWN_TYPE") {
+    // err.position.recordIndex is 1; err carries no field value
   }
 }
 ```
@@ -316,7 +266,7 @@ populates positional context and no PHI-bearing snippet is ever attached.
 
 ###### code
 
-[`AstmFatalCode`](#astmfatalcode)
+[`AstmParseErrorCode`](#astmparseerrorcode-1)
 
 ###### message
 
@@ -324,7 +274,7 @@ populates positional context and no PHI-bearing snippet is ever attached.
 
 ###### position
 
-[`AstmPosition`](#astmposition)
+[`AstmPosition`](#astmposition) \| [`AstmFramePosition`](#astmframeposition)
 
 ###### Returns
 
@@ -338,11 +288,11 @@ populates positional context and no PHI-bearing snippet is ever attached.
 
 ##### code
 
-> `readonly` **code**: [`AstmFatalCode`](#astmfatalcode)
+> `readonly` **code**: [`AstmParseErrorCode`](#astmparseerrorcode-1)
 
 ##### position
 
-> `readonly` **position**: [`AstmPosition`](#astmposition)
+> `readonly` **position**: [`AstmPosition`](#astmposition) \| [`AstmFramePosition`](#astmframeposition)
 
 ***
 
@@ -488,57 +438,6 @@ letter the set being emitted with would escape away.
 > `readonly` `optional` **recordIndex?**: `number`
 
 0-based ordinal of the record within the message, when known.
-
-***
-
-### AstmStrictError
-
-Thrown by [parseAstmRecords](#parseastmrecords) in `strict` mode when the lenient parser
-would otherwise have accumulated one or more Tier-2 warnings. Carries the
-warnings (code + position, never a value) so a caller can see every deviation.
-
-#### Example
-
-```ts
-import { parseAstmRecords, AstmStrictError } from "@cosyte/astm";
-try {
-  parseAstmRecords("H|\\^&\rZ|1\r", { strict: true });
-} catch (err) {
-  if (err instanceof AstmStrictError) err.warnings.length; // >= 1
-}
-```
-
-#### Extends
-
-- `Error`
-
-#### Constructors
-
-##### Constructor
-
-> **new AstmStrictError**(`warnings`): [`AstmStrictError`](#astmstricterror)
-
-**`Internal`**
-
-###### Parameters
-
-###### warnings
-
-readonly [`AstmRecordWarning`](#astmrecordwarning)[]
-
-###### Returns
-
-[`AstmStrictError`](#astmstricterror)
-
-###### Overrides
-
-`Error.constructor`
-
-#### Properties
-
-##### warnings
-
-> `readonly` **warnings**: readonly [`AstmRecordWarning`](#astmrecordwarning)[]
 
 ## Interfaces
 
@@ -989,7 +888,7 @@ The **first** header in the stream. A multi-header stream's later headers are in
 The vendor profile that was active for this parse, when one applied: its
 `name` and resolved `lineage` (attribution only; the profile object itself is
 not embedded). Absent when no profile applied. A profile that tolerated a
-deviation shows up as a `PROFILE_QUIRK_APPLIED` entry in [AstmMessage.warnings](#warnings-2), not
+deviation shows up as a `PROFILE_QUIRK_APPLIED` entry in [AstmMessage.warnings](#warnings), not
 here.
 
 ###### lineage
@@ -1061,7 +960,7 @@ At least one record's type letter was **not recognized** (an
 
 Any of them may have been a `Q`, which is why records that include one are classified
 `indeterminate` unless a `Q` was read outright. `ASTM_RECORD_UNKNOWN_TYPE` reports the same
-condition on [AstmMessage.warnings](#warnings-2).
+condition on [AstmMessage.warnings](#warnings).
 
 ##### isHostQueryRequest
 
@@ -1106,8 +1005,8 @@ single call. Omit to use the default, or no profile when none is registered.
 
 > `readonly` `optional` **strict?**: `boolean`
 
-When `true`, escalate any Tier-2 deviation to a thrown [AstmStrictError](#astmstricterror)
-instead of accumulating a warning. Off by default. A deviation a profile
+When `true`, throw an `AstmParseError` at the first Tier-2 deviation, with that
+warning's code and position, instead of accumulating a warning. Off by default. A deviation a profile
 *expected* (a `PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
 benign, and still recorded.
 
@@ -1371,7 +1270,7 @@ const w: AstmRecordWarning = {
 
 `true` when an active vendor [AstmProfile](#astmprofile) *expected* this deviation and re-badged it as a
 [ASTM\_WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied). An `expected` warning does **not** escalate to a
-thrown `AstmStrictError` in strict mode (the whole point of the profile is that this deviation is
+thrown `AstmParseError` in strict mode (the whole point of the profile is that this deviation is
 known and benign): it is still recorded, so nothing is hidden. Absent on an untolerated warning.
 
 ##### message
@@ -1981,9 +1880,9 @@ Options for [decodeAstmFrames](#decodeastmframes). Lenient by default (Postel's 
 
 > `readonly` `optional` **strict?**: `boolean`
 
-When `true`, escalate any tolerated frame deviation (bad checksum, sequence
-gap, unterminated, oversize) to a thrown [AstmFrameStrictError](#astmframestricterror) instead
-of accumulating a warning. Off by default.
+When `true`, throw an `AstmParseError` at the first tolerated frame deviation
+(bad checksum, sequence gap, unterminated, oversize), with that warning's code
+and frame position, instead of accumulating a warning. Off by default.
 
 ***
 
@@ -2445,7 +2344,7 @@ onto every annotation this catalog produces ([LivdAnnotation.catalogLoincVersion
 mapping can be reproduced later. It is **provenance the consumer declared**, never a statement
 that any LOINC was checked against it: nothing here validates a LOINC or a LOINC version.
 
-Declaring none is allowed and surfaces a value-free warning on [LivdCatalog.warnings](#warnings-5);
+Declaring none is allowed and surfaces a value-free warning on [LivdCatalog.warnings](#warnings-3);
 the catalog is still built and every answer is unchanged.
 
 ##### publicationVersion?
@@ -2486,7 +2385,7 @@ never per `no-vendor-code`/`no-code`, where no lookup happened at all.
 
 Per-record only. A warning about the CATALOG, such as one declaring no LOINC
 version, is raised where the catalog is defined and stays on
-[LivdCatalog.warnings](#warnings-5): it implicates no record, so it never joins this
+[LivdCatalog.warnings](#warnings-3): it implicates no record, so it never joins this
 stream and never changes its codes, its order or its length.
 
 ***
@@ -4115,6 +4014,17 @@ How the host-query flow classifies a set of records: one message's under
   or a query response before results are attached.
 - `indeterminate`: none of the above (e.g. header + terminator only). Not
   guessed into one of the other kinds.
+
+***
+
+### AstmParseErrorCode
+
+> **AstmParseErrorCode** = [`AstmFatalCode`](#astmfatalcode) \| [`AstmWarningCode`](#astmwarningcode) \| [`FrameWarningCode`](#framewarningcode)
+
+Every code an [AstmParseError](#astmparseerror) can carry: a fatal code from [ASTM\_FATAL\_CODES](#astm_fatal_codes), or,
+when `strict` is set, the code of the first warning the parse would have recorded (a record
+warning from [ASTM\_WARNING\_CODES](#astm_warning_codes), or a frame warning from `FRAME_WARNING_CODES` on the
+frame decoder).
 
 ***
 
@@ -7647,7 +7557,8 @@ The decoded frames, the reassembled trusted record bytes, and any warnings.
 
 #### Throws
 
-[AstmFrameStrictError](#astmframestricterror) when `strict` is set and any deviation occurred.
+[AstmParseError](#astmparseerror) when `strict` is set, at the first frame deviation, with that
+  warning's code and frame position.
 
 #### Example
 
@@ -7836,7 +7747,7 @@ Publication-level metadata is supplied beside the rows, and every element of it 
 optional, so the single-argument call keeps working exactly as it did. Each declared
 value is preserved verbatim and readable back off [LivdCatalog.publication](#publication);
 none of it is validated. Declaring no LOINC version is allowed and puts a value-free
-[AstmLivdCatalogWarning](#astmlivdcatalogwarning) on [LivdCatalog.warnings](#warnings-5): a nudge, never a
+[AstmLivdCatalogWarning](#astmlivdcatalogwarning) on [LivdCatalog.warnings](#warnings-3): a nudge, never a
 refusal, and no lookup answers differently because of it.
 
 The returned catalog is deeply frozen; nothing is mutated after construction.
@@ -9005,7 +8916,7 @@ Parse an ASTM/CLSI-LIS02 record stream into an immutable [AstmMessage](#astmmess
 
 The stream is a sequence of records separated by `CR` (with `LF`/`CRLF`
 tolerated); the first record must be an `H` header, which declares the
-delimiters. Lenient by default: set `strict` to reject any tolerated deviation.
+delimiters. Lenient by default: set `strict` to throw at the first tolerated deviation.
 
 **Several messages in one stream.** A message runs `H` … `L`, so a stream may carry
 more than one, and each `H` declares the delimiters for the records that follow it.
@@ -9046,7 +8957,9 @@ The parsed, deeply-frozen message.
 
 #### Throws
 
-[AstmStrictError](#astmstricterror) when `strict` is set and a deviation occurs.
+[AstmParseError](#astmparseerror) when `strict` is set, at the first warning the lenient parse would
+  have recorded, with that warning's code and position. A warning a profile expected
+  (`PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
 
 #### Example
 
@@ -9142,8 +9055,8 @@ The parsed message plus the frame-layer detail.
 
 #### Throws
 
-[AstmFrameStrictError](#astmframestricterror) / [AstmStrictError](#astmstricterror) in `strict` mode on
-  a frame or record deviation, respectively.
+[AstmParseError](#astmparseerror) in `strict` mode at the first frame deviation, or else at the
+  first record deviation, with that warning's code and position.
 
 #### Example
 
