@@ -195,6 +195,18 @@ describe("the ASTM field detector: the P record", () => {
     expect(detect("test/fixtures/c.astm", `${HEADER}\rC|1|L|${digits}|G\r`)).toEqual(["(ssn) ssn"]);
   });
 
+  it("reads a hex escape written with a lowercase x", () => {
+    const lower = ["123", "45", "6789"].join("&" + "x2d&");
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${lower}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("still reads the text as written where decoding joins an escape to a plain SSN", () => {
+    // Decoded, the escape before the SSN becomes a digit and the shape is lost: only the text as
+    // written holds it.
+    const joined = "&" + "X31&" + SSN;
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${joined}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
   it("finds no SSN in an escape that decodes to something else", () => {
     const notSsn = ["123", "45", "6789"].join("&" + "X2B&");
     expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${notSsn}|G\r`)).toEqual([]);
