@@ -53,6 +53,8 @@ const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 
 const SSN = ["123", "45", "6789"].join("-");
+/** The same SSN with each dash written as the ASTM hex escape for a hyphen (`X2D` between `&`s). */
+const ESCAPED_SSN = ["123", "45", "6789"].join("&" + "X2D&");
 const NON_TEST_EMAIL = "zorblax.quibbit@" + "invented-clinic.org";
 const UNDECLARED_SURNAME = "ZOR" + "BLAX";
 const UNDECLARED_GIVEN = "QUIB" + "BIT";
@@ -180,6 +182,22 @@ describe("the ASTM field detector: the P record", () => {
     expect(detect("test/fixtures/a.txt", text, { ids: [SSN, SSN.replace(/-/g, "")] })).toEqual([
       "(ssn) ssn",
     ]);
+  });
+
+  it("finds a dashed SSN whose dashes are written as ASTM hex escapes", () => {
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${ESCAPED_SSN}|G\r`)).toEqual([
+      "(ssn) ssn",
+    ]);
+    // With the escape delimiter the header declares, and with the digits escaped as well.
+    const bang = ESCAPED_SSN.replaceAll("&", "!");
+    expect(detect("test/fixtures/b.astm", `H|\\^!\rC|1|L|${bang}|G\r`)).toEqual(["(ssn) ssn"]);
+    const digits = "&" + "X3132332D34352D36373839&";
+    expect(detect("test/fixtures/c.astm", `${HEADER}\rC|1|L|${digits}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("finds no SSN in an escape that decodes to something else", () => {
+    const notSsn = ["123", "45", "6789"].join("&" + "X2B&");
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${notSsn}|G\r`)).toEqual([]);
   });
 
   it("returns only a place and a rule in each finding", () => {
@@ -352,6 +370,13 @@ describe("the command: exit codes and the floor", () => {
     expect(r.code, r.stderr).toBe(1);
     expect(r.stderr).toContain(SSN_HIT);
     expect(r.stderr).toContain(SSN_GUARD_HIT);
+  });
+
+  it("exits 1 on a dashed SSN written with ASTM escapes, naming the detector", () => {
+    const r = scanFile("escaped-ssn.astm", `${HEADER}\rC|1|L|${ESCAPED_SSN}|G\rL|1\r`);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain(SSN_GUARD_HIT);
+    expect(r.stdout + r.stderr).not.toContain(ESCAPED_SSN);
   });
 
   it("exits 1 on an email at a domain the allow-list does not declare", () => {

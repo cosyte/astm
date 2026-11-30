@@ -51,7 +51,8 @@ import type { AllowList, PhiDetector, PhiFinding, PhiRule } from "@cosyte/script
  *   is not declared `NAME` is a finding.
  * - `P-7`: the mother's maiden name, read the same way.
  * - `P-8`: the birthdate. A run of four or more digits that is not declared `DOB` is a finding.
- * - `(ssn)`: a dashed SSN shape anywhere in the file, with no allow-list clearing.
+ * - `(ssn)`: a dashed SSN shape anywhere in the file, with no allow-list clearing, read over the
+ *   text as written and again with its ASTM hex escapes decoded (`&X2D&` for the dash).
  *
  * WHAT COUNTS AS A RECORD. A segment that begins a line. In a source file the detector also reads
  * the escape-decoded text, split on line breaks and on the three quote characters, so a stream
@@ -200,12 +201,41 @@ function scanPatientLoci(
 }
 
 /**
+ * An ASTM hex escape: the escape delimiter, `X`, one or more pairs of hex digits, and the same
+ * delimiter again (`&X2D&` is a hyphen under the canonical `&`). Any punctuation character is
+ * taken as the delimiter, so an escape written under a header that declares another one is read
+ * too, whatever header the file holds.
+ */
+const ASTM_HEX_ESCAPE = /([^\w\s])[Xx]((?:[0-9A-Fa-f]{2})+)\1/g;
+
+/** The text with every ASTM hex escape replaced by the characters its hex pairs encode. */
+function decodeAstmHexEscapes(text: string): string {
+  return text.replace(ASTM_HEX_ESCAPE, (_match, _delimiter: string, hex: string) => {
+    let out = "";
+    for (let i = 0; i < hex.length; i += 2) {
+      out += String.fromCharCode(Number.parseInt(hex.slice(i, i + 2), 16));
+    }
+    return out;
+  });
+}
+
+const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
+
+/**
  * A dashed SSN shape anywhere in the text, whatever the allow-list declares. The engine's floor
  * clears a dashed value whose digits are declared `ID`; this repository's scanner never cleared a
  * dashed SSN, and this keeps that.
+ *
+ * ASTM writes a hyphen inside a field as a hex escape, so the shape is also looked for in the text
+ * with those escapes decoded. Both views are read, since decoding an escape that sits right
+ * before or after a plain SSN can join it to a neighbor and hide it from the second view. A plain
+ * SSN in a file that also holds an escape is therefore reported once per view.
  */
 function scanDashedSsn(text: string, add: (place: Place, rule: PhiRule) => void): void {
-  for (const _match of text.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) add("(ssn)", "ssn");
+  for (const _match of text.matchAll(DASHED_SSN)) add("(ssn)", "ssn");
+  const decoded = decodeAstmHexEscapes(text);
+  if (decoded === text) return;
+  for (const _match of decoded.matchAll(DASHED_SSN)) add("(ssn)", "ssn");
 }
 
 /**
