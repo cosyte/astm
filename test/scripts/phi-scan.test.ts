@@ -58,6 +58,7 @@ const UNDECLARED_SURNAME = "ZOR" + "BLAX";
 const UNDECLARED_GIVEN = "QUIB" + "BIT";
 const UNDECLARED_MAIDEN = "FEN" + "WOBBLE";
 const UNDECLARED_DOB = "9999" + "1231";
+const UNDECLARED_TWO_CHARACTER = "Z" + "Q";
 
 /** A finding as the command prints it: the place, then the engine's sentence for the rule. */
 const NAME_REASON = "person name not declared synthetic in the allow-list, detector astm-patient";
@@ -159,6 +160,13 @@ describe("the ASTM field detector: the P record", () => {
   it("does not read a one-character component or one holding a template placeholder", () => {
     const stream = `${HEADER}\rP|1|A|B||X^\${surname}^Y||20200101|F\r`;
     expect(detect("test/fixtures/a.astm", stream, { dobs: ["20200101"] })).toEqual([]);
+  });
+
+  it("reads a two-character component, the shortest it reads", () => {
+    const stream = `${HEADER}\rP|1|A|B||${UNDECLARED_TWO_CHARACTER}^JANE||20200101|F\r`;
+    expect(detect("test/fixtures/a.astm", stream, { names: ["JANE"], dobs: ["20200101"] })).toEqual(
+      ["P-6 name"],
+    );
   });
 
   it("does not read a line that starts with P but has no sequence number", () => {
@@ -429,6 +437,16 @@ describe("the command: scope", () => {
     expect(r.stderr).toContain("[phi-scan] HIT: docs-content/page.md");
     expect(r.stderr).toContain("other/data.txt");
     expect(r.stderr).not.toContain("test/notes/notes.md");
+  });
+
+  it("walks docs-content itself, so a page git does not track yet is read", () => {
+    const root = makeRepo();
+    // Written after the index was filled: only the walk of the docs-content root can open it.
+    writeFileSync(join(root, "docs-content", "untracked.md"), `# Page\n\n${VIOLATOR_STREAM}`);
+
+    const r = runIn(root, []);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("[phi-scan] HIT: docs-content/untracked.md");
   });
 
   it("scans the repository it belongs to, whatever directory it is run from", () => {
