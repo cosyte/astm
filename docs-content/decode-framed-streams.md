@@ -103,5 +103,5 @@ lenient mode they are warnings; with `{ strict: true }` the first of them is thr
   [`decodeAstmFrames`](./api/README.md#decodeastmframes) and
   [`parseFramedAstm`](./api/README.md#parseframedastm)
 - [`AstmFrame`](./api/README.md#astmframe) and
-  [`FRAME_WARNING_CODES`](./api/README.md#frame_warning_codes)
+  [`ASTM_FRAME_WARNING_CODES`](./api/README.md#astm_frame_warning_codes)
 - [Drive the LTP receiver over your own connection](./drive-the-ltp-receiver.md)

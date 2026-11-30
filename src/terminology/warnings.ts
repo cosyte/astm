@@ -12,7 +12,7 @@
  * warning carries a stable code and a message that is a **constant**, and
  * **never** a field value, a reported code or any text the consumer stored in
  * their catalog. Consumers compare `warning.code ===
- * LIVD_WARNING_CODES.<CODE>`; renaming a code is a **breaking change**.
+ * ASTM_LIVD_WARNING_CODES.<CODE>`; renaming a code is a **breaking change**.
  *
  * **Two shapes, by what the warning is about.** A warning about a RECORD carries
  * positional context ({@link AstmPosition}) and is an {@link AstmLivdWarning}: one
@@ -39,11 +39,11 @@ import type { AstmPosition } from "../common/position.js";
  *
  * @example
  * ```ts
- * import { LIVD_WARNING_CODES } from "@cosyte/astm";
- * LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE; // "ASTM_LIVD_UNMAPPED_CODE"
+ * import { ASTM_LIVD_WARNING_CODES } from "@cosyte/astm";
+ * ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE; // "ASTM_LIVD_UNMAPPED_CODE"
  * ```
  */
-export const LIVD_WARNING_CODES = {
+export const ASTM_LIVD_WARNING_CODES = {
   /**
    * A record carried a vendor/local test code, but the consumer-supplied LIVD catalog held **no**
    * entry for it. The code stays surfaced verbatim and the mapping is `unmapped`: a LOINC is
@@ -68,12 +68,20 @@ export const LIVD_WARNING_CODES = {
 } as const;
 
 /**
- * Discriminant type for every code in {@link LIVD_WARNING_CODES}, the per-record
+ * Discriminant type for every code in {@link ASTM_LIVD_WARNING_CODES}, the per-record
  * codes and the catalog-level one alike. Narrowing by this code lets consumers
  * write exhaustive `switch` blocks against the registry. It tracks the registry
- * exactly, so `Object.values(LIVD_WARNING_CODES)` stays a snapshot of this type.
+ * exactly, so `Object.values(ASTM_LIVD_WARNING_CODES)` stays a snapshot of this type.
  */
-export type LivdWarningCode = (typeof LIVD_WARNING_CODES)[keyof typeof LIVD_WARNING_CODES];
+export type LivdWarningCode =
+  (typeof ASTM_LIVD_WARNING_CODES)[keyof typeof ASTM_LIVD_WARNING_CODES];
+
+/**
+ * The earlier name of {@link ASTM_LIVD_WARNING_CODES}: the same object, kept for one minor release.
+ *
+ * @deprecated Use {@link ASTM_LIVD_WARNING_CODES}. This name is removed in the next minor release.
+ */
+export const LIVD_WARNING_CODES = ASTM_LIVD_WARNING_CODES;
 
 /**
  * A single terminology (LIVD) warning: a stable code, a value-free human-readable
@@ -110,7 +118,7 @@ export interface AstmLivdWarning {
  */
 export function livdUnmappedCode(position: AstmPosition): AstmLivdWarning {
   return {
-    code: LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE,
+    code: ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE,
     message: "Reported test code had no LIVD mapping, surfaced unmapped, never a guessed LOINC.",
     position,
   };
@@ -130,7 +138,7 @@ export function livdUnmappedCode(position: AstmPosition): AstmLivdWarning {
  */
 export function livdAmbiguousMapping(position: AstmPosition): AstmLivdWarning {
   return {
-    code: LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING,
+    code: ASTM_LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING,
     message:
       "Reported test code mapped to multiple distinct LOINCs, surfaced ambiguous, never one guessed.",
     position,
@@ -218,7 +226,7 @@ const CATALOG_NO_LOINC_VERSION_MESSAGE =
  */
 export interface AstmLivdCatalogWarning {
   /** Always `ASTM_LIVD_CATALOG_NO_LOINC_VERSION`. */
-  readonly code: typeof LIVD_WARNING_CODES.ASTM_LIVD_CATALOG_NO_LOINC_VERSION;
+  readonly code: typeof ASTM_LIVD_WARNING_CODES.ASTM_LIVD_CATALOG_NO_LOINC_VERSION;
   /**
    * Human-readable detail for logs. A **constant**: never a test code, a value, a LOINC, or any
    * text the consumer supplied. The catalog is named by the `catalog` field, not by this string.
@@ -245,7 +253,7 @@ export function livdCatalogMissingLoincVersion(
   catalog: LivdCatalogIdentity,
 ): AstmLivdCatalogWarning {
   return {
-    code: LIVD_WARNING_CODES.ASTM_LIVD_CATALOG_NO_LOINC_VERSION,
+    code: ASTM_LIVD_WARNING_CODES.ASTM_LIVD_CATALOG_NO_LOINC_VERSION,
     message: CATALOG_NO_LOINC_VERSION_MESSAGE,
     catalog,
   };

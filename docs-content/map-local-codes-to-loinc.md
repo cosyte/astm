@@ -182,4 +182,4 @@ whose `loinc` is an empty string is treated as a miss.
 - [`LivdCatalog`](./api/README.md#livdcatalog), [`LivdMapping`](./api/README.md#livdmapping),
   [`LivdAnnotation`](./api/README.md#livdannotation) and
   [`LivdPublication`](./api/README.md#livdpublication)
-- [`LIVD_WARNING_CODES`](./api/README.md#livd_warning_codes)
+- [`ASTM_LIVD_WARNING_CODES`](./api/README.md#astm_livd_warning_codes)

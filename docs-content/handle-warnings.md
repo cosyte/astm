@@ -26,8 +26,8 @@ needsReview; // => true
 warnings[0]?.position; // => { recordIndex: 1, recordType: "R", fieldIndex: 5 }
 ```
 
-The record layer's codes are in `ASTM_WARNING_CODES`; the frame decoder's in `FRAME_WARNING_CODES`; the
-transport's in `LTP_WARNING_CODES`; and the LOINC mapping's in `LIVD_WARNING_CODES`. [Warning and
+The record layer's codes are in `ASTM_WARNING_CODES`; the frame decoder's in `ASTM_FRAME_WARNING_CODES`; the
+transport's in `ASTM_LTP_WARNING_CODES`; and the LOINC mapping's in `ASTM_LIVD_WARNING_CODES`. [Warning and
 error codes](./warning-codes.md) lists every one.
 
 Two codes deserve a branch of their own on any real feed: `ASTM_RECORD_UNKNOWN_TYPE`, which can mean
@@ -85,7 +85,7 @@ refused; // => "ASTM_RECORD_UNITS_ABSENT"
 
 The frame decoder takes the same option and throws the same `AstmParseError` at its first frame
 warning, with a frame position (a frame number and a byte offset). A warning a vendor
-profile expects is re-badged `PROFILE_QUIRK_APPLIED` and does not stop a strict parse, but no profile
+profile expects is re-badged `ASTM_PROFILE_QUIRK_APPLIED` and does not stop a strict parse, but no profile
 can do that for a code that could cost you a value: [Write a vendor
 profile](./guides-vendor-profiles.md#the-profile-safety-gate) explains the safety gate. Ask
 `isSafetyCriticalCode(code)` when you need the answer for one code.

@@ -525,14 +525,14 @@ export const ASTM_WARNING_CODES = {
   /**
    * The downgraded form an active vendor {@link AstmProfile} produces from a deviation it *expects*
    * (see `src/profiles/`). The original warning is **never dropped**: its code moves to
-   * {@link AstmRecordWarning.toleratedCode}, the warning is re-badged `PROFILE_QUIRK_APPLIED` with
+   * {@link AstmRecordWarning.toleratedCode}, the warning is re-badged `ASTM_PROFILE_QUIRK_APPLIED` with
    * `expected: true` and the tolerating profile named, so a consumer can filter known, grounded noise
    * while the fact of the deviation, and where it was, survives. A profile can only ever reach this
    * path for a **non-safety-critical** code (enforced at profile-definition time); a safety-critical
    * deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
    * warning) can **never** be tolerated, so it can never be re-badged here.
    */
-  PROFILE_QUIRK_APPLIED: "PROFILE_QUIRK_APPLIED",
+  ASTM_PROFILE_QUIRK_APPLIED: "ASTM_PROFILE_QUIRK_APPLIED",
 } as const;
 
 /**
@@ -577,7 +577,7 @@ export interface AstmRecordWarning {
   readonly position: AstmPosition;
   /**
    * `true` when an active vendor {@link AstmProfile} *expected* this deviation and re-badged it as a
-   * {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}. An `expected` warning does **not** escalate to a
+   * {@link ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED}. An `expected` warning does **not** escalate to a
    * thrown `AstmParseError` in strict mode (the whole point of the profile is that this deviation is
    * known and benign): it is still recorded, so nothing is hidden. Absent on an untolerated warning.
    */
@@ -585,7 +585,7 @@ export interface AstmRecordWarning {
   /** The name of the {@link AstmProfile} that tolerated this warning, when `expected`. */
   readonly profile?: string;
   /**
-   * When `code` is {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}, the original warning code the profile
+   * When `code` is {@link ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED}, the original warning code the profile
    * tolerated, so a consumer can still see *which* deviation was re-badged as expected.
    */
   readonly toleratedCode?: AstmWarningCode;
@@ -1160,9 +1160,9 @@ export function ambiguousMessageKind(position: AstmPosition): AstmRecordWarning 
 }
 
 /**
- * Build a `PROFILE_QUIRK_APPLIED` warning: the downgraded form an active vendor profile produces from
+ * Build an `ASTM_PROFILE_QUIRK_APPLIED` warning: the downgraded form an active vendor profile produces from
  * a deviation it *expects*. The original warning is **not dropped**: its `code` moves to
- * `toleratedCode`, the warning is re-badged `PROFILE_QUIRK_APPLIED`, `expected` is set, and the
+ * `toleratedCode`, the warning is re-badged `ASTM_PROFILE_QUIRK_APPLIED`, `expected` is set, and the
  * tolerating profile is named. The original `position` and `message` are preserved (both PHI-free by
  * the same construction as every other factory), so a consumer can filter known, grounded noise while
  * the fact of the deviation, and where it was, survive. A profile can only ever reach this path for a
@@ -1176,7 +1176,7 @@ export function ambiguousMessageKind(position: AstmPosition): AstmRecordWarning 
  * import { profileQuirkApplied, unknownEscapeSequence } from "@cosyte/astm";
  * const original = unknownEscapeSequence({ recordIndex: 4, recordType: "R", fieldIndex: 5 });
  * const w = profileQuirkApplied(original, "referenceCorpus");
- * w.code; // "PROFILE_QUIRK_APPLIED"
+ * w.code; // "ASTM_PROFILE_QUIRK_APPLIED"
  * w.toleratedCode; // "ASTM_UNKNOWN_ESCAPE_SEQUENCE"
  * ```
  */
@@ -1185,7 +1185,7 @@ export function profileQuirkApplied(
   profileName: string,
 ): AstmRecordWarning {
   return {
-    code: ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+    code: ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
     message: `Profile "${profileName}" expected ${original.code}: ${original.message}`,
     position: original.position,
     expected: true,

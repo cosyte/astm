@@ -130,7 +130,7 @@ to wait and when to return the receiver to its starting state with a fresh `ltpI
 
 - [`ltpReduce`](./api/README.md#ltpreduce), [`ltpInitialState`](./api/README.md#ltpinitialstate),
   [`LtpEvent`](./api/README.md#ltpevent) and [`LtpAction`](./api/README.md#ltpaction)
-- [`LTP_WARNING_CODES`](./api/README.md#ltp_warning_codes) and
+- [`ASTM_LTP_WARNING_CODES`](./api/README.md#astm_ltp_warning_codes) and
   [`decodeAstmFrames`](./api/README.md#decodeastmframes)
 - [Receive results from an analyzer](./receive-results-from-an-analyzer.md), the tutorial this page
   builds on

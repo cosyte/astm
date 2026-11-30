@@ -303,7 +303,7 @@ describe("the safety gate: this one is tolerable, and the reason is a property o
     expect(b?.status.meaning).toBe(a?.status.meaning);
 
     const quirk = tolerated.warnings.find(
-      (w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+      (w) => w.code === ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
     );
     expect(quirk?.toleratedCode).toBe(ASTM_WARNING_CODES.ASTM_UNPAIRED_ESCAPE_CHARACTER);
     // Negative control on the comparison itself: the two parses must differ SOMEWHERE, or the

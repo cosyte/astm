@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   ALL_ASTM_WARNING_CODES,
   AstmProfileDefinitionError,
-  FRAME_WARNING_CODES,
-  LTP_WARNING_CODES,
+  ASTM_FRAME_WARNING_CODES,
+  ASTM_LTP_WARNING_CODES,
   SAFETY_CRITICAL_CODES,
   TOLERABLE_CODES,
   ASTM_WARNING_CODES,
@@ -187,14 +187,14 @@ describe("the safety gate: a profile can never tolerate a safety-critical deviat
     ASTM_WARNING_CODES.ASTM_RECORD_ORPHAN_COMMENT,
     ASTM_WARNING_CODES.ASTM_RECORD_PARTIAL_TIMESTAMP,
     ASTM_WARNING_CODES.ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND,
-    ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
-    FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM,
-    FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP,
-    FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED,
-    FRAME_WARNING_CODES.ASTM_FRAME_OVERSIZE,
-    LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT,
-    LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
-    LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
+    ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
+    ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM,
+    ASTM_FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP,
+    ASTM_FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED,
+    ASTM_FRAME_WARNING_CODES.ASTM_FRAME_OVERSIZE,
+    ASTM_LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT,
+    ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
+    ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
   ];
 
   it.each(safetyExamples)("refuses to tolerate %s at definition time", (code) => {
@@ -211,7 +211,7 @@ describe("the safety gate: a profile can never tolerate a safety-critical deviat
     expect(() =>
       defineAstmProfile({
         name: "bad",
-        tolerate: [{ code: FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM, rationale: "no" }],
+        tolerate: [{ code: ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM, rationale: "no" }],
       }),
     ).toThrow(AstmProfileDefinitionError);
   });
@@ -236,8 +236,10 @@ describe("the safety gate: a profile can never tolerate a safety-critical deviat
   });
 
   it("every frame and LTP code is safety-critical (byte/protocol integrity is never tolerable)", () => {
-    for (const c of Object.values(FRAME_WARNING_CODES)) expect(isSafetyCriticalCode(c)).toBe(true);
-    for (const c of Object.values(LTP_WARNING_CODES)) expect(isSafetyCriticalCode(c)).toBe(true);
+    for (const c of Object.values(ASTM_FRAME_WARNING_CODES))
+      expect(isSafetyCriticalCode(c)).toBe(true);
+    for (const c of Object.values(ASTM_LTP_WARNING_CODES))
+      expect(isSafetyCriticalCode(c)).toBe(true);
   });
 });
 
@@ -247,10 +249,10 @@ describe("the tolerance transform: downgrade, never drop or alter", () => {
     tolerate: [{ code: "ASTM_UNKNOWN_ESCAPE_SEQUENCE", rationale: "vendor escape" }],
   });
 
-  it("re-badges a tolerated warning to PROFILE_QUIRK_APPLIED with the original preserved", () => {
+  it("re-badges a tolerated warning to ASTM_PROFILE_QUIRK_APPLIED with the original preserved", () => {
     const w = unknownEscapeSequence({ recordIndex: 4, recordType: "R", fieldIndex: 5 });
     const out = applyAstmProfile(profile, w);
-    expect(out.code).toBe(ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(out.code).toBe(ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED);
     expect(out.expected).toBe(true);
     expect(out.profile).toBe("t");
     expect(out.toleratedCode).toBe(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE);
@@ -264,7 +266,7 @@ describe("the tolerance transform: downgrade, never drop or alter", () => {
 
   it("does not re-badge an already-expected warning", () => {
     const already: AstmRecordWarning = {
-      code: ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+      code: ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
       message: "x",
       position: { recordIndex: 0 },
       expected: true,
@@ -285,7 +287,9 @@ describe("the tolerance transform: downgrade, never drop or alter", () => {
     });
     const inScope = unknownEscapeSequence({ recordIndex: 4, recordType: "R", fieldIndex: 5 });
     const outOfScope = unknownEscapeSequence({ recordIndex: 3, recordType: "C", fieldIndex: 4 });
-    expect(applyAstmProfile(scoped, inScope).code).toBe(ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(applyAstmProfile(scoped, inScope).code).toBe(
+      ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
+    );
     expect(applyAstmProfile(scoped, outOfScope)).toBe(outOfScope);
   });
 
@@ -299,7 +303,7 @@ describe("the tolerance transform: downgrade, never drop or alter", () => {
     expect(out).not.toBe(input);
     expect(input.map((w) => w.code)).toEqual(snapshot); // input untouched
     expect(out).toHaveLength(input.length); // nothing dropped
-    expect(out[0]?.code).toBe(ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(out[0]?.code).toBe(ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED);
     expect(out[1]?.code).toBe(ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
   });
 
@@ -356,14 +360,14 @@ describe("integration with parseAstmRecords", () => {
     expect(msg.profile).toBeUndefined();
   });
 
-  it("with referenceCorpus: it is downgraded to PROFILE_QUIRK_APPLIED, and the VALUE is unchanged", () => {
+  it("with referenceCorpus: it is downgraded to ASTM_PROFILE_QUIRK_APPLIED, and the VALUE is unchanged", () => {
     const bare = parseAstmRecords(fixture(ESCAPE_FIXTURE));
     const withProfile = parseAstmRecords(fixture(ESCAPE_FIXTURE), {
       profile: astmProfiles.referenceCorpus,
     });
 
     const quirk = withProfile.warnings.find(
-      (w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+      (w) => w.code === ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
     );
     expect(quirk?.expected).toBe(true);
     expect(quirk?.toleratedCode).toBe(ASTM_WARNING_CODES.ASTM_UNKNOWN_ESCAPE_SEQUENCE);
@@ -397,7 +401,7 @@ describe("integration with parseAstmRecords", () => {
     setDefaultAstmProfile(astmProfiles.referenceCorpus);
     const viaDefault = parseAstmRecords(fixture(ESCAPE_FIXTURE));
     expect(
-      viaDefault.warnings.some((w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED),
+      viaDefault.warnings.some((w) => w.code === ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED),
     ).toBe(true);
     const optOut = parseAstmRecords(fixture(ESCAPE_FIXTURE), { profile: null });
     expect(

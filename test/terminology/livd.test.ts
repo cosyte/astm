@@ -7,7 +7,7 @@ import {
   parseAstmRecords,
   results,
   orders,
-  LIVD_WARNING_CODES,
+  ASTM_LIVD_WARNING_CODES,
   LIVD_CATALOG_IDENTITY_UNDECLARED,
   livdCatalogMissingLoincVersion,
 } from "../../src/index.js";
@@ -109,7 +109,7 @@ describe("applyLivd: additive LOINC annotation", () => {
     const { annotations, warnings } = applyLivd(msg, catalog);
     expect(annotations[0]?.mapping).toEqual({ status: "unmapped" });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE);
+    expect(warnings[0]?.code).toBe(ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE);
     // The warning is value-free: position only, no code, no value, no LOINC.
     expect(warnings[0]?.position).toEqual({ recordIndex: 1, recordType: "R" });
     expect(JSON.stringify(warnings[0])).not.toContain("999");
@@ -119,7 +119,7 @@ describe("applyLivd: additive LOINC annotation", () => {
     const msg = parseAstmRecords("H|\\^&\rR|1|^^^800|5|U/L||N||F\rL|1\r");
     const { annotations, warnings } = applyLivd(msg, catalog);
     expect(annotations[0]?.mapping.status).toBe("ambiguous");
-    expect(warnings[0]?.code).toBe(LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING);
+    expect(warnings[0]?.code).toBe(ASTM_LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING);
   });
 
   it("reports no-code when the record carries no usable test code", () => {
@@ -278,22 +278,22 @@ describe("a vendor local code that is missing, missed, or ambiguous", () => {
     expect(a.unvalidatedWireValue).toBe("Glucose");
     expect(a.wireValueDisagreesWithCatalog).toBe(false);
     // No lookup happened, so neither warning that asserts one may be emitted.
-    expect(warnings).not.toContain(LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE);
-    expect(warnings).not.toContain(LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING);
+    expect(warnings).not.toContain(ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE);
+    expect(warnings).not.toContain(ASTM_LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING);
 
     // Distinguishable from a vendor code that WAS looked up and missed, on the
     // disposition AND on more: that one reports a consulted code and warns.
     const miss = annotate(stream("Glucose^^^999"), counting);
     expect(a.mapping.status).not.toBe(miss.a.mapping.status);
     expect(miss.a.reportedCode).toBe("999");
-    expect(miss.warnings).toEqual([LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE]);
+    expect(miss.warnings).toEqual([ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE]);
   });
 
   it("a miss: reported as a miss, warned once, with the wire value still carried", () => {
     for (const cat of [catalog6871920, defineLivdCatalog([])]) {
       const { a, warnings } = annotate(stream("2345-7^^^999"), cat);
       expect(a.mapping).toEqual({ status: "unmapped" });
-      expect(warnings).toEqual([LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE]);
+      expect(warnings).toEqual([ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE]);
       expect(a.unvalidatedWireValue).toBe("2345-7");
       // The catalog vouched for nothing, so there is nothing to disagree with.
       expect(a.wireValueDisagreesWithCatalog).toBe(false);
@@ -314,7 +314,7 @@ describe("a vendor local code that is missing, missed, or ambiguous", () => {
     }
     expect(a.unvalidatedWireValue).toBe("2345-7");
     expect(a.wireValueDisagreesWithCatalog).toBe(false);
-    expect(warnings).toEqual([LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING]);
+    expect(warnings).toEqual([ASTM_LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING]);
 
     // The outcome is IDENTICAL with an empty first component and with a first
     // component naming one of the candidates: nothing corroborates a candidate.
@@ -514,7 +514,7 @@ describe("a hostile or unusable consumer catalog", () => {
     };
     const { a, warnings } = annotate(stream("Glucose^^^687"), emptyHit);
     expect(a.mapping).toEqual({ status: "unmapped" });
-    expect(warnings).toEqual([LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE]);
+    expect(warnings).toEqual([ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE]);
     expect(a.wireValueDisagreesWithCatalog).toBe(false);
   });
 });
@@ -885,7 +885,7 @@ describe("the refusal paths: every candidate surfaced, no LOINC chosen", () => {
       const { annotations, warnings } = applyLivd(parseAstmRecords(raw), glucoseCatalog);
       expect(annotations[0]?.mapping.status).toBe("ambiguous");
       expect(warnings).toHaveLength(1);
-      expect(warnings[0]?.code).toBe(LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING);
+      expect(warnings[0]?.code).toBe(ASTM_LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING);
       const serialized = JSON.stringify(warnings[0]);
       for (const forbidden of ["2345-7", "14749-6", "GLU", "mg/dL", "g/L", "5.5"]) {
         expect(serialized).not.toContain(forbidden);
@@ -1359,7 +1359,7 @@ const everyOutcomeStream =
   "L|1\r";
 
 /** The catalog-level warning code, spelled once. */
-const NO_LOINC_VERSION = LIVD_WARNING_CODES.ASTM_LIVD_CATALOG_NO_LOINC_VERSION;
+const NO_LOINC_VERSION = ASTM_LIVD_WARNING_CODES.ASTM_LIVD_CATALOG_NO_LOINC_VERSION;
 
 describe("a catalog carries publication-level metadata, verbatim and unvalidated", () => {
   it("AC-1: accepts all four elements beside the rows and reads each back verbatim", () => {
@@ -1644,8 +1644,8 @@ describe("a catalog defined with no metadata at all answers exactly as it did", 
   it("AC-8: leaves the per-record warning stream the same codes, order and number", () => {
     const { warnings } = applyLivd(parseAstmRecords(everyOutcomeStream), bare);
     expect(warnings.map((w) => w.code)).toEqual([
-      LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE,
-      LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING,
+      ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE,
+      ASTM_LIVD_WARNING_CODES.ASTM_LIVD_AMBIGUOUS_MAPPING,
     ]);
     expect(warnings.map((w) => w.position)).toEqual([
       { recordIndex: 2, recordType: "R" },

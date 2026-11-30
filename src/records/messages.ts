@@ -90,25 +90,32 @@ import type {
  *
  * @example
  * ```ts
- * import { parseAstmRecords, patient, AMBIGUOUS_CODES, AstmAmbiguousStreamError } from "@cosyte/astm";
+ * import { parseAstmRecords, patient, ASTM_AMBIGUOUS_CODES, AstmAmbiguousStreamError } from "@cosyte/astm";
  * try {
  *   patient(parseAstmRecords(raw));
  * } catch (err) {
  *   if (err instanceof AstmAmbiguousStreamError) {
- *     err.code === AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE;
+ *     err.code === ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE;
  *   }
  * }
  * ```
  */
-export const AMBIGUOUS_CODES = {
+export const ASTM_AMBIGUOUS_CODES = {
   /** The stream carries more than one `H` … `L` message, so a stream-wide answer spans patients. */
   ASTM_AMBIGUOUS_MULTI_MESSAGE: "ASTM_AMBIGUOUS_MULTI_MESSAGE",
   /** The one message in the stream carries more than one `P`, so "the patient" is not determined. */
   ASTM_AMBIGUOUS_MULTI_PATIENT: "ASTM_AMBIGUOUS_MULTI_PATIENT",
 } as const;
 
-/** A value from {@link AMBIGUOUS_CODES}: the discriminant on {@link AstmAmbiguousStreamError}. */
-export type AmbiguousCode = (typeof AMBIGUOUS_CODES)[keyof typeof AMBIGUOUS_CODES];
+/** A value from {@link ASTM_AMBIGUOUS_CODES}: the discriminant on {@link AstmAmbiguousStreamError}. */
+export type AmbiguousCode = (typeof ASTM_AMBIGUOUS_CODES)[keyof typeof ASTM_AMBIGUOUS_CODES];
+
+/**
+ * The earlier name of {@link ASTM_AMBIGUOUS_CODES}: the same object, kept for one minor release.
+ *
+ * @deprecated Use {@link ASTM_AMBIGUOUS_CODES}. This name is removed in the next minor release.
+ */
+export const AMBIGUOUS_CODES = ASTM_AMBIGUOUS_CODES;
 
 /**
  * Thrown by a flat extractor when the stream it was handed does not determine a single
@@ -136,7 +143,7 @@ export type AmbiguousCode = (typeof AMBIGUOUS_CODES)[keyof typeof AMBIGUOUS_CODE
  * ```
  */
 export class AstmAmbiguousStreamError extends Error {
-  /** The stable discriminant: see {@link AMBIGUOUS_CODES}. */
+  /** The stable discriminant: see {@link ASTM_AMBIGUOUS_CODES}. */
   public readonly code: AmbiguousCode;
   /** Where the ambiguity became visible: the second header, or the second `P`. Value-free. */
   public readonly position: AstmPosition;
@@ -292,7 +299,7 @@ export function assertSingleMessage(msg: AstmMessage, accessor: string): void {
   const { count, secondHeader } = surveyMessages(msg);
   if (count <= 1) return;
   throw new AstmAmbiguousStreamError(
-    AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE,
+    ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE,
     `${accessor} is scoped to the whole stream, and this stream carries ${String(count)} messages, so its answer would span patients. Use messages() and read each message's own records.`,
     { recordIndex: secondHeader?.recordIndex ?? 0, recordType: "H" },
     { messageCount: count, patientCount: 0 },
@@ -311,7 +318,7 @@ export function assertSinglePatient(msg: AstmMessage, accessor: string): void {
   const patients = msg.records.filter((r): r is PatientRecord => r.type === "P");
   if (patients.length <= 1) return;
   throw new AstmAmbiguousStreamError(
-    AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_PATIENT,
+    ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_PATIENT,
     `${accessor} cannot name one patient: this message carries ${String(patients.length)} P records. Read them from messages()[n].patients and pair each with the records it owns.`,
     { recordIndex: patients[1]?.recordIndex ?? 0, recordType: "P" },
     { messageCount: 1, patientCount: patients.length },

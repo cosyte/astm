@@ -325,8 +325,8 @@
  */
 
 import { ASTM_WARNING_CODES } from "../common/warnings.js";
-import { FRAME_WARNING_CODES } from "../frames/warnings.js";
-import { LTP_WARNING_CODES } from "../ltp/warnings.js";
+import { ASTM_FRAME_WARNING_CODES } from "../frames/warnings.js";
+import { ASTM_LTP_WARNING_CODES } from "../ltp/warnings.js";
 
 import type { AnyAstmWarningCode } from "./types.js";
 
@@ -400,15 +400,15 @@ export const TOLERABLE_CODES: ReadonlySet<AnyAstmWarningCode> = Object.freeze(
 
 /**
  * Every real warning code across the three registries: the universe the safety
- * gate reasons over. `PROFILE_QUIRK_APPLIED` is included (it is a real record code)
+ * gate reasons over. `ASTM_PROFILE_QUIRK_APPLIED` is included (it is a real record code)
  * so a profile can never tolerate the marker itself.
  *
  * @internal
  */
 const ALL_WARNING_CODES: readonly AnyAstmWarningCode[] = [
   ...Object.values(ASTM_WARNING_CODES),
-  ...Object.values(FRAME_WARNING_CODES),
-  ...Object.values(LTP_WARNING_CODES),
+  ...Object.values(ASTM_FRAME_WARNING_CODES),
+  ...Object.values(ASTM_LTP_WARNING_CODES),
 ];
 
 /**

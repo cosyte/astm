@@ -73,7 +73,7 @@ the wire or the clock: it models the state transitions, and you drive them with 
   status, or patient ID causes clinical harm, so it gets the earliest, most rigorous treatment.
 - **Independent testing.** Each layer is fuzzed and property-tested on its own; the record tokenizer
   and the frame codec are separate byte-level surfaces with separate warning registries
-  (`ASTM_WARNING_CODES`, `FRAME_WARNING_CODES`, `LTP_WARNING_CODES`).
+  (`ASTM_WARNING_CODES`, `ASTM_FRAME_WARNING_CODES`, `ASTM_LTP_WARNING_CODES`).
 - **Composability.** A consumer takes exactly the layer they need. The two only meet in
   `parseFramedAstm` / `serializeFramedAstm`, and that seam is deliberately thin.
 

@@ -36,7 +36,7 @@ describe("a tolerance narrowed to a record type", () => {
   const profile = tolerating({ recordType: "R" });
 
   it("downgrades the warning in that record type", () => {
-    expect(applyAstmProfile(profile, atResultField5).code).toBe("PROFILE_QUIRK_APPLIED");
+    expect(applyAstmProfile(profile, atResultField5).code).toBe("ASTM_PROFILE_QUIRK_APPLIED");
   });
 
   it("leaves the warning in another record type as it was", () => {
@@ -49,7 +49,7 @@ describe("a tolerance narrowed to a field index", () => {
   const profile = tolerating({ fieldIndex: 5 });
 
   it("downgrades the warning at that field", () => {
-    expect(applyAstmProfile(profile, atResultField5).code).toBe("PROFILE_QUIRK_APPLIED");
+    expect(applyAstmProfile(profile, atResultField5).code).toBe("ASTM_PROFILE_QUIRK_APPLIED");
   });
 });
 

@@ -438,7 +438,7 @@ describe("ASTM_RECORD_UNKNOWN_TYPE is not a code a profile may tolerate", () => 
         " H|\\^&|||sender2\rO|1|SPEC-0002\rR|1|^^^688|99.9|mmol/L||H||F\rL|1|N\r";
       const codes = parseAstmRecords(raw, { profile: alsoTolerable }).warnings.map((w) => w.code);
       // The escape warning is downgraded; the unknown-type warning is not.
-      expect(codes).toContain(ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
+      expect(codes).toContain(ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED);
       expect(codes).toContain(ASTM_WARNING_CODES.ASTM_RECORD_UNKNOWN_TYPE);
     });
   });
@@ -568,7 +568,7 @@ describe("the surviving codes report conditions neither structural reader sees",
         const tolerated = parseAstmRecords(withCondition, { profile }).warnings;
         expect(tolerated).toHaveLength(bare.length);
         const downgraded = tolerated.find(
-          (w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED,
+          (w) => w.code === ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED,
         );
         expect(downgraded?.toleratedCode).toBe(code);
       });

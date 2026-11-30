@@ -79,7 +79,7 @@ try {
 
 > `readonly` **code**: [`AmbiguousCode`](#ambiguouscode)
 
-The stable discriminant: see [AMBIGUOUS\_CODES](#ambiguous_codes).
+The stable discriminant: see [ASTM\_AMBIGUOUS\_CODES](#astm_ambiguous_codes).
 
 ##### messageCount
 
@@ -957,7 +957,7 @@ The **first** header in the stream. A multi-header stream's later headers are in
 The vendor profile that was active for this parse, when one applied: its
 `name` and resolved `lineage` (attribution only; the profile object itself is
 not embedded). Absent when no profile applied. A profile that tolerated a
-deviation shows up as a `PROFILE_QUIRK_APPLIED` entry in [AstmMessage.warnings](#warnings), not
+deviation shows up as an `ASTM_PROFILE_QUIRK_APPLIED` entry in [AstmMessage.warnings](#warnings), not
 here.
 
 ###### lineage
@@ -1065,7 +1065,7 @@ Options for [parseAstmRecords](#parseastmrecords). Lenient by default (Postel's 
 > `readonly` `optional` **profile?**: [`AstmProfile`](#astmprofile) \| `null`
 
 An active vendor [AstmProfile](#astmprofile). Its quirk tolerances downgrade the
-deviations it *expects* to `PROFILE_QUIRK_APPLIED` warnings (values are never
+deviations it *expects* to `ASTM_PROFILE_QUIRK_APPLIED` warnings (values are never
 altered). An explicit profile wins over the process-scoped default
 ([setDefaultAstmProfile](#setdefaultastmprofile)); pass `null` to opt out of the default for a
 single call. Omit to use the default, or no profile when none is registered.
@@ -1076,7 +1076,7 @@ single call. Omit to use the default, or no profile when none is registered.
 
 When `true`, throw an `AstmParseError` at the first Tier-2 deviation, with that
 warning's code and position, instead of accumulating a warning. Off by default. A deviation a profile
-*expected* (a `PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
+*expected* (an `ASTM_PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
 benign, and still recorded.
 
 ***
@@ -1338,7 +1338,7 @@ const w: AstmRecordWarning = {
 > `readonly` `optional` **expected?**: `boolean`
 
 `true` when an active vendor [AstmProfile](#astmprofile) *expected* this deviation and re-badged it as a
-[ASTM\_WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied). An `expected` warning does **not** escalate to a
+[ASTM\_WARNING\_CODES.ASTM\_PROFILE\_QUIRK\_APPLIED](#astm_profile_quirk_applied). An `expected` warning does **not** escalate to a
 thrown `AstmParseError` in strict mode (the whole point of the profile is that this deviation is
 known and benign): it is still recorded, so nothing is hidden. Absent on an untolerated warning.
 
@@ -1362,7 +1362,7 @@ The name of the [AstmProfile](#astmprofile) that tolerated this warning, when `e
 
 > `readonly` `optional` **toleratedCode?**: [`AstmWarningCode`](#astmwarningcode)
 
-When `code` is [ASTM\_WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied), the original warning code the profile
+When `code` is [ASTM\_WARNING\_CODES.ASTM\_PROFILE\_QUIRK\_APPLIED](#astm_profile_quirk_applied), the original warning code the profile
 tolerated, so a consumer can still see *which* deviation was re-badged as expected.
 
 ***
@@ -4036,9 +4036,9 @@ The 0-based index of the segment being accumulated when the
 
 ### AmbiguousCode
 
-> **AmbiguousCode** = *typeof* [`AMBIGUOUS_CODES`](#ambiguous_codes)\[keyof *typeof* [`AMBIGUOUS_CODES`](#ambiguous_codes)\]
+> **AmbiguousCode** = *typeof* [`ASTM_AMBIGUOUS_CODES`](#astm_ambiguous_codes)\[keyof *typeof* [`ASTM_AMBIGUOUS_CODES`](#astm_ambiguous_codes)\]
 
-A value from [AMBIGUOUS\_CODES](#ambiguous_codes): the discriminant on [AstmAmbiguousStreamError](#astmambiguousstreamerror).
+A value from [ASTM\_AMBIGUOUS\_CODES](#astm_ambiguous_codes): the discriminant on [AstmAmbiguousStreamError](#astmambiguousstreamerror).
 
 ***
 
@@ -4136,7 +4136,7 @@ How the host-query flow classifies a set of records: one message's under
 
 Every code an [AstmParseError](#astmparseerror) can carry: a fatal code from [ASTM\_FATAL\_CODES](#astm_fatal_codes), or,
 when `strict` is set, the code of the first warning the parse would have recorded (a record
-warning from [ASTM\_WARNING\_CODES](#astm_warning_codes), or a frame warning from `FRAME_WARNING_CODES` on the
+warning from [ASTM\_WARNING\_CODES](#astm_warning_codes), or a frame warning from `ASTM_FRAME_WARNING_CODES` on the
 frame decoder).
 
 ***
@@ -4246,10 +4246,10 @@ Which terminator closed a frame: `ETB` (record continues) or `ETX` (record compl
 
 ### FrameWarningCode
 
-> **FrameWarningCode** = *typeof* [`FRAME_WARNING_CODES`](#frame_warning_codes)\[keyof *typeof* [`FRAME_WARNING_CODES`](#frame_warning_codes)\]
+> **FrameWarningCode** = *typeof* [`ASTM_FRAME_WARNING_CODES`](#astm_frame_warning_codes)\[keyof *typeof* [`ASTM_FRAME_WARNING_CODES`](#astm_frame_warning_codes)\]
 
 Discriminant type for [AstmFrameWarning.code](#code-5). Narrowing by this code lets
-consumers write exhaustive `switch` blocks against [FRAME\_WARNING\_CODES](#frame_warning_codes).
+consumers write exhaustive `switch` blocks against [ASTM\_FRAME\_WARNING\_CODES](#astm_frame_warning_codes).
 
 ***
 
@@ -4566,12 +4566,12 @@ Why the units did not settle it, when the catalog supplied the attributes to say
 
 ### LivdWarningCode
 
-> **LivdWarningCode** = *typeof* [`LIVD_WARNING_CODES`](#livd_warning_codes)\[keyof *typeof* [`LIVD_WARNING_CODES`](#livd_warning_codes)\]
+> **LivdWarningCode** = *typeof* [`ASTM_LIVD_WARNING_CODES`](#astm_livd_warning_codes)\[keyof *typeof* [`ASTM_LIVD_WARNING_CODES`](#astm_livd_warning_codes)\]
 
-Discriminant type for every code in [LIVD\_WARNING\_CODES](#livd_warning_codes), the per-record
+Discriminant type for every code in [ASTM\_LIVD\_WARNING\_CODES](#astm_livd_warning_codes), the per-record
 codes and the catalog-level one alike. Narrowing by this code lets consumers
 write exhaustive `switch` blocks against the registry. It tracks the registry
-exactly, so `Object.values(LIVD_WARNING_CODES)` stays a snapshot of this type.
+exactly, so `Object.values(ASTM_LIVD_WARNING_CODES)` stays a snapshot of this type.
 
 ***
 
@@ -4612,10 +4612,10 @@ termination), which collapse to these two, since establishment is the
 
 ### LtpWarningCode
 
-> **LtpWarningCode** = *typeof* [`LTP_WARNING_CODES`](#ltp_warning_codes)\[keyof *typeof* [`LTP_WARNING_CODES`](#ltp_warning_codes)\]
+> **LtpWarningCode** = *typeof* [`ASTM_LTP_WARNING_CODES`](#astm_ltp_warning_codes)\[keyof *typeof* [`ASTM_LTP_WARNING_CODES`](#astm_ltp_warning_codes)\]
 
 Discriminant type for [AstmLtpWarning.code](#code-8). Narrowing by this code lets
-consumers write exhaustive `switch` blocks against [LTP\_WARNING\_CODES](#ltp_warning_codes).
+consumers write exhaustive `switch` blocks against [ASTM\_LTP\_WARNING\_CODES](#astm_ltp_warning_codes).
 
 ***
 
@@ -5157,9 +5157,43 @@ ALL_ASTM_WARNING_CODES.has("ASTM_LTP_FRAME_REJECTED"); // true
 
 ***
 
-### AMBIGUOUS\_CODES
+### ~~AMBIGUOUS\_CODES~~
 
-> `const` **AMBIGUOUS\_CODES**: `object`
+> `const` **AMBIGUOUS\_CODES**: `object` = `ASTM_AMBIGUOUS_CODES`
+
+The earlier name of [ASTM\_AMBIGUOUS\_CODES](#astm_ambiguous_codes): the same object, kept for one minor release.
+
+#### Type Declaration
+
+##### ~~ASTM\_AMBIGUOUS\_MULTI\_MESSAGE~~
+
+> `readonly` **ASTM\_AMBIGUOUS\_MULTI\_MESSAGE**: `"ASTM_AMBIGUOUS_MULTI_MESSAGE"` = `"ASTM_AMBIGUOUS_MULTI_MESSAGE"`
+
+The stream carries more than one `H` … `L` message, so a stream-wide answer spans patients.
+
+##### ~~ASTM\_AMBIGUOUS\_MULTI\_PATIENT~~
+
+> `readonly` **ASTM\_AMBIGUOUS\_MULTI\_PATIENT**: `"ASTM_AMBIGUOUS_MULTI_PATIENT"` = `"ASTM_AMBIGUOUS_MULTI_PATIENT"`
+
+The one message in the stream carries more than one `P`, so "the patient" is not determined.
+
+#### Deprecated
+
+Use [ASTM\_AMBIGUOUS\_CODES](#astm_ambiguous_codes). This name is removed in the next minor release.
+
+***
+
+### ASTM\_ACK
+
+> `const` **ASTM\_ACK**: `6` = `0x06`
+
+Acknowledge (`0x06`): the receiver accepted the last establishment or frame.
+
+***
+
+### ASTM\_AMBIGUOUS\_CODES
+
+> `const` **ASTM\_AMBIGUOUS\_CODES**: `object`
 
 Stable codes for the two ways a flat, stream-scoped accessor can fail to name a single
 answer. Renaming a code is a **breaking change**.
@@ -5181,23 +5215,15 @@ The one message in the stream carries more than one `P`, so "the patient" is not
 #### Example
 
 ```ts
-import { parseAstmRecords, patient, AMBIGUOUS_CODES, AstmAmbiguousStreamError } from "@cosyte/astm";
+import { parseAstmRecords, patient, ASTM_AMBIGUOUS_CODES, AstmAmbiguousStreamError } from "@cosyte/astm";
 try {
   patient(parseAstmRecords(raw));
 } catch (err) {
   if (err instanceof AstmAmbiguousStreamError) {
-    err.code === AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE;
+    err.code === ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE;
   }
 }
 ```
-
-***
-
-### ASTM\_ACK
-
-> `const` **ASTM\_ACK**: `6` = `0x06`
-
-Acknowledge (`0x06`): the receiver accepted the last establishment or frame.
 
 ***
 
@@ -5314,6 +5340,153 @@ try {
 
 ***
 
+### ASTM\_FRAME\_WARNING\_CODES
+
+> `const` **ASTM\_FRAME\_WARNING\_CODES**: `object`
+
+Stable string codes for every frame-codec warning. `key === value` so
+`Object.values(...)` yields a stable snapshot set.
+
+#### Type Declaration
+
+##### ASTM\_FRAME\_BAD\_CHECKSUM
+
+> `readonly` **ASTM\_FRAME\_BAD\_CHECKSUM**: `"ASTM_FRAME_BAD_CHECKSUM"` = `"ASTM_FRAME_BAD_CHECKSUM"`
+
+A frame's two-hex-char checksum did not match the modulo-256 sum recomputed over its bytes. The
+frame is surfaced with `trusted: false` and its text is **never merged** into a reassembled
+record (default **warn** in lenient mode, escalated to a thrown error in `strict`). Corruption is
+never silently trusted: the "checksums are routinely not validated" claim was refuted; we
+validate.
+
+##### ASTM\_FRAME\_OVERSIZE
+
+> `readonly` **ASTM\_FRAME\_OVERSIZE**: `"ASTM_FRAME_OVERSIZE"` = `"ASTM_FRAME_OVERSIZE"`
+
+A frame's record text exceeded the 240-byte limit without a split. The frame is still surfaced
+(and, if its checksum validates, reassembled): the deviation is flagged, not silently dropped
+(warn in lenient, thrown in `strict`).
+
+##### ASTM\_FRAME\_SEQUENCE\_GAP
+
+> `readonly` **ASTM\_FRAME\_SEQUENCE\_GAP**: `"ASTM_FRAME_SEQUENCE_GAP"` = `"ASTM_FRAME_SEQUENCE_GAP"`
+
+A frame's sequence number was not the expected next value (`1 → … → 7 → 0 → …`): a frame was
+possibly dropped. The stream is **never silently concatenated across the gap** as if contiguous;
+the in-progress record is tainted and not emitted as a clean reassembly.
+
+##### ASTM\_FRAME\_UNTERMINATED
+
+> `readonly` **ASTM\_FRAME\_UNTERMINATED**: `"ASTM_FRAME_UNTERMINATED"` = `"ASTM_FRAME_UNTERMINATED"`
+
+A frame opened with `STX` but no valid terminator + checksum was found before the stream ended
+(or before the next `STX`), or a record's frames ended on an intermediate `ETB` with no final
+`ETX`. The partial bytes are surfaced flagged untrusted and **no partial record is invented**
+(warn in lenient, thrown in `strict`).
+
+#### Example
+
+```ts
+import { decodeAstmFrames, ASTM_FRAME_WARNING_CODES } from "@cosyte/astm";
+const bytes = new Uint8Array([]); // ...a framed stream...
+void bytes;
+ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM; // "ASTM_FRAME_BAD_CHECKSUM"
+```
+
+***
+
+### ASTM\_LIVD\_WARNING\_CODES
+
+> `const` **ASTM\_LIVD\_WARNING\_CODES**: `object`
+
+Stable string codes for every terminology (LIVD) warning. `key === value` so
+`Object.values(...)` yields a stable snapshot set.
+
+#### Type Declaration
+
+##### ASTM\_LIVD\_AMBIGUOUS\_MAPPING
+
+> `readonly` **ASTM\_LIVD\_AMBIGUOUS\_MAPPING**: `"ASTM_LIVD_AMBIGUOUS_MAPPING"` = `"ASTM_LIVD_AMBIGUOUS_MAPPING"`
+
+A vendor/local test code matched **more than one distinct LOINC** in the catalog (e.g. the same
+transmission code used by two devices for different analytes). The mapping is `ambiguous` and the
+candidate LOINCs are surfaced for inspection, but **none is chosen**: refusing to pick is the
+fail-safe, since guessing wrong mis-identifies the test.
+
+##### ASTM\_LIVD\_CATALOG\_NO\_LOINC\_VERSION
+
+> `readonly` **ASTM\_LIVD\_CATALOG\_NO\_LOINC\_VERSION**: `"ASTM_LIVD_CATALOG_NO_LOINC_VERSION"` = `"ASTM_LIVD_CATALOG_NO_LOINC_VERSION"`
+
+A consumer-supplied LIVD catalog was defined **without a LOINC version**, so a mapping it
+produces cannot say which version of LOINC it was made against. Advisory and **never a
+refusal**: the catalog is still built, still indexed and still answers exactly as it would
+have. Raised **once, where the catalog is defined**, and never per record: it is a fact about
+the catalog rather than about any message, so it never joins the per-record warning stream.
+
+##### ASTM\_LIVD\_UNMAPPED\_CODE
+
+> `readonly` **ASTM\_LIVD\_UNMAPPED\_CODE**: `"ASTM_LIVD_UNMAPPED_CODE"` = `"ASTM_LIVD_UNMAPPED_CODE"`
+
+A record carried a vendor/local test code, but the consumer-supplied LIVD catalog held **no**
+entry for it. The code stays surfaced verbatim and the mapping is `unmapped`: a LOINC is
+**never** guessed. Purely advisory: the raw code and value are untouched.
+
+#### Example
+
+```ts
+import { ASTM_LIVD_WARNING_CODES } from "@cosyte/astm";
+ASTM_LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE; // "ASTM_LIVD_UNMAPPED_CODE"
+```
+
+***
+
+### ASTM\_LTP\_WARNING\_CODES
+
+> `const` **ASTM\_LTP\_WARNING\_CODES**: `object`
+
+Stable string codes for every LTP protocol / transport warning. `key === value`
+so `Object.values(...)` yields a stable snapshot set.
+
+#### Type Declaration
+
+##### ASTM\_LTP\_AMBIGUOUS\_TRANSPORT
+
+> `readonly` **ASTM\_LTP\_AMBIGUOUS\_TRANSPORT**: `"ASTM_LTP_AMBIGUOUS_TRANSPORT"` = `"ASTM_LTP_AMBIGUOUS_TRANSPORT"`
+
+The transport detector could not tell a framed stream from a raw (unframed) one from its leading
+byte: it was neither `STX`/`ENQ` nor a bare record letter. It **defaults to framed** and warns,
+never guessing silently into data loss; a profile override forces the mode. (cobas b121 drops
+framing over TCP; cobas 4800 / Iguana retain it, both realities exist, so an unrecognizable lead
+is defaulted, not assumed.)
+
+##### ASTM\_LTP\_FRAME\_REJECTED
+
+> `readonly` **ASTM\_LTP\_FRAME\_REJECTED**: `"ASTM_LTP_FRAME_REJECTED"` = `"ASTM_LTP_FRAME_REJECTED"`
+
+The receiver rejected a received frame with a `NAK` instead of accepting it: because its
+checksum failed, it was unterminated, or its frame number was out of sequence. The frame's text
+is **never** appended to the record and the transfer does **not** advance; the receiver awaits the
+sender's retransmit. This is the protocol-level face of the frame codec's fail-safe: a bad frame
+drives retransmit, not acceptance.
+
+##### ASTM\_LTP\_UNEXPECTED\_EVENT
+
+> `readonly` **ASTM\_LTP\_UNEXPECTED\_EVENT**: `"ASTM_LTP_UNEXPECTED_EVENT"` = `"ASTM_LTP_UNEXPECTED_EVENT"`
+
+A control event arrived in a protocol state that did not expect it: e.g. an inbound `ACK`/`NAK`
+at a receiver (which sends, never receives, those), or an `ENQ` mid-transfer. The event is
+surfaced and handled defensively (an unexpected `ACK`/`NAK` is **never** read as acceptance of
+data); it never advances the transfer as if valid.
+
+#### Example
+
+```ts
+import { ASTM_LTP_WARNING_CODES } from "@cosyte/astm";
+ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED; // "ASTM_LTP_FRAME_REJECTED"
+```
+
+***
+
 ### ASTM\_NAK
 
 > `const` **ASTM\_NAK**: `21` = `0x15`
@@ -5372,6 +5545,19 @@ Stable string codes for every Tier-2 warning the record parser may emit.
 > `readonly` **ASTM\_NONSTANDARD\_DELIMITERS**: `"ASTM_NONSTANDARD_DELIMITERS"` = `"ASTM_NONSTANDARD_DELIMITERS"`
 
 The header declared delimiters other than the canonical `H|\^&`: tolerated, noted.
+
+##### ASTM\_PROFILE\_QUIRK\_APPLIED
+
+> `readonly` **ASTM\_PROFILE\_QUIRK\_APPLIED**: `"ASTM_PROFILE_QUIRK_APPLIED"` = `"ASTM_PROFILE_QUIRK_APPLIED"`
+
+The downgraded form an active vendor [AstmProfile](#astmprofile) produces from a deviation it *expects*
+(see `src/profiles/`). The original warning is **never dropped**: its code moves to
+[AstmRecordWarning.toleratedCode](#toleratedcode), the warning is re-badged `ASTM_PROFILE_QUIRK_APPLIED` with
+`expected: true` and the tolerating profile named, so a consumer can filter known, grounded noise
+while the fact of the deviation, and where it was, survives. A profile can only ever reach this
+path for a **non-safety-critical** code (enforced at profile-definition time); a safety-critical
+deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
+warning) can **never** be tolerated, so it can never be re-badged here.
 
 ##### ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS
 
@@ -5910,19 +6096,6 @@ rule means that delimiter does not split. That case is reported separately, unde
 [ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and it still costs a field
 boundary.
 
-##### PROFILE\_QUIRK\_APPLIED
-
-> `readonly` **PROFILE\_QUIRK\_APPLIED**: `"PROFILE_QUIRK_APPLIED"` = `"PROFILE_QUIRK_APPLIED"`
-
-The downgraded form an active vendor [AstmProfile](#astmprofile) produces from a deviation it *expects*
-(see `src/profiles/`). The original warning is **never dropped**: its code moves to
-[AstmRecordWarning.toleratedCode](#toleratedcode), the warning is re-badged `PROFILE_QUIRK_APPLIED` with
-`expected: true` and the tolerating profile named, so a consumer can filter known, grounded noise
-while the fact of the deviation, and where it was, survives. A profile can only ever reach this
-path for a **non-safety-critical** code (enforced at profile-definition time); a safety-critical
-deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
-warning) can **never** be tolerated, so it can never be re-badged here.
-
 #### Example
 
 ```ts
@@ -6024,16 +6197,15 @@ Use [ASTM\_FATAL\_CODES](#astm_fatal_codes). This name is removed in the next mi
 
 ***
 
-### FRAME\_WARNING\_CODES
+### ~~FRAME\_WARNING\_CODES~~
 
-> `const` **FRAME\_WARNING\_CODES**: `object`
+> `const` **FRAME\_WARNING\_CODES**: `object` = `ASTM_FRAME_WARNING_CODES`
 
-Stable string codes for every frame-codec warning. `key === value` so
-`Object.values(...)` yields a stable snapshot set.
+The earlier name of [ASTM\_FRAME\_WARNING\_CODES](#astm_frame_warning_codes): the same object, kept for one minor release.
 
 #### Type Declaration
 
-##### ASTM\_FRAME\_BAD\_CHECKSUM
+##### ~~ASTM\_FRAME\_BAD\_CHECKSUM~~
 
 > `readonly` **ASTM\_FRAME\_BAD\_CHECKSUM**: `"ASTM_FRAME_BAD_CHECKSUM"` = `"ASTM_FRAME_BAD_CHECKSUM"`
 
@@ -6043,7 +6215,7 @@ record (default **warn** in lenient mode, escalated to a thrown error in `strict
 never silently trusted: the "checksums are routinely not validated" claim was refuted; we
 validate.
 
-##### ASTM\_FRAME\_OVERSIZE
+##### ~~ASTM\_FRAME\_OVERSIZE~~
 
 > `readonly` **ASTM\_FRAME\_OVERSIZE**: `"ASTM_FRAME_OVERSIZE"` = `"ASTM_FRAME_OVERSIZE"`
 
@@ -6051,7 +6223,7 @@ A frame's record text exceeded the 240-byte limit without a split. The frame is 
 (and, if its checksum validates, reassembled): the deviation is flagged, not silently dropped
 (warn in lenient, thrown in `strict`).
 
-##### ASTM\_FRAME\_SEQUENCE\_GAP
+##### ~~ASTM\_FRAME\_SEQUENCE\_GAP~~
 
 > `readonly` **ASTM\_FRAME\_SEQUENCE\_GAP**: `"ASTM_FRAME_SEQUENCE_GAP"` = `"ASTM_FRAME_SEQUENCE_GAP"`
 
@@ -6059,7 +6231,7 @@ A frame's sequence number was not the expected next value (`1 → … → 7 → 
 possibly dropped. The stream is **never silently concatenated across the gap** as if contiguous;
 the in-progress record is tainted and not emitted as a clean reassembly.
 
-##### ASTM\_FRAME\_UNTERMINATED
+##### ~~ASTM\_FRAME\_UNTERMINATED~~
 
 > `readonly` **ASTM\_FRAME\_UNTERMINATED**: `"ASTM_FRAME_UNTERMINATED"` = `"ASTM_FRAME_UNTERMINATED"`
 
@@ -6068,14 +6240,9 @@ A frame opened with `STX` but no valid terminator + checksum was found before th
 `ETX`. The partial bytes are surfaced flagged untrusted and **no partial record is invented**
 (warn in lenient, thrown in `strict`).
 
-#### Example
+#### Deprecated
 
-```ts
-import { decodeAstmFrames, FRAME_WARNING_CODES } from "@cosyte/astm";
-const bytes = new Uint8Array([]); // ...a framed stream...
-void bytes;
-FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM; // "ASTM_FRAME_BAD_CHECKSUM"
-```
+Use [ASTM\_FRAME\_WARNING\_CODES](#astm_frame_warning_codes). This name is removed in the next minor release.
 
 ***
 
@@ -6098,16 +6265,15 @@ LIVD_CATALOG_IDENTITY_UNDECLARED.declared; // false
 
 ***
 
-### LIVD\_WARNING\_CODES
+### ~~LIVD\_WARNING\_CODES~~
 
-> `const` **LIVD\_WARNING\_CODES**: `object`
+> `const` **LIVD\_WARNING\_CODES**: `object` = `ASTM_LIVD_WARNING_CODES`
 
-Stable string codes for every terminology (LIVD) warning. `key === value` so
-`Object.values(...)` yields a stable snapshot set.
+The earlier name of [ASTM\_LIVD\_WARNING\_CODES](#astm_livd_warning_codes): the same object, kept for one minor release.
 
 #### Type Declaration
 
-##### ASTM\_LIVD\_AMBIGUOUS\_MAPPING
+##### ~~ASTM\_LIVD\_AMBIGUOUS\_MAPPING~~
 
 > `readonly` **ASTM\_LIVD\_AMBIGUOUS\_MAPPING**: `"ASTM_LIVD_AMBIGUOUS_MAPPING"` = `"ASTM_LIVD_AMBIGUOUS_MAPPING"`
 
@@ -6116,7 +6282,7 @@ transmission code used by two devices for different analytes). The mapping is `a
 candidate LOINCs are surfaced for inspection, but **none is chosen**: refusing to pick is the
 fail-safe, since guessing wrong mis-identifies the test.
 
-##### ASTM\_LIVD\_CATALOG\_NO\_LOINC\_VERSION
+##### ~~ASTM\_LIVD\_CATALOG\_NO\_LOINC\_VERSION~~
 
 > `readonly` **ASTM\_LIVD\_CATALOG\_NO\_LOINC\_VERSION**: `"ASTM_LIVD_CATALOG_NO_LOINC_VERSION"` = `"ASTM_LIVD_CATALOG_NO_LOINC_VERSION"`
 
@@ -6126,7 +6292,7 @@ refusal**: the catalog is still built, still indexed and still answers exactly a
 have. Raised **once, where the catalog is defined**, and never per record: it is a fact about
 the catalog rather than about any message, so it never joins the per-record warning stream.
 
-##### ASTM\_LIVD\_UNMAPPED\_CODE
+##### ~~ASTM\_LIVD\_UNMAPPED\_CODE~~
 
 > `readonly` **ASTM\_LIVD\_UNMAPPED\_CODE**: `"ASTM_LIVD_UNMAPPED_CODE"` = `"ASTM_LIVD_UNMAPPED_CODE"`
 
@@ -6134,25 +6300,21 @@ A record carried a vendor/local test code, but the consumer-supplied LIVD catalo
 entry for it. The code stays surfaced verbatim and the mapping is `unmapped`: a LOINC is
 **never** guessed. Purely advisory: the raw code and value are untouched.
 
-#### Example
+#### Deprecated
 
-```ts
-import { LIVD_WARNING_CODES } from "@cosyte/astm";
-LIVD_WARNING_CODES.ASTM_LIVD_UNMAPPED_CODE; // "ASTM_LIVD_UNMAPPED_CODE"
-```
+Use [ASTM\_LIVD\_WARNING\_CODES](#astm_livd_warning_codes). This name is removed in the next minor release.
 
 ***
 
-### LTP\_WARNING\_CODES
+### ~~LTP\_WARNING\_CODES~~
 
-> `const` **LTP\_WARNING\_CODES**: `object`
+> `const` **LTP\_WARNING\_CODES**: `object` = `ASTM_LTP_WARNING_CODES`
 
-Stable string codes for every LTP protocol / transport warning. `key === value`
-so `Object.values(...)` yields a stable snapshot set.
+The earlier name of [ASTM\_LTP\_WARNING\_CODES](#astm_ltp_warning_codes): the same object, kept for one minor release.
 
 #### Type Declaration
 
-##### ASTM\_LTP\_AMBIGUOUS\_TRANSPORT
+##### ~~ASTM\_LTP\_AMBIGUOUS\_TRANSPORT~~
 
 > `readonly` **ASTM\_LTP\_AMBIGUOUS\_TRANSPORT**: `"ASTM_LTP_AMBIGUOUS_TRANSPORT"` = `"ASTM_LTP_AMBIGUOUS_TRANSPORT"`
 
@@ -6162,7 +6324,7 @@ never guessing silently into data loss; a profile override forces the mode. (cob
 framing over TCP; cobas 4800 / Iguana retain it, both realities exist, so an unrecognizable lead
 is defaulted, not assumed.)
 
-##### ASTM\_LTP\_FRAME\_REJECTED
+##### ~~ASTM\_LTP\_FRAME\_REJECTED~~
 
 > `readonly` **ASTM\_LTP\_FRAME\_REJECTED**: `"ASTM_LTP_FRAME_REJECTED"` = `"ASTM_LTP_FRAME_REJECTED"`
 
@@ -6172,7 +6334,7 @@ is **never** appended to the record and the transfer does **not** advance; the r
 sender's retransmit. This is the protocol-level face of the frame codec's fail-safe: a bad frame
 drives retransmit, not acceptance.
 
-##### ASTM\_LTP\_UNEXPECTED\_EVENT
+##### ~~ASTM\_LTP\_UNEXPECTED\_EVENT~~
 
 > `readonly` **ASTM\_LTP\_UNEXPECTED\_EVENT**: `"ASTM_LTP_UNEXPECTED_EVENT"` = `"ASTM_LTP_UNEXPECTED_EVENT"`
 
@@ -6181,12 +6343,9 @@ at a receiver (which sends, never receives, those), or an `ENQ` mid-transfer. Th
 surfaced and handled defensively (an unexpected `ACK`/`NAK` is **never** read as acceptance of
 data); it never advances the transfer as if valid.
 
-#### Example
+#### Deprecated
 
-```ts
-import { LTP_WARNING_CODES } from "@cosyte/astm";
-LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED; // "ASTM_LTP_FRAME_REJECTED"
-```
+Use [ASTM\_LTP\_WARNING\_CODES](#astm_ltp_warning_codes). This name is removed in the next minor release.
 
 ***
 
@@ -6329,6 +6488,19 @@ The earlier name of [ASTM\_WARNING\_CODES](#astm_warning_codes): the same object
 > `readonly` **ASTM\_NONSTANDARD\_DELIMITERS**: `"ASTM_NONSTANDARD_DELIMITERS"` = `"ASTM_NONSTANDARD_DELIMITERS"`
 
 The header declared delimiters other than the canonical `H|\^&`: tolerated, noted.
+
+##### ~~ASTM\_PROFILE\_QUIRK\_APPLIED~~
+
+> `readonly` **ASTM\_PROFILE\_QUIRK\_APPLIED**: `"ASTM_PROFILE_QUIRK_APPLIED"` = `"ASTM_PROFILE_QUIRK_APPLIED"`
+
+The downgraded form an active vendor [AstmProfile](#astmprofile) produces from a deviation it *expects*
+(see `src/profiles/`). The original warning is **never dropped**: its code moves to
+[AstmRecordWarning.toleratedCode](#toleratedcode), the warning is re-badged `ASTM_PROFILE_QUIRK_APPLIED` with
+`expected: true` and the tolerating profile named, so a consumer can filter known, grounded noise
+while the fact of the deviation, and where it was, survives. A profile can only ever reach this
+path for a **non-safety-critical** code (enforced at profile-definition time); a safety-critical
+deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
+warning) can **never** be tolerated, so it can never be re-badged here.
 
 ##### ~~ASTM\_RECORD\_ALIGNMENT\_SHIFTED\_COMPONENTS~~
 
@@ -6867,19 +7039,6 @@ rule means that delimiter does not split. That case is reported separately, unde
 [ASTM\_WARNING\_CODES.ASTM\_RECORD\_DELIMITER\_SWALLOWED\_BY\_ESCAPE](#astm_record_delimiter_swallowed_by_escape), and it still costs a field
 boundary.
 
-##### ~~PROFILE\_QUIRK\_APPLIED~~
-
-> `readonly` **PROFILE\_QUIRK\_APPLIED**: `"PROFILE_QUIRK_APPLIED"` = `"PROFILE_QUIRK_APPLIED"`
-
-The downgraded form an active vendor [AstmProfile](#astmprofile) produces from a deviation it *expects*
-(see `src/profiles/`). The original warning is **never dropped**: its code moves to
-[AstmRecordWarning.toleratedCode](#toleratedcode), the warning is re-badged `PROFILE_QUIRK_APPLIED` with
-`expected: true` and the tolerating profile named, so a consumer can filter known, grounded noise
-while the fact of the deviation, and where it was, survives. A profile can only ever reach this
-path for a **non-safety-critical** code (enforced at profile-definition time); a safety-critical
-deviation (a result value, flag, status, patient identifier, code system, or a frame-integrity
-warning) can **never** be tolerated, so it can never be re-badged here.
-
 #### Deprecated
 
 Use [ASTM\_WARNING\_CODES](#astm_warning_codes). This name is removed in the next minor release.
@@ -7109,7 +7268,7 @@ ambiguousValueSplit({ recordIndex: 3, recordType: "R", fieldIndex: 4 });
 
 > **applyAstmProfile**(`profile`, `warning`): [`AstmRecordWarning`](#astmrecordwarning)
 
-Apply a profile to a single warning. Returns a downgraded `PROFILE_QUIRK_APPLIED`
+Apply a profile to a single warning. Returns a downgraded `ASTM_PROFILE_QUIRK_APPLIED`
 warning when the profile expects this deviation; otherwise returns the original
 warning unchanged (referential identity preserved, so an un-tolerated warning is
 never reallocated). A warning that is already `expected` (e.g. re-processed) is
@@ -7152,7 +7311,7 @@ The re-badged warning when tolerated, else the original.
 import { applyAstmProfile, astmProfiles, unknownEscapeSequence } from "@cosyte/astm";
 const w = unknownEscapeSequence({ recordIndex: 4, recordType: "R", fieldIndex: 5 });
 const out = applyAstmProfile(astmProfiles.referenceCorpus, w);
-out.code; // "PROFILE_QUIRK_APPLIED"
+out.code; // "ASTM_PROFILE_QUIRK_APPLIED"
 out.toleratedCode; // "ASTM_UNKNOWN_ESCAPE_SEQUENCE"
 ```
 
@@ -9078,7 +9237,7 @@ The parsed, deeply-frozen message.
 
 [AstmParseError](#astmparseerror) when `strict` is set, at the first warning the lenient parse would
   have recorded, with that warning's code and position. A warning a profile expected
-  (`PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
+  (`ASTM_PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
 
 #### Example
 
@@ -9335,9 +9494,9 @@ primaryCode(recognizeUniversalTestId(["Glucose", "", "", ""]));            // un
 
 > **profileQuirkApplied**(`original`, `profileName`): [`AstmRecordWarning`](#astmrecordwarning)
 
-Build a `PROFILE_QUIRK_APPLIED` warning: the downgraded form an active vendor profile produces from
+Build an `ASTM_PROFILE_QUIRK_APPLIED` warning: the downgraded form an active vendor profile produces from
 a deviation it *expects*. The original warning is **not dropped**: its `code` moves to
-`toleratedCode`, the warning is re-badged `PROFILE_QUIRK_APPLIED`, `expected` is set, and the
+`toleratedCode`, the warning is re-badged `ASTM_PROFILE_QUIRK_APPLIED`, `expected` is set, and the
 tolerating profile is named. The original `position` and `message` are preserved (both PHI-free by
 the same construction as every other factory), so a consumer can filter known, grounded noise while
 the fact of the deviation, and where it was, survive. A profile can only ever reach this path for a
@@ -9369,7 +9528,7 @@ The re-badged, still-informative warning.
 import { profileQuirkApplied, unknownEscapeSequence } from "@cosyte/astm";
 const original = unknownEscapeSequence({ recordIndex: 4, recordType: "R", fieldIndex: 5 });
 const w = profileQuirkApplied(original, "referenceCorpus");
-w.code; // "PROFILE_QUIRK_APPLIED"
+w.code; // "ASTM_PROFILE_QUIRK_APPLIED"
 w.toleratedCode; // "ASTM_UNKNOWN_ESCAPE_SEQUENCE"
 ```
 

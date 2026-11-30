@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AstmParseError,
   ASTM_FATAL_CODES,
-  FRAME_WARNING_CODES,
+  ASTM_FRAME_WARNING_CODES,
   computeChecksum,
   decodeAstmFrames,
 } from "../../src/index.js";
@@ -132,7 +132,7 @@ describe("decodeAstmFrames, fail-safe: bad checksum", () => {
     expect(asText(def(frames[0]).text)).toBe("R|1|999\r");
     // … but never reassembled into a trusted record.
     expect(records).toEqual([]);
-    expect(warnings.map((w) => w.code)).toContain(FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
+    expect(warnings.map((w) => w.code)).toContain(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
   });
 
   it("drops a whole multi-frame record if any one frame fails checksum (no partial merge)", () => {
@@ -144,13 +144,13 @@ describe("decodeAstmFrames, fail-safe: bad checksum", () => {
     );
     const { records, warnings } = decodeAstmFrames(bytes);
     expect(records).toEqual([]); // the final frame was untrusted → the record is not emitted
-    expect(warnings.map((w) => w.code)).toContain(FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
+    expect(warnings.map((w) => w.code)).toContain(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
   });
 
   it("carries only a frame number + byte offset in the warning: never the record text", () => {
     const bytes = stream(frame("R|1|SECRET-VALUE\r", { fn: 3, forceChecksum: 0x00 }));
     const { warnings } = decodeAstmFrames(bytes);
-    const w = warnings.find((x) => x.code === FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
+    const w = warnings.find((x) => x.code === ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
     expect(w?.position.frameNumber).toBe(3);
     expect(typeof w?.position.byteOffset).toBe("number");
     expect(w?.message).not.toContain("SECRET");
@@ -165,7 +165,7 @@ describe("decodeAstmFrames, fail-safe: sequence gap", () => {
       frame("|a\r", { fn: 3, kind: "ETX" }), // expected 2: a frame was dropped
     );
     const { records, warnings } = decodeAstmFrames(bytes);
-    expect(warnings.map((w) => w.code)).toContain(FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP);
+    expect(warnings.map((w) => w.code)).toContain(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP);
     expect(records).toEqual([]); // never silently concatenated across the gap
   });
 
@@ -185,7 +185,7 @@ describe("decodeAstmFrames, fail-safe: unterminated", () => {
   it("warns on a frame with STX but no terminator, inventing no record", () => {
     const bytes = Uint8Array.from([0x02, 0x31, ...bytesOf("R|1|partial")]);
     const { records, frames, warnings } = decodeAstmFrames(bytes);
-    expect(warnings.map((w) => w.code)).toContain(FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED);
+    expect(warnings.map((w) => w.code)).toContain(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED);
     expect(frames[0]?.unterminated).toBe(true);
     expect(frames[0]?.trusted).toBe(false);
     expect(records).toEqual([]);
@@ -194,7 +194,7 @@ describe("decodeAstmFrames, fail-safe: unterminated", () => {
   it("warns on a record left open on ETB with no final ETX", () => {
     const bytes = stream(frame("half\r", { fn: 1, kind: "ETB" }));
     const { records, warnings } = decodeAstmFrames(bytes);
-    expect(warnings.map((w) => w.code)).toContain(FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED);
+    expect(warnings.map((w) => w.code)).toContain(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED);
     expect(records).toEqual([]);
   });
 });
@@ -204,7 +204,7 @@ describe("decodeAstmFrames, fail-safe: oversize", () => {
     const big = "X".repeat(250) + "\r";
     const bytes = stream(frame(big, { fn: 1, kind: "ETX" }));
     const { records, frames, warnings } = decodeAstmFrames(bytes);
-    expect(warnings.map((w) => w.code)).toContain(FRAME_WARNING_CODES.ASTM_FRAME_OVERSIZE);
+    expect(warnings.map((w) => w.code)).toContain(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_OVERSIZE);
     expect(frames[0]?.oversize).toBe(true);
     // Checksum still validates, so the (deviating) frame is tolerated and reassembled.
     expect(records).toHaveLength(1);
@@ -233,7 +233,7 @@ describe("decodeAstmFrames: modes and empties", () => {
     expect(() => decodeAstmFrames(bytes, { strict: true })).toThrowError(STRICT_REJECTION);
     const err = strictRejection(() => decodeAstmFrames(bytes, { strict: true }));
     const lenient = decodeAstmFrames(bytes).warnings[0];
-    expect(err.code).toBe(FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
+    expect(err.code).toBe(ASTM_FRAME_WARNING_CODES.ASTM_FRAME_BAD_CHECKSUM);
     expect(err.position).toEqual(lenient?.position);
   });
 
@@ -252,7 +252,7 @@ describe("decodeAstmFrames: a frame-number byte that is missing", () => {
     const f = def(frames[0]);
     expect("frameNumber" in f).toBe(false);
     expect(f.checksum.valid).toBe(true);
-    expect(warnings.map((w) => w.code)).toEqual([FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP]);
+    expect(warnings.map((w) => w.code)).toEqual([ASTM_FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP]);
     expect(warnings[0]?.position).toEqual({ byteOffset: 0 });
     expect(records).toEqual([]);
   });
@@ -285,7 +285,7 @@ describe("decodeAstmFrames: resyncing after a frame number out of range", () => 
     const { frames, records, warnings } = decodeAstmFrames(bytes);
     expect(frames.map((f) => f.frameNumber)).toEqual([1, fn, 2]);
     expect(warnings.map((w) => [w.code, w.position?.frameNumber])).toEqual([
-      [FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP, fn],
+      [ASTM_FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP, fn],
     ]);
     expect(records.map(asText)).toEqual(["H|\\^&\r", "L|1|N\r"]);
   });
@@ -298,7 +298,7 @@ describe("decodeAstmFrames: resyncing after a frame number out of range", () => 
     );
     const { warnings, records } = decodeAstmFrames(bytes);
     expect(warnings.map((w) => [w.code, w.position?.frameNumber])).toEqual([
-      [FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP, 5],
+      [ASTM_FRAME_WARNING_CODES.ASTM_FRAME_SEQUENCE_GAP, 5],
     ]);
     expect(records.map(asText)).toEqual(["H|\\^&\r", "L|1|N\r"]);
   });
@@ -316,7 +316,7 @@ describe("decodeAstmFrames: an unterminated frame inside a multi-frame record", 
     );
     const { frames, records, warnings } = decodeAstmFrames(bytes);
     expect(frames.map((f) => f.unterminated)).toEqual([false, true, false]);
-    expect(warnings.map((w) => w.code)).toEqual([FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED]);
+    expect(warnings.map((w) => w.code)).toEqual([ASTM_FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED]);
     expect(records).toEqual([]);
   });
 
@@ -327,6 +327,6 @@ describe("decodeAstmFrames: an unterminated frame inside a multi-frame record", 
     const { frames, warnings } = decodeAstmFrames(bytes);
     expect(frames).toHaveLength(1);
     expect(frames[0]).toMatchObject({ frameNumber: 1, unterminated: true, byteOffset: 0 });
-    expect(warnings.map((w) => w.code)).toEqual([FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED]);
+    expect(warnings.map((w) => w.code)).toEqual([ASTM_FRAME_WARNING_CODES.ASTM_FRAME_UNTERMINATED]);
   });
 });
