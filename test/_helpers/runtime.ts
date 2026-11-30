@@ -10,7 +10,9 @@
  * @module
  */
 
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
 
 /**
  * Whether the suite runs on Node. Bun and Deno resolve modules, report a missing one and start a
@@ -28,6 +30,28 @@ export const ON_WINDOWS: boolean = process.platform === "win32";
 const REPO_ROOT = process.cwd();
 
 /**
+ * The command-line entry file a tsx manifest names in its `bin` field, as an absolute path. tsx
+ * owns where that file lives, so the path is read from the manifest rather than spelled here.
+ *
+ * @param manifestPath - The path of tsx's `package.json`.
+ * @throws {Error} When `bin` names no entry for `tsx`.
+ */
+export function tsxEntryFrom(manifestPath: string): string {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { bin?: unknown };
+  const bin = manifest.bin;
+  const entry =
+    typeof bin === "string"
+      ? bin
+      : typeof bin === "object" && bin !== null
+        ? (bin as Record<string, unknown>)["tsx"]
+        : undefined;
+  if (typeof entry !== "string" || entry.length === 0) {
+    throw new Error(`${manifestPath}: its "bin" field names no tsx entry file`);
+  }
+  return resolve(dirname(manifestPath), entry);
+}
+
+/**
  * The command that starts `tsx`. On Node it is Node itself running tsx's own entry file, which
  * works on every system: `node_modules/.bin/tsx` is a shell script on Linux and macOS and a `.cmd`
  * file on Windows, and Node starts neither without a shell there. Under Bun and Deno it is that
@@ -37,7 +61,10 @@ export const TSX_COMMAND: string = ON_NODE
   ? process.execPath
   : join(REPO_ROOT, "node_modules", ".bin", "tsx");
 
-/** The arguments that come before a script's own when starting `tsx` with {@link TSX_COMMAND}. */
+/**
+ * The arguments that come before a script's own when starting `tsx` with {@link TSX_COMMAND}: on
+ * Node, the entry file the installed tsx's manifest names.
+ */
 export const TSX_PREFIX: readonly string[] = ON_NODE
-  ? [join(REPO_ROOT, "node_modules", "tsx", "dist", "cli.mjs")]
+  ? [tsxEntryFrom(createRequire(import.meta.url).resolve("tsx/package.json"))]
   : [];
