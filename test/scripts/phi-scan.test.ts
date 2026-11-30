@@ -207,6 +207,37 @@ describe("the ASTM field detector: the P record", () => {
     expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${joined}|G\r`)).toEqual(["(ssn) ssn"]);
   });
 
+  it("finds an SSN whose dashes are a delimiter the header declares, written as its escape", () => {
+    const [area, group, serial] = ["123", "45", "6789"];
+    // The dash is the field delimiter, the component delimiter, the repeat delimiter, and the
+    // escape character in turn, and each is written as the escape the package's codec decodes.
+    const cases = [
+      `H-\\^&\rC-1-L-${area}&F&${group}&F&${serial}-G\r`,
+      `H|\\-&\rC|1|L|${area}&S&${group}&S&${serial}|G\r`,
+      `H|-^&\rC|1|L|${area}&R&${group}&R&${serial}|G\r`,
+      `H|\\^-\rC|1|L|${area}-E-${group}-E-${serial}|G\r`,
+    ];
+    for (const stream of cases) {
+      expect(detect("test/fixtures/a.astm", stream), stream).toContain("(ssn) ssn");
+    }
+  });
+
+  it("reads hex and delimiter escapes together, and a delimiter escape beside a joining one", () => {
+    const [area, group, serial] = ["123", "45", "6789"];
+    const header = "H-\\^&";
+    // One dash a hex escape, the other the field delimiter's escape.
+    const mixed = `${header}\rC-1-L-${area}&X2D&${group}&F&${serial}-G\r`;
+    expect(detect("test/fixtures/a.astm", mixed)).toEqual(["(ssn) ssn"]);
+    // Decoded, the hex escape in front joins the SSN, so only the text as written holds it.
+    const joined = `${header}\rC-1-L-&X31&${area}&F&${group}&F&${serial}-G\r`;
+    expect(detect("test/fixtures/a.astm", joined)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("reads a hex escape written with four digits per character", () => {
+    const wide = ["123", "45", "6789"].join("&" + "X002D&");
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${wide}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
   it("finds no SSN in an escape that decodes to something else", () => {
     const notSsn = ["123", "45", "6789"].join("&" + "X2B&");
     expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${notSsn}|G\r`)).toEqual([]);

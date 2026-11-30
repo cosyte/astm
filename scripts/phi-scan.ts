@@ -52,7 +52,8 @@ import type { AllowList, PhiDetector, PhiFinding, PhiRule } from "@cosyte/script
  * - `P-7`: the mother's maiden name, read the same way.
  * - `P-8`: the birthdate. A run of four or more digits that is not declared `DOB` is a finding.
  * - `(ssn)`: a dashed SSN shape anywhere in the file, with no allow-list clearing, read over the
- *   text as written and again with its ASTM hex escapes decoded (`&X2D&` for the dash).
+ *   text as written and again with its ASTM escapes decoded (`&X2D&`, or a delimiter escape such
+ *   as `&F&` where the header declares a hyphen as that delimiter).
  *
  * WHAT COUNTS AS A RECORD. A segment that begins a line. In a source file the detector also reads
  * the escape-decoded text, split on line breaks and on the three quote characters, so a stream
@@ -208,15 +209,35 @@ function scanPatientLoci(
  */
 const ASTM_HEX_ESCAPE = /([^\w\s])[Xx]((?:[0-9A-Fa-f]{2})+)\1/g;
 
-/** The text with every ASTM hex escape replaced by the characters its hex pairs encode. */
+/**
+ * An ASTM delimiter escape: the escape delimiter, then `F`, `S`, `R`, or `E` (the field,
+ * component, repeat, or escape delimiter), then the escape delimiter again. Any punctuation
+ * character is taken as the escape delimiter, as above.
+ */
+const ASTM_DELIMITER_ESCAPE = /([^\w\s])[FSRE]\1/g;
+
+/**
+ * The text with every ASTM hex escape replaced by the characters its hex pairs encode. A NUL is
+ * dropped, so an escape written with four digits per character (`&X002D&`) gives its character.
+ */
 function decodeAstmHexEscapes(text: string): string {
   return text.replace(ASTM_HEX_ESCAPE, (_match, _delimiter: string, hex: string) => {
     let out = "";
     for (let i = 0; i < hex.length; i += 2) {
-      out += String.fromCharCode(Number.parseInt(hex.slice(i, i + 2), 16));
+      const code = Number.parseInt(hex.slice(i, i + 2), 16);
+      if (code !== 0) out += String.fromCharCode(code);
     }
     return out;
   });
+}
+
+/**
+ * The text with every ASTM delimiter escape replaced by a hyphen. Which delimiter an escape names
+ * depends on the header, and a header may declare a hyphen as any of them, so each is read as a
+ * hyphen here. This view only ever adds an SSN shape to look at.
+ */
+function decodeAstmDelimiterEscapesAsHyphens(text: string): string {
+  return text.replace(ASTM_DELIMITER_ESCAPE, "-");
 }
 
 const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
@@ -226,16 +247,23 @@ const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
  * clears a dashed value whose digits are declared `ID`; this repository's scanner never cleared a
  * dashed SSN, and this keeps that.
  *
- * ASTM writes a hyphen inside a field as a hex escape, so the shape is also looked for in the text
- * with those escapes decoded. Both views are read, since decoding an escape that sits right
- * before or after a plain SSN can join it to a neighbor and hide it from the second view. A plain
- * SSN in a file that also holds an escape is therefore reported once per view.
+ * ASTM writes a hyphen inside a field as an escape: a hex escape (`&X2D&`), or, when the header
+ * declares a hyphen as a delimiter, that delimiter's escape (`&F&`, `&S&`, `&R&`, `&E&`). So the
+ * shape is looked for in two views, each with its delimiter escapes read as hyphens: the text as
+ * written, and the text with its hex escapes decoded. Reading a delimiter escape as a hyphen puts
+ * a non-word character where one already was, so it never hides an SSN the text holds. Decoding
+ * a hex escape can: one right before or after a plain SSN can turn into a digit and join it, so
+ * the text as written is always read too. The view that holds the most shapes gives the number
+ * of findings, so one SSN read in both views is reported once.
  */
 function scanDashedSsn(text: string, add: (place: Place, rule: PhiRule) => void): void {
-  for (const _match of text.matchAll(DASHED_SSN)) add("(ssn)", "ssn");
-  const decoded = decodeAstmHexEscapes(text);
-  if (decoded === text) return;
-  for (const _match of decoded.matchAll(DASHED_SSN)) add("(ssn)", "ssn");
+  const views = [
+    decodeAstmDelimiterEscapesAsHyphens(text),
+    decodeAstmDelimiterEscapesAsHyphens(decodeAstmHexEscapes(text)),
+  ];
+  let most = 0;
+  for (const view of views) most = Math.max(most, [...view.matchAll(DASHED_SSN)].length);
+  for (let i = 0; i < most; i += 1) add("(ssn)", "ssn");
 }
 
 /**
