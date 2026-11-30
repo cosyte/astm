@@ -15,7 +15,8 @@
  *
  * Every violator value below is composed, never written as one literal, because this file is
  * inside the corpus the scan reads: one written literal would be a finding in every run. The
- * name tokens and the birthdate are deliberately NOT declared in `scripts/phi-allow-list.txt`.
+ * name tokens, the birthdate, and the email address are plainly invented, and the name tokens and
+ * the birthdate are deliberately NOT declared in `scripts/phi-allow-list.txt`.
  *
  * SECURITY: every subprocess call uses spawnSync with array args. No exec, no shell-form.
  */
@@ -52,11 +53,11 @@ const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 
 const SSN = ["123", "45", "6789"].join("-");
-const NON_TEST_EMAIL = "jane.doe@" + "hospital.org";
-const UNDECLARED_SURNAME = "RIV" + "ERA";
-const UNDECLARED_GIVEN = "JUAN" + "ITA";
-const UNDECLARED_MAIDEN = "WEL" + "DON";
-const UNDECLARED_DOB = "1978" + "0314";
+const NON_TEST_EMAIL = "zorblax.quibbit@" + "invented-clinic.org";
+const UNDECLARED_SURNAME = "ZOR" + "BLAX";
+const UNDECLARED_GIVEN = "QUIB" + "BIT";
+const UNDECLARED_MAIDEN = "FEN" + "WOBBLE";
+const UNDECLARED_DOB = "9999" + "1231";
 
 /** A finding as the command prints it: the place, then the engine's sentence for the rule. */
 const NAME_REASON = "person name not declared synthetic in the allow-list, detector astm-patient";
