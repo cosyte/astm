@@ -83,10 +83,12 @@ interface ApprovedBump {
 
 /**
  * Every approved non-patch bump. The minor from 0.1.9 to 0.2.0 was approved on 2026-11-29 and is
- * published, so its entry is removed. The pending minor from 0.2.0 to 0.3.0 is not approved yet.
- * Remove an entry once its release is published.
+ * published, so its entry is removed. The pending minor from 0.2.0 to 0.3.0 was approved by the
+ * maintainers on 2026-11-30. Remove an entry once its release is published.
  */
-const APPROVED_BUMPS: readonly ApprovedBump[] = [];
+const APPROVED_BUMPS: readonly ApprovedBump[] = [
+  { file: "prefixed-profile-code-and-registries.md", bump: "minor", from: "0.2.0", to: "0.3.0" },
+];
 
 type Bump = "patch" | "minor" | "major";
 
