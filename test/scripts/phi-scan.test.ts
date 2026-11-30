@@ -305,6 +305,13 @@ describe("the ASTM field detector: a stream written in source", () => {
     expect(detectAsEngine("test/fixtures/a.json", json)).toEqual(["P-6 name", "P-8 birth-date"]);
   });
 
+  it("finds an SSN in a JSON or Python string whose dashes are escaped", () => {
+    const escaped = ["123", "45", "6789"].join("\\" + "u002d");
+    expect(detectAsEngine("test/fixtures/a.json", `{"v":"${escaped}"}\n`)).toEqual(["(ssn) ssn"]);
+    const hexed = ["123", "45", "6789"].join("\\" + "x2d");
+    expect(detectAsEngine("scripts/a.py", `v = "${hexed}"\n`)).toEqual(["(ssn) ssn"]);
+  });
+
   it("invents no record from an escaped backslash followed by r", () => {
     // The source spells a backslash and the letter r, not a record boundary. Decoding the engine's
     // decoded view a second time would make one.

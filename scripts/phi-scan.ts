@@ -255,12 +255,15 @@ const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
  * a hex escape can: one right before or after a plain SSN can turn into a digit and join it, so
  * the text as written is always read too. The view that holds the most shapes gives the number
  * of findings, so one SSN read in both views is reported once.
+ *
+ * A caller passes every text it reads the file as (for `.json` and `.py`, the bytes and the view
+ * `decodeEmbeddedEscapes` gives), and each is read in both views.
  */
-function scanDashedSsn(text: string, add: (place: Place, rule: PhiRule) => void): void {
-  const views = [
+function scanDashedSsn(texts: readonly string[], add: (place: Place, rule: PhiRule) => void): void {
+  const views = texts.flatMap((text) => [
     decodeAstmDelimiterEscapesAsHyphens(text),
     decodeAstmDelimiterEscapesAsHyphens(decodeAstmHexEscapes(text)),
-  ];
+  ]);
   let most = 0;
   for (const view of views) most = Math.max(most, [...view.matchAll(DASHED_SSN)].length);
   for (let i = 0; i < most; i += 1) add("(ssn)", "ssn");
@@ -294,10 +297,13 @@ export const astmPatientDetector: PhiDetector = {
     } else {
       scanPatientLoci(text, allow, add, false);
       if (SELF_DECODED_EXTENSIONS.has(extname(path).toLowerCase())) {
-        scanPatientLoci(decodeEmbeddedEscapes(text), allow, add, true);
+        const decoded = decodeEmbeddedEscapes(text);
+        scanPatientLoci(decoded, allow, add, true);
+        scanDashedSsn([text, decoded], add);
+        return out;
       }
     }
-    scanDashedSsn(text, add);
+    scanDashedSsn([text], add);
     return out;
   },
 };
