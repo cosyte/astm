@@ -15,7 +15,8 @@
  *
  * Every violator value below is composed, never written as one literal, because this file is
  * inside the corpus the scan reads: one written literal would be a finding in every run. The
- * name tokens and the birthdate are deliberately NOT declared in `scripts/phi-allow-list.txt`.
+ * name tokens, the birthdate, and the email address are plainly invented, and the name tokens and
+ * the birthdate are deliberately NOT declared in `scripts/phi-allow-list.txt`.
  *
  * SECURITY: every subprocess call uses spawnSync with array args. No exec, no shell-form.
  */
@@ -52,11 +53,14 @@ const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 
 const SSN = ["123", "45", "6789"].join("-");
-const NON_TEST_EMAIL = "jane.doe@" + "hospital.org";
-const UNDECLARED_SURNAME = "RIV" + "ERA";
-const UNDECLARED_GIVEN = "JUAN" + "ITA";
-const UNDECLARED_MAIDEN = "WEL" + "DON";
-const UNDECLARED_DOB = "1978" + "0314";
+/** The same SSN with each dash written as the ASTM hex escape for a hyphen (`X2D` between `&`s). */
+const ESCAPED_SSN = ["123", "45", "6789"].join("&" + "X2D&");
+const NON_TEST_EMAIL = "zorblax.quibbit@" + "invented-clinic.org";
+const UNDECLARED_SURNAME = "ZOR" + "BLAX";
+const UNDECLARED_GIVEN = "QUIB" + "BIT";
+const UNDECLARED_MAIDEN = "FEN" + "WOBBLE";
+const UNDECLARED_DOB = "9999" + "1231";
+const UNDECLARED_TWO_CHARACTER = "Z" + "Q";
 
 /** A finding as the command prints it: the place, then the engine's sentence for the rule. */
 const NAME_REASON = "person name not declared synthetic in the allow-list, detector astm-patient";
@@ -160,6 +164,13 @@ describe("the ASTM field detector: the P record", () => {
     expect(detect("test/fixtures/a.astm", stream, { dobs: ["20200101"] })).toEqual([]);
   });
 
+  it("reads a two-character component, the shortest it reads", () => {
+    const stream = `${HEADER}\rP|1|A|B||${UNDECLARED_TWO_CHARACTER}^JANE||20200101|F\r`;
+    expect(detect("test/fixtures/a.astm", stream, { names: ["JANE"], dobs: ["20200101"] })).toEqual(
+      ["P-6 name"],
+    );
+  });
+
   it("does not read a line that starts with P but has no sequence number", () => {
     const line = `PREFIXES|ALPHA|BRAVO|CHARLIE||${UNDECLARED_SURNAME}^${UNDECLARED_GIVEN}||${UNDECLARED_DOB}\n`;
     expect(detect("scripts/prefixes.sh", line)).toEqual([]);
@@ -171,6 +182,65 @@ describe("the ASTM field detector: the P record", () => {
     expect(detect("test/fixtures/a.txt", text, { ids: [SSN, SSN.replace(/-/g, "")] })).toEqual([
       "(ssn) ssn",
     ]);
+  });
+
+  it("finds a dashed SSN whose dashes are written as ASTM hex escapes", () => {
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${ESCAPED_SSN}|G\r`)).toEqual([
+      "(ssn) ssn",
+    ]);
+    // With the escape delimiter the header declares, and with the digits escaped as well.
+    const bang = ESCAPED_SSN.replaceAll("&", "!");
+    expect(detect("test/fixtures/b.astm", `H|\\^!\rC|1|L|${bang}|G\r`)).toEqual(["(ssn) ssn"]);
+    const digits = "&" + "X3132332D34352D36373839&";
+    expect(detect("test/fixtures/c.astm", `${HEADER}\rC|1|L|${digits}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("reads a hex escape written with a lowercase x", () => {
+    const lower = ["123", "45", "6789"].join("&" + "x2d&");
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${lower}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("still reads the text as written where decoding joins an escape to a plain SSN", () => {
+    // Decoded, the escape before the SSN becomes a digit and the shape is lost: only the text as
+    // written holds it.
+    const joined = "&" + "X31&" + SSN;
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${joined}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("finds an SSN whose dashes are a delimiter the header declares, written as its escape", () => {
+    const [area, group, serial] = ["123", "45", "6789"];
+    // The dash is the field delimiter, the component delimiter, the repeat delimiter, and the
+    // escape character in turn, and each is written as the escape the package's codec decodes.
+    const cases = [
+      `H-\\^&\rC-1-L-${area}&F&${group}&F&${serial}-G\r`,
+      `H|\\-&\rC|1|L|${area}&S&${group}&S&${serial}|G\r`,
+      `H|-^&\rC|1|L|${area}&R&${group}&R&${serial}|G\r`,
+      `H|\\^-\rC|1|L|${area}-E-${group}-E-${serial}|G\r`,
+    ];
+    for (const stream of cases) {
+      expect(detect("test/fixtures/a.astm", stream), stream).toContain("(ssn) ssn");
+    }
+  });
+
+  it("reads hex and delimiter escapes together, and a delimiter escape beside a joining one", () => {
+    const [area, group, serial] = ["123", "45", "6789"];
+    const header = "H-\\^&";
+    // One dash a hex escape, the other the field delimiter's escape.
+    const mixed = `${header}\rC-1-L-${area}&X2D&${group}&F&${serial}-G\r`;
+    expect(detect("test/fixtures/a.astm", mixed)).toEqual(["(ssn) ssn"]);
+    // Decoded, the hex escape in front joins the SSN, so only the text as written holds it.
+    const joined = `${header}\rC-1-L-&X31&${area}&F&${group}&F&${serial}-G\r`;
+    expect(detect("test/fixtures/a.astm", joined)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("reads a hex escape written with four digits per character", () => {
+    const wide = ["123", "45", "6789"].join("&" + "X002D&");
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${wide}|G\r`)).toEqual(["(ssn) ssn"]);
+  });
+
+  it("finds no SSN in an escape that decodes to something else", () => {
+    const notSsn = ["123", "45", "6789"].join("&" + "X2B&");
+    expect(detect("test/fixtures/a.astm", `${HEADER}\rC|1|L|${notSsn}|G\r`)).toEqual([]);
   });
 
   it("returns only a place and a rule in each finding", () => {
@@ -233,6 +303,13 @@ describe("the ASTM field detector: a stream written in source", () => {
   it("decodes a JSON string itself, since the engine decodes only JavaScript and TypeScript", () => {
     const json = `{ "stream": "H|\\\\^&\\r${RECORD_TEXT}\\r" }\n`;
     expect(detectAsEngine("test/fixtures/a.json", json)).toEqual(["P-6 name", "P-8 birth-date"]);
+  });
+
+  it("finds an SSN in a JSON or Python string whose dashes are escaped", () => {
+    const escaped = ["123", "45", "6789"].join("\\" + "u002d");
+    expect(detectAsEngine("test/fixtures/a.json", `{"v":"${escaped}"}\n`)).toEqual(["(ssn) ssn"]);
+    const hexed = ["123", "45", "6789"].join("\\" + "x2d");
+    expect(detectAsEngine("scripts/a.py", `v = "${hexed}"\n`)).toEqual(["(ssn) ssn"]);
   });
 
   it("invents no record from an escaped backslash followed by r", () => {
@@ -345,6 +422,13 @@ describe("the command: exit codes and the floor", () => {
     expect(r.stderr).toContain(SSN_GUARD_HIT);
   });
 
+  it("exits 1 on a dashed SSN written with ASTM escapes, naming the detector", () => {
+    const r = scanFile("escaped-ssn.astm", `${HEADER}\rC|1|L|${ESCAPED_SSN}|G\rL|1\r`);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain(SSN_GUARD_HIT);
+    expect(r.stdout + r.stderr).not.toContain(ESCAPED_SSN);
+  });
+
   it("exits 1 on an email at a domain the allow-list does not declare", () => {
     const r = scanFile("email.txt", `contact ${NON_TEST_EMAIL}\n`);
     expect(r.code, r.stderr).toBe(1);
@@ -428,6 +512,16 @@ describe("the command: scope", () => {
     expect(r.stderr).toContain("[phi-scan] HIT: docs-content/page.md");
     expect(r.stderr).toContain("other/data.txt");
     expect(r.stderr).not.toContain("test/notes/notes.md");
+  });
+
+  it("walks docs-content itself, so a page git does not track yet is read", () => {
+    const root = makeRepo();
+    // Written after the index was filled: only the walk of the docs-content root can open it.
+    writeFileSync(join(root, "docs-content", "untracked.md"), `# Page\n\n${VIOLATOR_STREAM}`);
+
+    const r = runIn(root, []);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("[phi-scan] HIT: docs-content/untracked.md");
   });
 
   it("scans the repository it belongs to, whatever directory it is run from", () => {
