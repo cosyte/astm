@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import { sortedCodeSet } from "@cosyte/test-utils";
 
 import {
-  AMBIGUOUS_CODES,
+  ASTM_AMBIGUOUS_CODES,
   ASTM_FATAL_CODES,
   ASTM_FRAME_ENCODE_ERROR_CODES,
   ASTM_SERIALIZE_ERROR_CODES,
+  ASTM_FRAME_WARNING_CODES,
+  ASTM_LIVD_WARNING_CODES,
+  ASTM_LTP_WARNING_CODES,
+  ASTM_WARNING_CODES,
+  AMBIGUOUS_CODES,
   FRAME_WARNING_CODES,
   LIVD_WARNING_CODES,
   LTP_WARNING_CODES,
-  ASTM_WARNING_CODES,
 } from "../src/index.js";
 
 /**
@@ -22,6 +26,7 @@ describe("stable code surface", () => {
     expect(sortedCodeSet(ASTM_WARNING_CODES)).toMatchInlineSnapshot(`
       [
         "ASTM_NONSTANDARD_DELIMITERS",
+        "ASTM_PROFILE_QUIRK_APPLIED",
         "ASTM_RECORD_ALIGNMENT_SHIFTED_COMPONENTS",
         "ASTM_RECORD_ALIGNMENT_SHIFTED_FIELDS",
         "ASTM_RECORD_ALIGNMENT_TRUNCATED_FIELD",
@@ -43,13 +48,12 @@ describe("stable code surface", () => {
         "ASTM_RECORD_UNREADABLE_REDECLARATION",
         "ASTM_UNKNOWN_ESCAPE_SEQUENCE",
         "ASTM_UNPAIRED_ESCAPE_CHARACTER",
-        "PROFILE_QUIRK_APPLIED",
       ]
     `);
   });
 
   it("frame warning codes are stable (the ASTM_FRAME_* registry)", () => {
-    expect(sortedCodeSet(FRAME_WARNING_CODES)).toMatchInlineSnapshot(`
+    expect(sortedCodeSet(ASTM_FRAME_WARNING_CODES)).toMatchInlineSnapshot(`
       [
         "ASTM_FRAME_BAD_CHECKSUM",
         "ASTM_FRAME_OVERSIZE",
@@ -60,7 +64,7 @@ describe("stable code surface", () => {
   });
 
   it("LTP warning codes are stable (the ASTM_LTP_* registry)", () => {
-    expect(sortedCodeSet(LTP_WARNING_CODES)).toMatchInlineSnapshot(`
+    expect(sortedCodeSet(ASTM_LTP_WARNING_CODES)).toMatchInlineSnapshot(`
       [
         "ASTM_LTP_AMBIGUOUS_TRANSPORT",
         "ASTM_LTP_FRAME_REJECTED",
@@ -70,7 +74,7 @@ describe("stable code surface", () => {
   });
 
   it("LIVD warning codes are stable (the ASTM_LIVD_* registry)", () => {
-    expect(sortedCodeSet(LIVD_WARNING_CODES)).toMatchInlineSnapshot(`
+    expect(sortedCodeSet(ASTM_LIVD_WARNING_CODES)).toMatchInlineSnapshot(`
       [
         "ASTM_LIVD_AMBIGUOUS_MAPPING",
         "ASTM_LIVD_CATALOG_NO_LOINC_VERSION",
@@ -80,7 +84,7 @@ describe("stable code surface", () => {
   });
 
   it("ambiguity codes are stable (the ASTM_AMBIGUOUS_* registry)", () => {
-    expect(sortedCodeSet(AMBIGUOUS_CODES)).toMatchInlineSnapshot(`
+    expect(sortedCodeSet(ASTM_AMBIGUOUS_CODES)).toMatchInlineSnapshot(`
       [
         "ASTM_AMBIGUOUS_MULTI_MESSAGE",
         "ASTM_AMBIGUOUS_MULTI_PATIENT",
@@ -122,18 +126,17 @@ describe("stable code surface", () => {
   it("every code carries the library prefix", () => {
     const registries = [
       ASTM_WARNING_CODES,
-      FRAME_WARNING_CODES,
-      LTP_WARNING_CODES,
-      LIVD_WARNING_CODES,
+      ASTM_FRAME_WARNING_CODES,
+      ASTM_LTP_WARNING_CODES,
+      ASTM_LIVD_WARNING_CODES,
       ASTM_FATAL_CODES,
-      AMBIGUOUS_CODES,
+      ASTM_AMBIGUOUS_CODES,
       ASTM_SERIALIZE_ERROR_CODES,
       ASTM_FRAME_ENCODE_ERROR_CODES,
     ];
-    // PROFILE_QUIRK_APPLIED is the one code without the prefix, the name a profile re-badge carries.
     const unprefixed = registries
       .flatMap((r) => Object.values(r))
-      .filter((code) => !code.startsWith("ASTM_") && code !== "PROFILE_QUIRK_APPLIED");
+      .filter((code) => !code.startsWith("ASTM_"));
     expect(unprefixed).toEqual([]);
   });
 
@@ -141,25 +144,32 @@ describe("stable code surface", () => {
     for (const [k, v] of Object.entries(ASTM_SERIALIZE_ERROR_CODES)) expect(k).toBe(v);
     for (const [k, v] of Object.entries(ASTM_FRAME_ENCODE_ERROR_CODES)) expect(k).toBe(v);
     for (const [k, v] of Object.entries(ASTM_WARNING_CODES)) expect(k).toBe(v);
-    for (const [k, v] of Object.entries(FRAME_WARNING_CODES)) expect(k).toBe(v);
-    for (const [k, v] of Object.entries(LTP_WARNING_CODES)) expect(k).toBe(v);
-    for (const [k, v] of Object.entries(LIVD_WARNING_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(ASTM_FRAME_WARNING_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(ASTM_LTP_WARNING_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(ASTM_LIVD_WARNING_CODES)) expect(k).toBe(v);
     for (const [k, v] of Object.entries(ASTM_FATAL_CODES)) expect(k).toBe(v);
-    for (const [k, v] of Object.entries(AMBIGUOUS_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(ASTM_AMBIGUOUS_CODES)) expect(k).toBe(v);
   });
 
   it("warning and fatal code sets are disjoint (record + frame + LTP + LIVD warnings vs fatals)", () => {
     const warns = new Set<string>([
       ...Object.values(ASTM_WARNING_CODES),
-      ...Object.values(FRAME_WARNING_CODES),
-      ...Object.values(LTP_WARNING_CODES),
-      ...Object.values(LIVD_WARNING_CODES),
+      ...Object.values(ASTM_FRAME_WARNING_CODES),
+      ...Object.values(ASTM_LTP_WARNING_CODES),
+      ...Object.values(ASTM_LIVD_WARNING_CODES),
     ]);
     for (const f of Object.values(ASTM_FATAL_CODES)) expect(warns.has(f)).toBe(false);
     // The ambiguity codes are thrown, never warned, so they must not collide with either tier.
-    for (const a of Object.values(AMBIGUOUS_CODES)) {
+    for (const a of Object.values(ASTM_AMBIGUOUS_CODES)) {
       expect(warns.has(a)).toBe(false);
       expect(Object.values(ASTM_FATAL_CODES)).not.toContain(a);
     }
+  });
+
+  it("keeps each registry's earlier name as a deprecated alias of the same object", () => {
+    expect(AMBIGUOUS_CODES).toBe(ASTM_AMBIGUOUS_CODES);
+    expect(FRAME_WARNING_CODES).toBe(ASTM_FRAME_WARNING_CODES);
+    expect(LIVD_WARNING_CODES).toBe(ASTM_LIVD_WARNING_CODES);
+    expect(LTP_WARNING_CODES).toBe(ASTM_LTP_WARNING_CODES);
   });
 });

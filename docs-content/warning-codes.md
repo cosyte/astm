@@ -43,9 +43,9 @@ Returned on `msg.warnings` by `parseAstmRecords`, each with a record position an
 | [`ASTM_RECORD_AMBIGUOUS_MESSAGE_KIND`](./api/README.md#astm_record_ambiguous_message_kind)               | The stream carried both a query and a result. It is classified as a host query.                                                                                            |
 | [`ASTM_RECORD_DELIMITERS_REDECLARED`](./api/README.md#astm_record_delimiters_redeclared)                 | A later header declared a different delimiter set, and the records after it are read with that set.                                                                        |
 | [`ASTM_RECORD_UNREADABLE_REDECLARATION`](./api/README.md#astm_record_unreadable_redeclaration)           | A later header could not declare a usable set, so the set already in force is kept.                                                                                        |
-| [`PROFILE_QUIRK_APPLIED`](./api/README.md#profile_quirk_applied)                                         | A warning the active profile expects, re-badged. The original code is on `toleratedCode`.                                                                                  |
+| [`ASTM_PROFILE_QUIRK_APPLIED`](./api/README.md#astm_profile_quirk_applied)                               | A warning the active profile expects, re-badged. The original code is on `toleratedCode`.                                                                                  |
 
-## Frame warnings: `FRAME_WARNING_CODES`
+## Frame warnings: `ASTM_FRAME_WARNING_CODES`
 
 Returned by `decodeAstmFrames` and on `frameWarnings` from `parseFramedAstm`, each with a frame
 number and byte offset. With `{ strict: true }` the first one is thrown as an `AstmParseError`
@@ -58,7 +58,7 @@ carrying its code.
 | [`ASTM_FRAME_UNTERMINATED`](./api/README.md#astm_frame_unterminated) | A frame, or a record's run of frames, ended without its final terminator. No partial record is invented. |
 | [`ASTM_FRAME_OVERSIZE`](./api/README.md#astm_frame_oversize)         | A frame carried more than 240 bytes of text without a split. It is kept and flagged.                     |
 
-## Transport warnings: `LTP_WARNING_CODES`
+## Transport warnings: `ASTM_LTP_WARNING_CODES`
 
 Returned by `detectFraming` and `ltpReduce`.
 
@@ -68,7 +68,7 @@ Returned by `detectFraming` and `ltpReduce`.
 | [`ASTM_LTP_UNEXPECTED_EVENT`](./api/README.md#astm_ltp_unexpected_event)       | A control event arrived in a state that did not expect it, such as an `ACK` at the receiver. It is never read as acceptance. |
 | [`ASTM_LTP_FRAME_REJECTED`](./api/README.md#astm_ltp_frame_rejected)           | The receiver answered a frame with `NAK`: bad checksum, unterminated, or out of sequence. Nothing from it is kept.           |
 
-## LOINC mapping warnings: `LIVD_WARNING_CODES`
+## LOINC mapping warnings: `ASTM_LIVD_WARNING_CODES`
 
 Returned by `applyLivd`, except the last, which is on the catalog's own `warnings`.
 
@@ -89,7 +89,7 @@ parse into a message.
 | [`ASTM_RECORD_NO_HEADER`](./api/README.md#astm_record_no_header)                         | The first record is not an `H` header.                  |
 | [`ASTM_RECORD_UNDECLARED_DELIMITERS`](./api/README.md#astm_record_undeclared_delimiters) | The first header could not declare all four delimiters. |
 
-## Errors from the flat accessors: `AMBIGUOUS_CODES`
+## Errors from the flat accessors: `ASTM_AMBIGUOUS_CODES`
 
 Thrown as an `AstmAmbiguousStreamError` by `patient()`, `results()`, `orders()`, `comments()` and
 `query()` on a stream they cannot answer for. [Read a stream that carries several

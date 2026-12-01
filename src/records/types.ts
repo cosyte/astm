@@ -532,7 +532,7 @@ export interface AstmMessage {
    * The vendor profile that was active for this parse, when one applied: its
    * `name` and resolved `lineage` (attribution only; the profile object itself is
    * not embedded). Absent when no profile applied. A profile that tolerated a
-   * deviation shows up as a `PROFILE_QUIRK_APPLIED` entry in {@link AstmMessage.warnings}, not
+   * deviation shows up as an `ASTM_PROFILE_QUIRK_APPLIED` entry in {@link AstmMessage.warnings}, not
    * here.
    */
   readonly profile?: { readonly name: string; readonly lineage: readonly string[] };
@@ -545,13 +545,13 @@ export interface AstmParseOptions {
   /**
    * When `true`, throw an `AstmParseError` at the first Tier-2 deviation, with that
    * warning's code and position, instead of accumulating a warning. Off by default. A deviation a profile
-   * *expected* (a `PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
+   * *expected* (an `ASTM_PROFILE_QUIRK_APPLIED`) does **not** escalate: it is known,
    * benign, and still recorded.
    */
   readonly strict?: boolean;
   /**
    * An active vendor {@link AstmProfile}. Its quirk tolerances downgrade the
-   * deviations it *expects* to `PROFILE_QUIRK_APPLIED` warnings (values are never
+   * deviations it *expects* to `ASTM_PROFILE_QUIRK_APPLIED` warnings (values are never
    * altered). An explicit profile wins over the process-scoped default
    * ({@link setDefaultAstmProfile}); pass `null` to opt out of the default for a
    * single call. Omit to use the default, or no profile when none is registered.

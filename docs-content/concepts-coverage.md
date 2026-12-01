@@ -66,7 +66,7 @@ description: "What the parser reads and writes, which behaviors are our reading 
   and a continuation read on its own opens on a frame-sequence gap, so its first record is warned
   about and not emitted.
 - **Vendor profiles.** `defineAstmProfile()` builds a provenance-backed profile whose tolerances
-  downgrade _expected_, non-safety-critical deviations to a `PROFILE_QUIRK_APPLIED` warning without
+  downgrade _expected_, non-safety-critical deviations to an `ASTM_PROFILE_QUIRK_APPLIED` warning without
   ever altering a value, behind a safety gate that refuses to tolerate any result value, flag,
   status, range, or units warning, any patient or comment context, any message-kind ambiguity, any
   unrecognized record type, and any frame or transport integrity warning. The gate runs when a

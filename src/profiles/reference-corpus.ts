@@ -51,8 +51,8 @@ import type { AstmProfile } from "./types.js";
  * ```ts
  * import { parseAstmRecords, astmProfiles, ASTM_WARNING_CODES } from "@cosyte/astm";
  * const msg = parseAstmRecords(raw, { profile: astmProfiles.referenceCorpus });
- * // an unknown-escape deviation arrives as PROFILE_QUIRK_APPLIED (expected), not a bare warning:
- * const quirks = msg.warnings.filter((w) => w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED);
+ * // an unknown-escape deviation arrives as ASTM_PROFILE_QUIRK_APPLIED (expected), not a bare warning:
+ * const quirks = msg.warnings.filter((w) => w.code === ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED);
  * ```
  */
 export const referenceCorpus: AstmProfile = defineAstmProfile({

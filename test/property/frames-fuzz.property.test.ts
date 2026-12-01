@@ -22,7 +22,7 @@ import fc from "fast-check";
 import {
   AstmParseError,
   ASTM_FATAL_CODES,
-  FRAME_WARNING_CODES,
+  ASTM_FRAME_WARNING_CODES,
   decodeAstmFrames,
 } from "../../src/index.js";
 import { isStrictRejection } from "../_helpers/strict.js";
@@ -40,7 +40,7 @@ const NUM_RUNS = 1500;
 /** The Vitest timeout for one amplified target. */
 const TIMEOUT_MS = fuzzTimeout(10_000);
 
-const KNOWN_FRAME_CODES = new Set<string>(Object.values(FRAME_WARNING_CODES));
+const KNOWN_FRAME_CODES = new Set<string>(Object.values(ASTM_FRAME_WARNING_CODES));
 
 /** Frame-structure control bytes, so control-char-laden noise partially forms frames. */
 const CONTROL_BYTES = [0x02, 0x03, 0x17, 0x0d, 0x0a, 0x05, 0x06, 0x04, 0x15]; // STX ETX ETB CR LF ENQ ACK EOT NAK

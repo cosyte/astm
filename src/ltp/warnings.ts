@@ -9,7 +9,7 @@
  * receiver had to reject (`NAK`) rather than accept. Every warning carries a
  * stable code plus, at most, a **frame number**: never the record bytes a frame
  * carries (PHI discipline). Consumers compare `warning.code ===
- * LTP_WARNING_CODES.<CODE>`; renaming a code is a **breaking change**.
+ * ASTM_LTP_WARNING_CODES.<CODE>`; renaming a code is a **breaking change**.
  */
 
 /**
@@ -18,11 +18,11 @@
  *
  * @example
  * ```ts
- * import { LTP_WARNING_CODES } from "@cosyte/astm";
- * LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED; // "ASTM_LTP_FRAME_REJECTED"
+ * import { ASTM_LTP_WARNING_CODES } from "@cosyte/astm";
+ * ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED; // "ASTM_LTP_FRAME_REJECTED"
  * ```
  */
-export const LTP_WARNING_CODES = {
+export const ASTM_LTP_WARNING_CODES = {
   /**
    * The transport detector could not tell a framed stream from a raw (unframed) one from its leading
    * byte: it was neither `STX`/`ENQ` nor a bare record letter. It **defaults to framed** and warns,
@@ -50,9 +50,16 @@ export const LTP_WARNING_CODES = {
 
 /**
  * Discriminant type for {@link AstmLtpWarning.code}. Narrowing by this code lets
- * consumers write exhaustive `switch` blocks against {@link LTP_WARNING_CODES}.
+ * consumers write exhaustive `switch` blocks against {@link ASTM_LTP_WARNING_CODES}.
  */
-export type LtpWarningCode = (typeof LTP_WARNING_CODES)[keyof typeof LTP_WARNING_CODES];
+export type LtpWarningCode = (typeof ASTM_LTP_WARNING_CODES)[keyof typeof ASTM_LTP_WARNING_CODES];
+
+/**
+ * The earlier name of {@link ASTM_LTP_WARNING_CODES}: the same object, kept for one minor release.
+ *
+ * @deprecated Use {@link ASTM_LTP_WARNING_CODES}. This name is removed in the next minor release.
+ */
+export const LTP_WARNING_CODES = ASTM_LTP_WARNING_CODES;
 
 /**
  * A single LTP protocol / transport warning: a stable code, a value-free
@@ -89,7 +96,7 @@ export interface AstmLtpWarning {
  */
 export function ltpAmbiguousTransport(): AstmLtpWarning {
   return {
-    code: LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT,
+    code: ASTM_LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT,
     message:
       "Leading byte was neither a frame start (STX/ENQ) nor a record letter, defaulted to framed; override with a profile to force raw.",
   };
@@ -108,7 +115,7 @@ export function ltpAmbiguousTransport(): AstmLtpWarning {
  */
 export function ltpUnexpectedEvent(frameNumber?: number): AstmLtpWarning {
   return {
-    code: LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
+    code: ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
     message:
       "Control event arrived in a state that did not expect it, handled defensively, never read as acceptance.",
     ...(frameNumber !== undefined ? { frameNumber } : {}),
@@ -128,7 +135,7 @@ export function ltpUnexpectedEvent(frameNumber?: number): AstmLtpWarning {
  */
 export function ltpFrameRejected(frameNumber?: number): AstmLtpWarning {
   return {
-    code: LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
+    code: ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
     message:
       "Frame rejected (bad checksum, unterminated, or out of sequence), NAK sent, retransmit expected, never accepted.",
     ...(frameNumber !== undefined ? { frameNumber } : {}),

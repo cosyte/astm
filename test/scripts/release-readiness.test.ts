@@ -10,7 +10,7 @@
  *
  * WHAT IT ASSERTS
  *   - the pending set is non-empty and resolves the package to the prepared version off the
- *     published base, `0.2.0` off `0.1.9`, and carries `patch` bumps only, except a bump named in
+ *     published base, `0.3.0` off `0.2.0`, and carries `patch` bumps only, except a bump named in
  *     `APPROVED_BUMPS` with its changeset and the versions it moves between: any other `minor` or
  *     `major` is refused;
  *   - the changeset the record audits carries the bump its approval names;
@@ -62,13 +62,13 @@ const PACKAGE_NAME = "@cosyte/astm";
  * computed from. It is compared against `package.json` rather than trusted: if the two ever
  * disagree, the audit is describing a release that already happened.
  */
-const PUBLISHED_BASE = "0.1.9";
+const PUBLISHED_BASE = "0.2.0";
 
 /** The version the pending set is prepared to resolve to. */
-const PREPARED_VERSION = "0.2.0";
+const PREPARED_VERSION = "0.3.0";
 
 /** The changeset the record audits. */
-const AUDITED_CHANGESET = "strict-emit-codes-and-dates.md";
+const AUDITED_CHANGESET = "prefixed-profile-code-and-registries.md";
 
 /**
  * A non-patch bump that was approved before it was written, named by its changeset and by the
@@ -82,11 +82,12 @@ interface ApprovedBump {
 }
 
 /**
- * Every approved non-patch bump. The batched breaking release, 0.1.9 to 0.2.0, was approved on
- * 2026-11-29. Remove an entry once its release is published.
+ * Every approved non-patch bump. The minor from 0.1.9 to 0.2.0 was approved on 2026-11-29 and is
+ * published, so its entry is removed. The pending minor from 0.2.0 to 0.3.0 was approved by the
+ * maintainers on 2026-11-30. Remove an entry once its release is published.
  */
 const APPROVED_BUMPS: readonly ApprovedBump[] = [
-  { file: "strict-emit-codes-and-dates.md", bump: "minor", from: "0.1.9", to: "0.2.0" },
+  { file: "prefixed-profile-code-and-registries.md", bump: "minor", from: "0.2.0", to: "0.3.0" },
 ];
 
 type Bump = "patch" | "minor" | "major";
@@ -477,8 +478,8 @@ describe.skipIf(RELEASE_COMMIT)("the pending changeset set", () => {
   });
 
   it("classifies the audited changeset as the bump its approval names", () => {
-    // Section 1 of the record audits it as the batched breaking release: it removes and renames
-    // exports and a code, so it is a minor, and only because that minor was approved.
+    // Section 1 of the record audits it: it renames a code, so it is a minor, and it passes only
+    // once that minor is approved.
     const entry = PENDING.find((pending) => pending.file === AUDITED_CHANGESET);
     expect(entry, `${AUDITED_CHANGESET} is not in the pending set`).toBeDefined();
     const approval = APPROVED_BUMPS.find((a) => a.file === AUDITED_CHANGESET);

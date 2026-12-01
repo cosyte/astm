@@ -87,7 +87,7 @@
       ],
       "negatives": [
         "ASTM-E1394 and ASTM-E1381 are the standards this package parses, ASTM-specific tolerance and OSS-derived indices are prose, the synthetic example ids SPEC-7 and ACC-42, CLSI-LIS01 and CLSI-LIS02, LIS01-A2 and LIS02-A2, POCT1-A, the editions E1394-97 and E1381-02, RS-232 serial lines, ISO-8601 timestamps, the analyte SARS-CoV, TOP-LEVEL option keys, ICD-10-CM P00-P96, FHIR-bridge stability, docs-content/ layout, HL7-defined tables, HL7-V2 and HL7-CDA, FHIR-R4, DICOM-SR, X12-837P and X12-005010, NCPDP-SCRIPT",
-        "ASTM_RECORD_UNKNOWN_TYPE and ASTM_FRAME_BAD_CHECKSUM and ASTM_LTP_AMBIGUOUS_TRANSPORT and ASTM_LIVD_UNMAPPED_CODE and PROFILE_QUIRK_APPLIED, ./tokenize.js and ../common/escapes.js, the synthetic example ids SPEC-7 and ACC-42, ASTM-E1394 and ASTM-E1381, CLSI-LIS01 and LIS02-A2, RS-232"
+        "ASTM_RECORD_UNKNOWN_TYPE and ASTM_FRAME_BAD_CHECKSUM and ASTM_LTP_AMBIGUOUS_TRANSPORT and ASTM_LIVD_UNMAPPED_CODE and ASTM_PROFILE_QUIRK_APPLIED, ./tokenize.js and ../common/escapes.js, the synthetic example ids SPEC-7 and ACC-42, ASTM-E1394 and ASTM-E1381, CLSI-LIS01 and LIS02-A2, RS-232"
       ]
     },
     "phase-or-wave": {

@@ -76,7 +76,7 @@ export type FatalCode = AstmFatalCode;
 /**
  * Every code an {@link AstmParseError} can carry: a fatal code from {@link ASTM_FATAL_CODES}, or,
  * when `strict` is set, the code of the first warning the parse would have recorded (a record
- * warning from {@link ASTM_WARNING_CODES}, or a frame warning from `FRAME_WARNING_CODES` on the
+ * warning from {@link ASTM_WARNING_CODES}, or a frame warning from `ASTM_FRAME_WARNING_CODES` on the
  * frame decoder).
  */
 export type AstmParseErrorCode = AstmFatalCode | AstmWarningCode | FrameWarningCode;

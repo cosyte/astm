@@ -12,7 +12,7 @@ import {
   decodeAstmFrames,
   ltpInitialState,
   ltpReduce,
-  LTP_WARNING_CODES,
+  ASTM_LTP_WARNING_CODES,
 } from "../../src/index.js";
 import type { LtpAction, LtpState } from "../../src/index.js";
 import { def, unnumberedFrame } from "../frames/_frame-builder.js";
@@ -97,7 +97,7 @@ describe("LTP reducer: the ACK-failsafe (never fabricate a positive ACK)", () =>
     expect(actionTypes(step.actions)).not.toContain("sendAck");
     expect(step.state.records).toHaveLength(0);
     expect(step.state.expectedFrame).toBe(1); // not advanced: awaiting the retransmit
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED);
   });
 
   it("a NAK drives retransmit: the good retransmit of the same frame is then accepted", () => {
@@ -135,7 +135,7 @@ describe("LTP reducer: the ACK-failsafe (never fabricate a positive ACK)", () =>
     expect(step.state.records).toHaveLength(0);
     expect(step.state.expectedFrame).toBe(1);
     expect(step.warnings).toHaveLength(1);
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED);
     expect(step.warnings[0] !== undefined && "frameNumber" in step.warnings[0]).toBe(false);
   });
 });
@@ -147,7 +147,7 @@ describe("LTP reducer: sequencing", () => {
     expect(actionTypes(step.actions)).toEqual(["sendNak"]);
     expect(step.state.records).toHaveLength(0);
     expect(step.state.expectedFrame).toBe(1);
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED);
   });
 
   it("a duplicate of the last accepted frame is idempotently re-ACKed, not re-appended", () => {
@@ -179,20 +179,20 @@ describe("LTP reducer: unexpected events (defensive, never acceptance)", () => {
   it("an inbound ACK at a receiver is surfaced, never read as acceptance", () => {
     const step = ltpReduce(established(), { type: "ack" });
     expect(step.actions).toHaveLength(0);
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
   });
 
   it("an inbound NAK at a receiver is surfaced, no action", () => {
     const step = ltpReduce(ltpInitialState(), { type: "nak" });
     expect(step.actions).toHaveLength(0);
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
   });
 
   it("a frame before establishment auto-establishes (Postel) with a warning, then processes it", () => {
     const step = ltpReduce(ltpInitialState(), frameEvent("R|1|", { fn: 1, kind: "ETX" }));
     expect(step.state.phase).toBe("transfer");
     expect(actionTypes(step.actions)).toEqual(["sendAck", "deliverRecord"]);
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
   });
 
   it("a mid-transfer ENQ restarts establishment (ACK), dropping any open partial", () => {
@@ -203,7 +203,7 @@ describe("LTP reducer: unexpected events (defensive, never acceptance)", () => {
     expect(actionTypes(step.actions)).toEqual(["sendAck"]);
     expect(step.state.recordOpen).toBe(false);
     expect(step.state.expectedFrame).toBe(1);
-    expect(step.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
+    expect(step.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT);
   });
 
   it("EOT mid-record discards the open partial: no partial record is delivered", () => {

@@ -8,7 +8,8 @@ line makes; every break a consumer would see; and what has to happen before anyt
 It was first taken for `0.1.0`. It was taken again on 2026-11-07 for the first set pending after
 `0.1.0` published, on 2026-11-08 for the first sets pending after `0.1.1`, after `0.1.2`, after
 `0.1.3` and after `0.1.4`, and on 2026-11-10 for the first sets pending after `0.1.5`, after
-`0.1.6` and after `0.1.7`, and on 2026-11-28 for the first set pending after `0.1.8`, because
+`0.1.6` and after `0.1.7`, on 2026-11-28 for the first set pending after `0.1.8`, and on 2026-11-30 for the first set pending
+after `0.2.0`, because
 `test/scripts/release-readiness.test.ts` fails on such a set until it is audited and the published
 base is moved. The `0.1.0` audit as it stood when that version shipped is this file at the `v0.1.0`
 tag, and the `0.1.1`, `0.1.2`, `0.1.3`, `0.1.4`, `0.1.5`, `0.1.6`, `0.1.7` and `0.1.8` audits are this file at the
@@ -31,49 +32,40 @@ wrong.
 
 ## 1. The pending changeset audit
 
-The published version is the `version` field of `package.json`, `0.1.9`. The pending set below is
+The published version is the `version` field of `package.json`, `0.2.0`. The pending set below is
 every file matching `.changeset/*.md` other than `README.md` (`config.json` is the tool's
-configuration and carries no bump).
+configuration and carries no bump). The `0.2.0` audit, of `strict-emit-codes-and-dates.md`, is this
+file at the `v0.2.0` tag.
 
-One changeset is pending, and it arrived carrying `minor`. It is applied as written: it is the
-batched breaking release of this package, its own text names every change a caller must act on, and
-a minor is released only once it is approved.
+One changeset is pending, and it arrived carrying `minor`. It is applied as written: it renames a
+code and four exported registry names, its own text names every change a caller must act on, and a
+minor is released only once it is approved.
 
 <!-- audit:begin -->
 
-| pending changeset                | bump as written | applied bump |
-| -------------------------------- | --------------- | ------------ |
-| `strict-emit-codes-and-dates.md` | `minor`         | `minor`      |
+| pending changeset                         | bump as written | applied bump |
+| ----------------------------------------- | --------------- | ------------ |
+| `prefixed-profile-code-and-registries.md` | `minor`         | `minor`      |
 
 <!-- audit:end -->
 
-Highest bump in the set: `minor`. Applied to the published `0.1.9`, Changesets resolves
-`@cosyte/astm` to **`0.2.0`**. The minor was approved on 2026-11-29, and
-`test/scripts/release-readiness.test.ts` names it in its approved list with the move from `0.1.9` to
-`0.2.0`; it still refuses any other `minor` or `major`.
+Highest bump in the set: `minor`. Applied to the published `0.2.0`, Changesets resolves
+`@cosyte/astm` to **`0.3.0`**. The minor is not approved yet, so
+`test/scripts/release-readiness.test.ts` names no approved bump and refuses this one until its
+approval is added there with the move from `0.2.0` to `0.3.0`.
 
-### `strict-emit-codes-and-dates.md`: `minor`
+### `prefixed-profile-code-and-registries.md`: `minor`
 
-Its own text lists thirteen changes in a migration table. Checked against the tree:
+Its own text lists five changes in a migration table. Checked against the tree:
 
-- Renamed, with the earlier name kept as a deprecated alias: `FATAL_CODES`, `WARNING_CODES`,
-  `FatalCode` and `WarningCode`, now `ASTM_FATAL_CODES`, `ASTM_WARNING_CODES`, `AstmFatalCode` and
-  `AstmWarningCode`.
-- Renamed with no alias: the code `EMPTY_INPUT`, now `ASTM_EMPTY_INPUT`.
-- Removed: `AstmStrictError` and `AstmFrameStrictError`. Strict mode throws `AstmParseError` at the
-  first warning, whose `code` is typed `AstmParseErrorCode` and whose `position` is now
-  `AstmPosition | AstmFramePosition`.
-- Changed in shape: `DateParts` declares `fraction` where it declared `millisecond`, and `AstmDate`
-  extends it.
-- Deprecated and kept: `toObject`, `toISO`, `toDate`, `ToDateOptions`, `astmDateToLocalISO`, and the
-  delimiter set as the second argument of `serializeAstmRecords` and `serializeAstmRecord`.
-- Changed in behavior: the default emit of `serializeAstmRecords`, `serializeAstmRecord` and
-  `serializeFramedAstm` gives back what was read; `{ normalize: true }` gives the earlier output.
-- Added: `ASTM_SERIALIZE_ERROR_CODES`, `ASTM_FRAME_ENCODE_ERROR_CODES`, `AstmParseErrorCode` and
-  `AstmSerializeOptions`.
+- Renamed with no alias: the code `PROFILE_QUIRK_APPLIED`, now `ASTM_PROFILE_QUIRK_APPLIED`, under
+  the key of the same name in `ASTM_WARNING_CODES`.
+- Renamed, with the earlier name kept as a deprecated alias of the same object: `AMBIGUOUS_CODES`,
+  `FRAME_WARNING_CODES`, `LTP_WARNING_CODES` and `LIVD_WARNING_CODES`, now `ASTM_AMBIGUOUS_CODES`,
+  `ASTM_FRAME_WARNING_CODES`, `ASTM_LTP_WARNING_CODES` and `ASTM_LIVD_WARNING_CODES`.
 
-A removed export and a renamed code are breaks, so `patch` would understate it; it is not `major`,
-for the reason section 2 gives.
+A renamed code is a break, so `patch` would understate it; it is not `major`, for the reason section
+2 gives.
 
 ## 2. Why no changeset in this set is classified `major`
 
@@ -99,12 +91,12 @@ the surface is everything it re-exports: values and types both. `package.json` p
 entry (`.` plus `./package.json`), so this list is the whole declaration surface a consumer can
 reach.
 
-Until the pending `minor`, `src/index.ts` changed since the `v0.1.0` tag only in the value of
-`VERSION`, which each release writes, and in that constant's doc comment. The pending `minor` adds,
-renames and removes the exports section 1 lists, so the enumeration below is this branch's, and the
-test grades it against this branch's entry point.
+Until the `0.2.0` minor, `src/index.ts` changed since the `v0.1.0` tag only in the value of
+`VERSION`, which each release writes, and in that constant's doc comment. The `0.2.0` minor added,
+renamed and removed exports, and the pending `minor` adds the four registry names section 1 lists,
+so the enumeration below is this branch's, and the test grades it against this branch's entry point.
 
-Counts: **120 values, 106 types, 226 identifiers**. The enumeration below is compared against the
+Counts: **124 values, 106 types, 230 identifiers**. The enumeration below is compared against the
 entry point by `test/scripts/release-readiness.test.ts`, which names every added and every removed
 identifier when the two differ, so this list cannot go stale in silence.
 
@@ -146,6 +138,7 @@ From `./records/extractors.js`:
 From `./records/messages.js`:
 
 - `messages`
+- `ASTM_AMBIGUOUS_CODES`
 - `AMBIGUOUS_CODES`
 - `AstmAmbiguousStreamError`
 
@@ -261,6 +254,7 @@ From `./terminology/index.js`:
 - `defineLivdCatalog`
 - `applyLivd`
 - `lookupLivdForRecord`
+- `ASTM_LIVD_WARNING_CODES`
 - `LIVD_WARNING_CODES`
 - `LIVD_CATALOG_IDENTITY_UNDECLARED`
 - `livdUnmappedCode`
@@ -278,6 +272,7 @@ From `./ltp/reducer.js`:
 
 From `./ltp/warnings.js`:
 
+- `ASTM_LTP_WARNING_CODES`
 - `LTP_WARNING_CODES`
 - `ltpAmbiguousTransport`
 - `ltpUnexpectedEvent`
@@ -313,6 +308,7 @@ From `./frames/checksum.js`:
 
 From `./frames/warnings.js`:
 
+- `ASTM_FRAME_WARNING_CODES`
 - `FRAME_WARNING_CODES`
 - `frameBadChecksum`
 - `frameSequenceGap`
@@ -754,8 +750,7 @@ rule is that saying nothing never reads as saying none.
 <!-- unresolved:begin -->
 
 None. The one pending changeset classifies from its own text, and the change it documents was
-checked against the `v0.1.5` tag, against `src/index.ts` and the modules behind it, and against the
-published `0.1.5` tarball.
+checked against the `v0.2.0` tag and against `src/index.ts` and the modules behind it.
 
 <!-- unresolved:end -->
 

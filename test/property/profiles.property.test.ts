@@ -21,7 +21,7 @@ import { checkProperty } from "./_property.js";
  *      to the no-profile parse. A profile only ever re-badges a *warning*; it can
  *      never alter, drop, or fabricate an extracted value.
  *   2. **Tolerance downgrades, never drops.** The warning count is identical with
- *      and without a profile; every re-badged `PROFILE_QUIRK_APPLIED` carries a
+ *      and without a profile; every re-badged `ASTM_PROFILE_QUIRK_APPLIED` carries a
  *      `toleratedCode` the profile actually listed, and that code is tolerable
  *      (never safety-critical).
  *   3. **The safety gate is total.** Every safety-critical code is refused at
@@ -71,7 +71,7 @@ describe("a profile never changes a message's parse (property)", () => {
         // Same number of warnings: re-badged, never dropped or added.
         expect(withProfile.warnings).toHaveLength(bare.warnings.length);
         for (const w of withProfile.warnings) {
-          if (w.code === ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED) {
+          if (w.code === ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED) {
             expect(w.expected).toBe(true);
             const tolerated = w.toleratedCode;
             expect(tolerated).toBeDefined();
@@ -83,12 +83,12 @@ describe("a profile never changes a message's parse (property)", () => {
           }
         }
         // A genuine safety-critical deviation is NEVER re-badged: it survives verbatim
-        // (by identity). Exclude the PROFILE_QUIRK_APPLIED marker itself, which is
+        // (by identity). Exclude the ASTM_PROFILE_QUIRK_APPLIED marker itself, which is
         // "critical" by set membership but only ever appears as a re-badge of a *benign*
         // original, so it has no counterpart in the bare parse.
         const genuineCritical = (w: { code: string }): boolean =>
           SAFETY_CRITICAL_CODES.has(w.code as never) &&
-          w.code !== ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED;
+          w.code !== ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED;
         expect(withProfile.warnings.filter(genuineCritical)).toEqual(
           bare.warnings.filter(genuineCritical),
         );

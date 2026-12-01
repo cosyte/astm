@@ -89,7 +89,12 @@ export type {
   VerbatimInput,
 } from "./records/build.js";
 export { results, patient, orders, comments, commentsFor, query } from "./records/extractors.js";
-export { messages, AMBIGUOUS_CODES, AstmAmbiguousStreamError } from "./records/messages.js";
+export {
+  messages,
+  ASTM_AMBIGUOUS_CODES,
+  AMBIGUOUS_CODES,
+  AstmAmbiguousStreamError,
+} from "./records/messages.js";
 export type { AstmStreamMessage, AmbiguousCode } from "./records/messages.js";
 export { classifyMessage } from "./records/host-query.js";
 export { fieldScalar, tokenizeHeader, tokenizeRecord } from "./records/tokenize.js";
@@ -208,7 +213,7 @@ export { deepFreeze } from "./common/freeze.js";
 // safety gate enforced both at definition time and again when a warning would be
 // downgraded (a profile can never tolerate a safety-critical
 // deviation, and never alters an extracted value: it only re-badges an expected
-// warning to PROFILE_QUIRK_APPLIED and can force the raw-vs-framed transport). The
+// warning to ASTM_PROFILE_QUIRK_APPLIED and can force the raw-vs-framed transport). The
 // built-in registry ships `default` + the corpus-grounded `referenceCorpus`; named
 // vendor profiles wait for a public, vendor-attributed quirk document, and the engine
 // fully supports them.
@@ -248,6 +253,7 @@ export {
   defineLivdCatalog,
   applyLivd,
   lookupLivdForRecord,
+  ASTM_LIVD_WARNING_CODES,
   LIVD_WARNING_CODES,
   LIVD_CATALOG_IDENTITY_UNDECLARED,
   livdUnmappedCode,
@@ -276,6 +282,7 @@ export { detectFraming } from "./ltp/transport.js";
 export type { AstmFraming, DetectFramingOptions, DetectFramingResult } from "./ltp/transport.js";
 export { ltpInitialState, ltpReduce } from "./ltp/reducer.js";
 export {
+  ASTM_LTP_WARNING_CODES,
   LTP_WARNING_CODES,
   ltpAmbiguousTransport,
   ltpUnexpectedEvent,
@@ -302,6 +309,7 @@ export { parseFramedAstm, serializeFramedAstm } from "./frames/compose.js";
 export type { FramedAstmResult } from "./frames/compose.js";
 export { computeChecksum, toChecksumHex, parseChecksumHex } from "./frames/checksum.js";
 export {
+  ASTM_FRAME_WARNING_CODES,
   FRAME_WARNING_CODES,
   frameBadChecksum,
   frameSequenceGap,

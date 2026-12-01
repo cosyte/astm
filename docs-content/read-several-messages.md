@@ -133,5 +133,5 @@ that costs and which warnings report it.
 - [`messages`](./api/README.md#messages), [`AstmStreamMessage`](./api/README.md#astmstreammessage)
   and [`classifyMessage`](./api/README.md#classifymessage)
 - [`AstmAmbiguousStreamError`](./api/README.md#astmambiguousstreamerror) and
-  [`AMBIGUOUS_CODES`](./api/README.md#ambiguous_codes)
+  [`ASTM_AMBIGUOUS_CODES`](./api/README.md#astm_ambiguous_codes)
 - [Warning and error codes](./warning-codes.md)

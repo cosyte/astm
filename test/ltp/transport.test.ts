@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { detectFraming, LTP_WARNING_CODES } from "../../src/index.js";
+import { detectFraming, ASTM_LTP_WARNING_CODES } from "../../src/index.js";
 
 const bytes = (...b: number[]): Uint8Array => Uint8Array.from(b);
 
@@ -43,14 +43,14 @@ describe("detectFraming", () => {
     expect(r.framing).toBe("framed");
     expect(r.defaulted).toBe(true);
     expect(r.warnings).toHaveLength(1);
-    expect(r.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT);
+    expect(r.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT);
   });
 
   it("an empty stream is ambiguous → defaulted to framed + warning (advisory, never throws)", () => {
     const r = detectFraming(bytes());
     expect(r.framing).toBe("framed");
     expect(r.defaulted).toBe(true);
-    expect(r.warnings[0]?.code).toBe(LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT);
+    expect(r.warnings[0]?.code).toBe(ASTM_LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT);
   });
 
   it("an override forces raw even for an STX-led stream, with no warning", () => {

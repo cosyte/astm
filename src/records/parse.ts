@@ -106,7 +106,7 @@ import type {
  *   `ASTM_RECORD_NO_HEADER`, `ASTM_RECORD_UNDECLARED_DELIMITERS`).
  * @throws {@link AstmParseError} when `strict` is set, at the first warning the lenient parse would
  *   have recorded, with that warning's code and position. A warning a profile expected
- *   (`PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
+ *   (`ASTM_PROFILE_QUIRK_APPLIED` with `expected: true`) is recorded and does not throw.
  * @example
  * ```ts
  * import { parseAstmRecords, results } from "@cosyte/astm";
@@ -206,14 +206,14 @@ export function parseAstmRecords(
 
   // ── Vendor profile tolerance. The profile transform runs LAST, over the
   // fully-accumulated warnings: it only ever re-badges a warning it *expects* to a
-  // PROFILE_QUIRK_APPLIED (values, records, and delimiters are already built and are
+  // ASTM_PROFILE_QUIRK_APPLIED (values, records, and delimiters are already built and are
   // never touched). A safety-critical deviation can never be tolerated (enforced at
   // defineAstmProfile time), so the transform can only quiet benign structural noise.
   const profile = resolveProfile(options);
   const finalWarnings = applyAstmProfileToWarnings(warnings, profile);
 
   // Strict mode escalates only the deviations that were NOT expected by a profile:
-  // an expected PROFILE_QUIRK_APPLIED is known and benign, so it is recorded, not thrown.
+  // an expected ASTM_PROFILE_QUIRK_APPLIED is known and benign, so it is recorded, not thrown.
   // The first one in emission order is thrown, with its own code and position: a strict caller
   // narrows on one typed `code` rather than reading a list.
   if (options.strict === true) {

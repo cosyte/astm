@@ -45,12 +45,12 @@ const site = defineAstmProfile({
 const raw = "H#~*!\rR#1#^^^687#28.6#U/L##N##F\rL#1\r";
 const withProfile = parseAstmRecords(raw, { profile: site });
 
-withProfile.warnings[0]?.code; // => "PROFILE_QUIRK_APPLIED"
+withProfile.warnings[0]?.code; // => "ASTM_PROFILE_QUIRK_APPLIED"
 withProfile.warnings[0]?.toleratedCode; // => "ASTM_NONSTANDARD_DELIMITERS"
 ```
 
 Without the profile the same stream reports `ASTM_NONSTANDARD_DELIMITERS` at the header. With it,
-the warning is **re-badged, not removed**: it comes back as `PROFILE_QUIRK_APPLIED`, flagged
+the warning is **re-badged, not removed**: it comes back as `ASTM_PROFILE_QUIRK_APPLIED`, flagged
 `expected`, carrying the profile's name and the code it stands in for. So a reviewer reading your
 logs can still see the deviation happened, and can see which document said it was fine.
 

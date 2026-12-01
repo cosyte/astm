@@ -19,6 +19,7 @@ export type {
 export { applyLivd, lookupLivdForRecord } from "./apply.js";
 export type { LivdAnnotation, LivdMapping, LivdResult } from "./apply.js";
 export {
+  ASTM_LIVD_WARNING_CODES,
   LIVD_WARNING_CODES,
   LIVD_CATALOG_IDENTITY_UNDECLARED,
   livdUnmappedCode,

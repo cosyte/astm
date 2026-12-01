@@ -5,7 +5,7 @@
  *
  * A profile **never touches an extracted value**. The warning transform operates
  * purely at the warning layer: downgrading a deviation it *expects* into a
- * `PROFILE_QUIRK_APPLIED` warning (flagged `expected`, carrying the original
+ * `ASTM_PROFILE_QUIRK_APPLIED` warning (flagged `expected`, carrying the original
  * `toleratedCode`) while leaving every un-expected warning untouched. Because the
  * transform only ever rewrites a warning object (never a record, field, or value),
  * a profile cannot change how any byte parses: a spec-clean message parses
@@ -40,7 +40,7 @@ function toleranceApplies(tolerance: AstmQuirkTolerance, warning: AstmRecordWarn
 }
 
 /**
- * Apply a profile to a single warning. Returns a downgraded `PROFILE_QUIRK_APPLIED`
+ * Apply a profile to a single warning. Returns a downgraded `ASTM_PROFILE_QUIRK_APPLIED`
  * warning when the profile expects this deviation; otherwise returns the original
  * warning unchanged (referential identity preserved, so an un-tolerated warning is
  * never reallocated). A warning that is already `expected` (e.g. re-processed) is
@@ -65,7 +65,7 @@ function toleranceApplies(tolerance: AstmQuirkTolerance, warning: AstmRecordWarn
  * import { applyAstmProfile, astmProfiles, unknownEscapeSequence } from "@cosyte/astm";
  * const w = unknownEscapeSequence({ recordIndex: 4, recordType: "R", fieldIndex: 5 });
  * const out = applyAstmProfile(astmProfiles.referenceCorpus, w);
- * out.code; // "PROFILE_QUIRK_APPLIED"
+ * out.code; // "ASTM_PROFILE_QUIRK_APPLIED"
  * out.toleratedCode; // "ASTM_UNKNOWN_ESCAPE_SEQUENCE"
  * ```
  */

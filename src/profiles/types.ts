@@ -10,7 +10,7 @@
  *
  * A profile **never changes an extracted value**. It operates purely at the
  * warning layer (downgrading an *already-emitted*, non-safety-critical warning to
- * a {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}) and at the transport-detection
+ * a {@link ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED}) and at the transport-detection
  * layer (forcing framed/raw before a single byte is parsed). The two load-bearing
  * safety rules, enforced by `defineAstmProfile`:
  *
@@ -22,7 +22,7 @@
  *    make a bad checksum "ok", a cancelled result read "final", or quiet the
  *    warning that says two messages were read as one.
  * 2. **A tolerated deviation is downgraded, never dropped.** The parser still
- *    records it (re-coded {@link ASTM_WARNING_CODES.PROFILE_QUIRK_APPLIED}, flagged
+ *    records it (re-coded {@link ASTM_WARNING_CODES.ASTM_PROFILE_QUIRK_APPLIED}, flagged
  *    `expected: true`, carrying the original `toleratedCode`) so nothing is
  *    silently hidden, Postel's Law with a receipt.
  */

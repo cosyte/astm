@@ -20,7 +20,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AMBIGUOUS_CODES,
+  ASTM_AMBIGUOUS_CODES,
   AstmAmbiguousStreamError,
   ASTM_WARNING_CODES,
   classifyMessage,
@@ -81,7 +81,7 @@ describe("the misattribution reproduction", () => {
       expect.unreachable();
     } catch (err) {
       const e = err as AstmAmbiguousStreamError;
-      expect(e.code).toBe(AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE);
+      expect(e.code).toBe(ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE);
       expect(e.messageCount).toBe(2);
       // Positioned at the SECOND header: where the ambiguity becomes visible.
       expect(e.position).toEqual({ recordIndex: 5, recordType: "H" });
@@ -225,7 +225,7 @@ describe("edge cases, decided deliberately", () => {
       expect.unreachable();
     } catch (err) {
       const e = err as AstmAmbiguousStreamError;
-      expect(e.code).toBe(AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_PATIENT);
+      expect(e.code).toBe(ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_PATIENT);
       expect(e.patientCount).toBe(2);
       expect(e.position).toEqual({ recordIndex: 3, recordType: "P" });
     }
@@ -370,7 +370,7 @@ describe("a model built by hand rather than parsed", () => {
       expect.unreachable();
     } catch (err) {
       const e = err as AstmAmbiguousStreamError;
-      expect(e.code).toBe(AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE);
+      expect(e.code).toBe(ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_MESSAGE);
       expect(e.messageCount).toBe(2);
       expect(e.position).toEqual({ recordIndex: 0, recordType: "H" });
     }
@@ -390,7 +390,7 @@ describe("a model built by hand rather than parsed", () => {
       expect.unreachable();
     } catch (err) {
       const e = err as AstmAmbiguousStreamError;
-      expect(e.code).toBe(AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_PATIENT);
+      expect(e.code).toBe(ASTM_AMBIGUOUS_CODES.ASTM_AMBIGUOUS_MULTI_PATIENT);
       expect(e.patientCount).toBe(2);
       expect(e.position).toEqual({ recordIndex: 0, recordType: "P" });
     }

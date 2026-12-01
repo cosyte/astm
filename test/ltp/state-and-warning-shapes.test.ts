@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  LTP_WARNING_CODES,
+  ASTM_LTP_WARNING_CODES,
   ltpAmbiguousTransport,
   ltpFrameRejected,
   ltpInitialState,
@@ -42,8 +42,8 @@ describe("a frame before establishment that is rejected", () => {
     expect(step.state.recordOpen).toBe(false);
     expect(step.state.expectedFrame).toBe(1);
     expect(step.warnings.map((w) => w.code)).toEqual([
-      LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
-      LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
+      ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
+      ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
     ]);
   });
 });
@@ -77,7 +77,7 @@ describe("accepting frames", () => {
 describe("the LTP warning builders", () => {
   it("states the ambiguous-transport default in a fixed message", () => {
     expect(ltpAmbiguousTransport()).toStrictEqual({
-      code: LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT,
+      code: ASTM_LTP_WARNING_CODES.ASTM_LTP_AMBIGUOUS_TRANSPORT,
       message:
         "Leading byte was neither a frame start (STX/ENQ) nor a record letter, defaulted to framed; override with a profile to force raw.",
     });
@@ -87,11 +87,11 @@ describe("the LTP warning builders", () => {
     const message =
       "Control event arrived in a state that did not expect it, handled defensively, never read as acceptance.";
     expect(ltpUnexpectedEvent()).toStrictEqual({
-      code: LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
+      code: ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
       message,
     });
     expect(ltpUnexpectedEvent(3)).toStrictEqual({
-      code: LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
+      code: ASTM_LTP_WARNING_CODES.ASTM_LTP_UNEXPECTED_EVENT,
       message,
       frameNumber: 3,
     });
@@ -101,11 +101,11 @@ describe("the LTP warning builders", () => {
     const message =
       "Frame rejected (bad checksum, unterminated, or out of sequence), NAK sent, retransmit expected, never accepted.";
     expect(ltpFrameRejected()).toStrictEqual({
-      code: LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
+      code: ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
       message,
     });
     expect(ltpFrameRejected(0)).toStrictEqual({
-      code: LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
+      code: ASTM_LTP_WARNING_CODES.ASTM_LTP_FRAME_REJECTED,
       message,
       frameNumber: 0,
     });
