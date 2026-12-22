@@ -24,8 +24,7 @@ do about it, in the summary, because the summary is the changelog entry and the 
 consumer is told. A feature, a fix and a change nobody installing the package can observe are
 `patch` as well.
 
-Never write `minor` or `major`. `test/scripts/release-readiness.test.ts` fails a pending set that
-carries either, and a `major` on a `0.x` version would resolve to `1.0.0`.
-
-`test/scripts/release-readiness.test.ts` fails on the first changeset after each release until the
-pending set is audited in `documentation/release-readiness.md` and the published base is moved.
+Never write `minor` or `major` unless the maintainers approved it first.
+`test/scripts/release-readiness.test.ts` fails a pending set that carries either without an approval
+named there and a row in `documentation/release-readiness.md`, and a `major` on a `0.x` version would
+resolve to `1.0.0`. A patch needs neither.

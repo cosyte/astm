@@ -8,14 +8,16 @@
  * carry, the surface the record enumerates, and the certification the record makes. Each is
  * graded here against the tree rather than against prose.
  *
- * WHAT IT ASSERTS
- *   - the pending set is non-empty and resolves the package to the prepared version off the
- *     published base, `0.3.0` off `0.2.0`, and carries `patch` bumps only, except a bump named in
+ * WHAT IT ASSERTS, AT ANY VERSION. The base is whatever `package.json` says, so nothing here is
+ * edited for a patch release:
+ *   - the manifest is at the version of the newest `CHANGELOG.md` heading. Changesets moves both in
+ *     one commit, so a version bumped by hand, with or without a set pending, disagrees;
+ *   - every pending changeset bumps this package, and by `patch`, except a bump named in
  *     `APPROVED_BUMPS` with its changeset and the versions it moves between: any other `minor` or
  *     `major` is refused;
- *   - the changeset the record audits carries the bump its approval names;
- *   - the record's audit table accounts for every pending changeset and states the bump each
- *     one actually carries;
+ *   - an approval for the current base is met: its changeset is pending with the bump it names;
+ *   - the record's audit table has a row for every pending `minor` or `major`, and no row there
+ *     states a bump its pending changeset does not carry;
  *   - the surface the record enumerates is exactly what the entry point re-exports, values
  *     and types both, with every added and every removed identifier named on failure;
  *   - the counts the record states in prose, which sit outside every marker, match what it
@@ -23,19 +25,9 @@
  *   - an unresolved entry in the record withholds the stability certification, whether it is
  *     written as a bullet or as a sentence, and a region that says nothing does not say "none".
  *
- * THE RELEASE COMMIT ITSELF PASSES, AND THAT IS A STATE, NOT AN EXEMPTION. Changesets' version
- * commit moves `package.json` to the prepared version and consumes the whole set in the same
- * commit, and the release pipeline runs `pnpm test` on exactly that commit before it publishes.
- * There the set this file audits no longer exists, so the checks that read it are skipped, and
- * only there: `isReleaseCommit` holds when the manifest is at the prepared version AND nothing is
- * pending. A premature bump (the prepared version with the set still pending) and a set deleted
- * by hand (nothing pending on the published base) both still fail, and the surface and
- * certification checks run in every state, so the release publishes exactly what the record
- * certifies.
- *
- * WHEN IT GOES RED AFTER THE RELEASE, THAT IS THE DESIGN. The first changeset written after the
- * release is pending against a base that has moved, and this gate fails with a message saying
- * so. Re-audit the next set and move the base, or retire this gate deliberately.
+ * AN EMPTY SET PASSES. It is the state of `main` between releases and of the version commit, on
+ * which the release pipeline runs `pnpm test` before it publishes. From one checkout, that state
+ * cannot be told from a patch changeset deleted by hand.
  *
  * Every negative case below is driven on a synthetic input, never by mutating this repo's
  * own files, so each guard is shown firing rather than assumed to.
@@ -53,22 +45,10 @@ const CHANGESET_DIR = join(REPO_ROOT, ".changeset");
 const RECORD_PATH = join(REPO_ROOT, "documentation", "release-readiness.md");
 const ENTRY_POINT = join(REPO_ROOT, "src", "index.ts");
 const MANIFEST_PATH = join(REPO_ROOT, "package.json");
+const CHANGELOG_PATH = join(REPO_ROOT, "CHANGELOG.md");
 
 /** The package the pending set bumps. */
 const PACKAGE_NAME = "@cosyte/astm";
-
-/**
- * The published version this audit was taken against, and the base every resolution below is
- * computed from. It is compared against `package.json` rather than trusted: if the two ever
- * disagree, the audit is describing a release that already happened.
- */
-const PUBLISHED_BASE = "0.2.0";
-
-/** The version the pending set is prepared to resolve to. */
-const PREPARED_VERSION = "0.3.0";
-
-/** The changeset the record audits. */
-const AUDITED_CHANGESET = "prefixed-profile-code-and-registries.md";
 
 /**
  * A non-patch bump that was approved before it was written, named by its changeset and by the
@@ -82,13 +62,10 @@ interface ApprovedBump {
 }
 
 /**
- * Every approved non-patch bump. The minor from 0.1.9 to 0.2.0 was approved on 2026-11-29 and is
- * published, so its entry is removed. The pending minor from 0.2.0 to 0.3.0 was approved by the
- * maintainers on 2026-11-30. Remove an entry once its release is published.
+ * Every approved non-patch bump. Add an entry when the maintainers approve one, in the change that
+ * carries its changeset, and remove it once its release is published. None is pending.
  */
-const APPROVED_BUMPS: readonly ApprovedBump[] = [
-  { file: "prefixed-profile-code-and-registries.md", bump: "minor", from: "0.2.0", to: "0.3.0" },
-];
+const APPROVED_BUMPS: readonly ApprovedBump[] = [];
 
 type Bump = "patch" | "minor" | "major";
 
@@ -150,6 +127,22 @@ function unapprovedBumps(
     .map((entry) => `${entry.file}: ${String(entry.bump)}`);
 }
 
+/**
+ * Every approval that names a move from `base` and is not met by the pending set, because its
+ * changeset is gone or carries another bump. An approval from another base is not asked about: its
+ * release has shipped, or is not next.
+ */
+function unmetApprovals(
+  pending: readonly PendingChangeset[],
+  approved: readonly ApprovedBump[],
+  base: string,
+): string[] {
+  return approved
+    .filter((a) => a.from === base)
+    .filter((a) => !pending.some((entry) => entry.file === a.file && entry.bump === a.bump))
+    .map((a) => `${a.file}: ${a.bump}`);
+}
+
 /** Every pending changeset: `.changeset/*.md` other than the tool's own README. */
 function readPending(dir: string): PendingChangeset[] {
   return readdirSync(dir)
@@ -168,8 +161,7 @@ function resolveNextVersion(base: string, bumps: readonly Bump[]): string {
   if (bumps.length === 0) {
     throw new Error(
       `no pending changeset bumps ${PACKAGE_NAME}: an empty pending set publishes nothing, ` +
-        "so there is no release to certify. Audit the next set and move the published base, " +
-        "or retire this gate deliberately.",
+        "so there is no release to certify.",
     );
   }
   const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(base);
@@ -411,6 +403,32 @@ function auditRows(region: string): Map<string, string> {
   return rows;
 }
 
+/**
+ * What the audit table does not say about the pending set: a pending bump other than `patch` with
+ * no row, or a row stating a bump its pending changeset does not carry. A patch needs no row, since
+ * every changeset is a patch unless a bump is approved. A row whose changeset is no longer pending
+ * is the audit of a release that shipped.
+ */
+function auditGaps(
+  pending: readonly PendingChangeset[],
+  rows: ReadonlyMap<string, string>,
+): string[] {
+  return pending.flatMap(({ file, bump }) => {
+    const stated = rows.get(file);
+    if (stated === undefined) {
+      return bump === "patch" ? [] : [`${file}: ${String(bump)}, with no audit row`];
+    }
+    return stated === bump ? [] : [`${file}: ${String(bump)}, audited as ${stated}`];
+  });
+}
+
+/** The version of the newest generated release section of a changelog. */
+function newestChangelogVersion(changelog: string): string {
+  const version = /^## (\d+\.\d+\.\d+)[ \t]*\r?$/m.exec(changelog)?.[1];
+  if (version === undefined) throw new Error("the changelog has no version heading");
+  return version;
+}
+
 function manifestVersion(): string {
   const parsed: unknown = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
   if (typeof parsed !== "object" || parsed === null || !("version" in parsed)) {
@@ -421,69 +439,45 @@ function manifestVersion(): string {
   return version;
 }
 
-/**
- * Whether the tree is Changesets' version commit for the prepared release: the manifest already
- * reads the prepared version and the whole set is consumed. Both halves are required, so neither
- * a hand bump with the set still pending nor a set deleted without a bump reads as a release.
- */
-function isReleaseCommit(manifest: string, pending: readonly PendingChangeset[]): boolean {
-  return manifest === PREPARED_VERSION && pending.length === 0;
-}
-
 const RECORD = readFileSync(RECORD_PATH, "utf8");
 const PENDING = readPending(CHANGESET_DIR);
 const BUMPS = PENDING.map((entry) => entry.bump).filter((bump): bump is Bump => bump !== undefined);
-const RELEASE_COMMIT = isReleaseCommit(manifestVersion(), PENDING);
+const BASE = manifestVersion();
+/** The version the pending set resolves to, which is the base itself when nothing is pending. */
+const PREPARED = BUMPS.length === 0 ? BASE : resolveNextVersion(BASE, BUMPS);
 
-describe("recognizing the release commit", () => {
-  const PENDING_MINOR: readonly PendingChangeset[] = [{ file: "a-change.md", bump: "minor" }];
-
-  it("is the prepared version with nothing left pending", () => {
-    expect(isReleaseCommit(PREPARED_VERSION, [])).toBe(true);
+describe("the version the pending set is measured from", () => {
+  it("is the newest release the changelog records", () => {
+    expect(BASE).toBe(newestChangelogVersion(readFileSync(CHANGELOG_PATH, "utf8")));
   });
 
-  it("is not a bump made while the set is still pending", () => {
-    expect(isReleaseCommit(PREPARED_VERSION, PENDING_MINOR)).toBe(false);
+  it("reads the newest heading, not the first version named or a longer one", () => {
+    const changelog = "# Changelog\n\nAbout 9.9.9.\n\n## 0.0.10\n\n### Patch\n\n## 0.0.9\n";
+    expect(newestChangelogVersion(changelog)).toBe("0.0.10");
   });
 
-  it("is not a set removed without the bump", () => {
-    expect(isReleaseCommit(PUBLISHED_BASE, [])).toBe(false);
-  });
-
-  it("is not the published base with the set pending, which is the audited state", () => {
-    expect(isReleaseCommit(PUBLISHED_BASE, PENDING_MINOR)).toBe(false);
+  it("refuses a changelog with no version heading", () => {
+    expect(() => newestChangelogVersion("# Changelog\n\n## Unreleased\n")).toThrow(
+      /no version heading/,
+    );
   });
 });
 
-describe.skipIf(RELEASE_COMMIT)("the pending changeset set", () => {
-  it("is not empty, so there is a release to certify", () => {
-    // An empty pending set publishes nothing. Certifying one would be a green audit over a
-    // release that does not exist.
-    expect(BUMPS.length).toBeGreaterThan(0);
-  });
-
-  it("is measured against the version this audit was taken on", () => {
-    expect(manifestVersion()).toBe(PUBLISHED_BASE);
+describe("the pending changeset set", () => {
+  it("bumps this package in every changeset, so none is empty or for another package", () => {
+    expect(PENDING.filter((entry) => entry.bump === undefined).map((entry) => entry.file)).toEqual(
+      [],
+    );
   });
 
   it("carries patch bumps only, but for a bump approved by changeset and version", () => {
-    // A minor here would mean a public value moved that the record's audit does not account
-    // for, and a major would take the package out of the coordinated batch. The one exception is
-    // a bump approved before it was written, named in APPROVED_BUMPS with the versions it moves.
-    expect(unapprovedBumps(PENDING, APPROVED_BUMPS, PUBLISHED_BASE, PREPARED_VERSION)).toEqual([]);
+    // Every release is a patch unless a bump was approved before it was written, and then it is
+    // named in APPROVED_BUMPS with the versions it moves the package between.
+    expect(unapprovedBumps(PENDING, APPROVED_BUMPS, BASE, PREPARED)).toEqual([]);
   });
 
-  it("resolves the package to the prepared version off the published base", () => {
-    expect(resolveNextVersion(PUBLISHED_BASE, BUMPS)).toBe(PREPARED_VERSION);
-  });
-
-  it("classifies the audited changeset as the bump its approval names", () => {
-    // Section 1 of the record audits it: it renames a code, so it is a minor, and it passes only
-    // once that minor is approved.
-    const entry = PENDING.find((pending) => pending.file === AUDITED_CHANGESET);
-    expect(entry, `${AUDITED_CHANGESET} is not in the pending set`).toBeDefined();
-    const approval = APPROVED_BUMPS.find((a) => a.file === AUDITED_CHANGESET);
-    expect(entry?.bump).toBe(approval?.bump ?? "patch");
+  it("holds the changeset of every approval made for this base", () => {
+    expect(unmetApprovals(PENDING, APPROVED_BUMPS, BASE)).toEqual([]);
   });
 });
 
@@ -520,9 +514,28 @@ describe("refusing a bump nobody approved", () => {
 
   it("refuses the real pending set's minor once its approval is gone", () => {
     const minors = PENDING.filter((entry) => entry.bump === "minor");
-    expect(unapprovedBumps(minors, [], PUBLISHED_BASE, PREPARED_VERSION)).toHaveLength(
-      minors.length,
-    );
+    expect(unapprovedBumps(minors, [], BASE, PREPARED)).toHaveLength(minors.length);
+  });
+});
+
+describe("holding an approval to the pending set", () => {
+  const APPROVED: readonly ApprovedBump[] = [
+    { file: "approved.md", bump: "minor", from: "0.1.9", to: "0.2.0" },
+  ];
+
+  it("accepts the approved changeset with the approved bump", () => {
+    expect(unmetApprovals([{ file: "approved.md", bump: "minor" }], APPROVED, "0.1.9")).toEqual([]);
+  });
+
+  it("names an approved changeset that is gone, or that carries another bump", () => {
+    expect(unmetApprovals([], APPROVED, "0.1.9")).toEqual(["approved.md: minor"]);
+    expect(unmetApprovals([{ file: "approved.md", bump: "patch" }], APPROVED, "0.1.9")).toEqual([
+      "approved.md: minor",
+    ]);
+  });
+
+  it("asks nothing of an approval once its release has moved the base", () => {
+    expect(unmetApprovals([], APPROVED, "0.2.0")).toEqual([]);
   });
 });
 
@@ -561,17 +574,33 @@ describe("resolving a pending set", () => {
   });
 });
 
-describe.skipIf(RELEASE_COMMIT)("the audit in the release-readiness record", () => {
-  const rows = auditRows(readRegion(RECORD, "audit"));
+describe("the audit in the release-readiness record", () => {
+  const TABLE =
+    "| pending changeset | bump as written | applied bump |\n" +
+    "| --- | --- | --- |\n" +
+    "| `a-rename.md` | `minor` | `minor` |\n";
 
-  it("accounts for every pending changeset", () => {
-    expect([...rows.keys()].sort()).toEqual(PENDING.map((entry) => entry.file));
+  it("accounts for every pending bump other than a patch, with the bump it carries", () => {
+    expect(auditGaps(PENDING, auditRows(readRegion(RECORD, "audit")))).toEqual([]);
   });
 
-  it("states the bump each changeset actually carries", () => {
-    for (const entry of PENDING) {
-      expect(rows.get(entry.file), `audit row for ${entry.file}`).toBe(entry.bump);
-    }
+  it("asks for no row for a patch, and accepts an audited minor", () => {
+    const pending: PendingChangeset[] = [
+      { file: "a-fix.md", bump: "patch" },
+      { file: "a-rename.md", bump: "minor" },
+    ];
+    expect(auditGaps(pending, auditRows(TABLE))).toEqual([]);
+  });
+
+  it("names a minor nobody audited, and a row that states another bump", () => {
+    const pending: PendingChangeset[] = [
+      { file: "a-rename.md", bump: "patch" },
+      { file: "another.md", bump: "minor" },
+    ];
+    expect(auditGaps(pending, auditRows(TABLE))).toEqual([
+      "a-rename.md: patch, audited as minor",
+      "another.md: minor, with no audit row",
+    ]);
   });
 });
 
