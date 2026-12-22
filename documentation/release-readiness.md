@@ -5,16 +5,12 @@ changeset set on this branch: what each changeset actually does to the public su
 that honestly is; the whole public export surface as the subject of the stability claim the `0.1.x`
 line makes; every break a consumer would see; and what has to happen before anything publishes.
 
-It was first taken for `0.1.0`. It was taken again on 2026-11-07 for the first set pending after
-`0.1.0` published, on 2026-11-08 for the first sets pending after `0.1.1`, after `0.1.2`, after
-`0.1.3` and after `0.1.4`, and on 2026-11-10 for the first sets pending after `0.1.5`, after
-`0.1.6` and after `0.1.7`, on 2026-11-28 for the first set pending after `0.1.8`, and on 2026-11-30 for the first set pending
-after `0.2.0`, because
-`test/scripts/release-readiness.test.ts` fails on such a set until it is audited and the published
-base is moved. The `0.1.0` audit as it stood when that version shipped is this file at the `v0.1.0`
-tag, and the `0.1.1`, `0.1.2`, `0.1.3`, `0.1.4`, `0.1.5`, `0.1.6`, `0.1.7` and `0.1.8` audits are this file at the
-`v0.1.1`, `v0.1.2`, `v0.1.3`, `v0.1.4`, `v0.1.5`, `v0.1.6`, `v0.1.7` and `v0.1.8` tags. What it found that still matters to a consumer, the breaks `0.1.0` shipped, is
-kept in section 4.
+It was first taken for `0.1.0`, and again for the sets that followed, through `0.3.0`. An audit as it
+stood when its version shipped is this file at that version's tag. What the `0.1.0` audit found that
+still matters to a consumer, the breaks it shipped, is kept in section 4.
+
+A patch needs no audit here. `test/scripts/release-readiness.test.ts` refuses a pending `minor` or
+`major` that nobody approved, or that section 1 does not account for.
 
 It is bookkeeping, not consumer documentation. It is deliberately not `README.md` and not
 `docs-content/`: neither ships this file, and the internal identifiers below belong on the inside.
@@ -32,40 +28,21 @@ wrong.
 
 ## 1. The pending changeset audit
 
-The published version is the `version` field of `package.json`, `0.2.0`. The pending set below is
-every file matching `.changeset/*.md` other than `README.md` (`config.json` is the tool's
-configuration and carries no bump). The `0.2.0` audit, of `strict-emit-codes-and-dates.md`, is this
-file at the `v0.2.0` tag.
+The published version is the `version` field of `package.json`. The pending set is every file
+matching `.changeset/*.md` other than `README.md` (`config.json` is the tool's configuration and
+carries no bump). Every changeset is a `patch` unless the maintainers approve another bump, so the
+table holds the pending bumps that are not patches. Each has its row here and its approval, with the
+versions it moves between, in `APPROVED_BUMPS` in `test/scripts/release-readiness.test.ts`.
 
-One changeset is pending, and it arrived carrying `minor`. It is applied as written: it renames a
-code and four exported registry names, its own text names every change a caller must act on, and a
-minor is released only once it is approved.
+None is pending. The `0.3.0` audit, of `prefixed-profile-code-and-registries.md`, is this file at the
+`v0.3.0` tag.
 
 <!-- audit:begin -->
 
-| pending changeset                         | bump as written | applied bump |
-| ----------------------------------------- | --------------- | ------------ |
-| `prefixed-profile-code-and-registries.md` | `minor`         | `minor`      |
+| pending changeset | bump as written | applied bump |
+| ----------------- | --------------- | ------------ |
 
 <!-- audit:end -->
-
-Highest bump in the set: `minor`. Applied to the published `0.2.0`, Changesets resolves
-`@cosyte/astm` to **`0.3.0`**. The minor is not approved yet, so
-`test/scripts/release-readiness.test.ts` names no approved bump and refuses this one until its
-approval is added there with the move from `0.2.0` to `0.3.0`.
-
-### `prefixed-profile-code-and-registries.md`: `minor`
-
-Its own text lists five changes in a migration table. Checked against the tree:
-
-- Renamed with no alias: the code `PROFILE_QUIRK_APPLIED`, now `ASTM_PROFILE_QUIRK_APPLIED`, under
-  the key of the same name in `ASTM_WARNING_CODES`.
-- Renamed, with the earlier name kept as a deprecated alias of the same object: `AMBIGUOUS_CODES`,
-  `FRAME_WARNING_CODES`, `LTP_WARNING_CODES` and `LIVD_WARNING_CODES`, now `ASTM_AMBIGUOUS_CODES`,
-  `ASTM_FRAME_WARNING_CODES`, `ASTM_LTP_WARNING_CODES` and `ASTM_LIVD_WARNING_CODES`.
-
-A renamed code is a break, so `patch` would understate it; it is not `major`, for the reason section
-2 gives.
 
 ## 2. Why no changeset in this set is classified `major`
 
@@ -76,8 +53,8 @@ made here and a different release from the one being prepared: it would take thi
 coordinated batch and assert a `1.0.0` stability guarantee nobody has decided to make. On the
 pre-1.0 ladder every release is a patch: a break or a narrowing change ships as a patch whose
 changeset states the change and what a caller must do. The breaks `0.1.0` shipped (section 4) went
-out as `minor` before that rule was settled. This set is the batched breaking release, written
-`minor`, to be approved or refused before it is released.
+out as `minor` before that rule was settled, and the approved minors `0.2.0` and `0.3.0` were
+batched breaking releases.
 
 If a future pending changeset's honest class ever is `major`, the rule is the opposite of a
 convenience: leave its bump unapplied, record it in section 4 as a break candidate escalated to the
@@ -93,8 +70,8 @@ reach.
 
 Until the `0.2.0` minor, `src/index.ts` changed since the `v0.1.0` tag only in the value of
 `VERSION`, which each release writes, and in that constant's doc comment. The `0.2.0` minor added,
-renamed and removed exports, and the pending `minor` adds the four registry names section 1 lists,
-so the enumeration below is this branch's, and the test grades it against this branch's entry point.
+renamed and removed exports, and the `0.3.0` minor added four registry names, so the enumeration
+below is this branch's, and the test grades it against this branch's entry point.
 
 Counts: **124 values, 106 types, 230 identifiers**. The enumeration below is compared against the
 entry point by `test/scripts/release-readiness.test.ts`, which names every added and every removed
@@ -749,8 +726,7 @@ rule is that saying nothing never reads as saying none.
 
 <!-- unresolved:begin -->
 
-None. The one pending changeset classifies from its own text, and the change it documents was
-checked against the `v0.2.0` tag and against `src/index.ts` and the modules behind it.
+None.
 
 <!-- unresolved:end -->
 
