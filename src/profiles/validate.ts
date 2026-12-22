@@ -64,6 +64,21 @@ function levenshtein(a: string, b: string): number {
 }
 
 /**
+ * How a refusal shows a value it was given: as JSON, or as its type alone when it has no JSON form.
+ * `JSON.stringify` throws on a BigInt, on an object that contains itself, and on one whose own
+ * conversion throws, and that error would replace the refusal being written.
+ *
+ * @internal
+ */
+function shown(value: unknown): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return `[unprintable ${typeof value}]`;
+  }
+}
+
+/**
  * Validate the profile NAME (fail-fast). Throws on null/undefined opts, a
  * non-string name, or an empty/whitespace-only name.
  *
@@ -78,13 +93,13 @@ export function validateProfileName(opts: DefineAstmProfileOptions): void {
   if (typeof opts.name !== "string") {
     throw new AstmProfileDefinitionError(
       "defineAstmProfile: 'name' is required and must be a non-empty string. " +
-        `Received: ${JSON.stringify((opts as { name?: unknown }).name)}.`,
+        `Received: ${shown((opts as { name?: unknown }).name)}.`,
     );
   }
   if (opts.name.trim().length === 0) {
     throw new AstmProfileDefinitionError(
       "defineAstmProfile: 'name' is required and must be a non-empty string. " +
-        `Received: ${JSON.stringify(opts.name)}.`,
+        `Received: ${shown(opts.name)}.`,
       opts.name,
     );
   }
@@ -125,7 +140,7 @@ export function validateTransport(opts: DefineAstmProfileOptions): void {
   if (opts.transport === undefined) return;
   if (typeof opts.transport !== "string" || !KNOWN_TRANSPORTS.includes(opts.transport)) {
     throw new AstmProfileDefinitionError(
-      `Profile '${opts.name}' has an invalid 'transport' ${JSON.stringify(opts.transport)}. ` +
+      `Profile '${opts.name}' has an invalid 'transport' ${shown(opts.transport)}. ` +
         `It must be one of: ${KNOWN_TRANSPORTS.join(", ")}.`,
       opts.name,
     );
@@ -148,7 +163,7 @@ export function validateTolerations(
   for (const t of tolerate) {
     if (typeof t.code !== "string" || !ALL_ASTM_WARNING_CODES.has(t.code)) {
       throw new AstmProfileDefinitionError(
-        `Profile '${profileName}' tolerate entry has unknown warning code ${JSON.stringify(t.code)}. ` +
+        `Profile '${profileName}' tolerate entry has unknown warning code ${shown(t.code)}. ` +
           `Only real codes from the record / frame / LTP registries may be named.`,
         profileName,
       );
