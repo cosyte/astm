@@ -69,11 +69,14 @@ const NAME_HIT = `segment=P-6 (${NAME_REASON})`;
 const MAIDEN_HIT = `segment=P-7 (${NAME_REASON})`;
 const DOB_HIT =
   "segment=P-8 (date of birth not declared synthetic in the allow-list, detector astm-patient)";
-const SSN_HIT = "segment=(ssn) (dashed SSN pattern)";
+/** A finding of the shared floor, which also names the line the text is on. */
+const ssnHitOn = (line: number): string =>
+  `segment=(ssn) line ${String(line)} (dashed SSN pattern)`;
 const SSN_GUARD_HIT =
   "segment=(ssn) (Social Security number not declared synthetic in the allow-list, " +
   "detector astm-patient)";
-const EMAIL_HIT = "segment=(email) (email with non-test domain)";
+const emailHitOn = (line: number): string =>
+  `segment=(email) line ${String(line)} (email with non-test domain)`;
 
 const HEADER = "H|\\^&";
 const RECORD_TEXT = `P|1||LAB-0001||${UNDECLARED_SURNAME}^${UNDECLARED_GIVEN}||${UNDECLARED_DOB}|F`;
@@ -419,7 +422,7 @@ describe("the command: exit codes and the floor", () => {
   it("exits 1 on a dashed SSN, naming the floor and the detector", () => {
     const r = scanFile("ssn.txt", `ref ${SSN} on file\n`);
     expect(r.code, r.stderr).toBe(1);
-    expect(r.stderr).toContain(SSN_HIT);
+    expect(r.stderr).toContain(ssnHitOn(1));
     expect(r.stderr).toContain(SSN_GUARD_HIT);
   });
 
@@ -433,7 +436,7 @@ describe("the command: exit codes and the floor", () => {
   it("exits 1 on an email at a domain the allow-list does not declare", () => {
     const r = scanFile("email.txt", `contact ${NON_TEST_EMAIL}\n`);
     expect(r.code, r.stderr).toBe(1);
-    expect(r.stderr).toContain(EMAIL_HIT);
+    expect(r.stderr).toContain(emailHitOn(1));
   });
 
   it("exits 0 on a clean file and on an email at a declared test domain", () => {
@@ -474,7 +477,7 @@ describe("the command: a finding names the place and the rule, never the matched
       const r = runIn(root, args);
       expect(r.code, `${label}: ${r.stderr}`).toBe(1);
       expect(r.stderr, label).toContain("[phi-scan] HIT: test/fixtures/violator.astm");
-      for (const line of [NAME_HIT, MAIDEN_HIT, DOB_HIT, SSN_HIT, EMAIL_HIT]) {
+      for (const line of [NAME_HIT, MAIDEN_HIT, DOB_HIT, ssnHitOn(3), emailHitOn(4)]) {
         expect(r.stderr, label).toContain(line);
       }
       const output = r.stdout + r.stderr;

@@ -9823,7 +9823,7 @@ The record's wire text, terminator excluded.
 
 ##### Throws
 
-when a component contains an unencodable `CR`/`LF`
+`AstmSerializeError` when a component contains an unencodable `CR`/`LF`
   (`ASTM_EMIT_UNENCODABLE_VALUE`), when `d` fails one of the three conditions
   readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when this record's type
   letter would not be the first character of its own emitted line
@@ -9933,7 +9933,7 @@ The serialized record stream (`CR` after every record).
 
 ##### Throws
 
-when a component contains an unencodable `CR`/`LF`
+`AstmSerializeError` when a component contains an unencodable `CR`/`LF`
   (`ASTM_EMIT_UNENCODABLE_VALUE`), when a set to write in fails one of the three conditions
   readback requires (`ASTM_EMIT_INVALID_DELIMITERS`), or when a record's type letter would not
   be the first character of its own emitted line (`ASTM_EMIT_TYPE_LETTER_COLLISION`). The last of

@@ -168,7 +168,7 @@ describe("phi gate enumeration: the all-mode sweep opens the shipped docs bundle
       // A finding names its file and its rule and never the text it matched, so a hit belongs to
       // the page whose `HIT:` line it sits under.
       expect(shipped.stderr, `finding not reported for: ${page}`).toContain(
-        `[phi-scan] HIT: docs-content/${page}\n  segment=(ssn) (dashed SSN pattern)\n`,
+        `[phi-scan] HIT: docs-content/${page}\n  segment=(ssn) line 3 (dashed SSN pattern)\n`,
       );
     }
     expect(shipped.stderr).toMatch(/dashed SSN/);
@@ -188,7 +188,7 @@ describe("phi gate enumeration: the all-mode sweep opens the shipped docs bundle
     const r = run(join(root, "scripts", "phi-scan.ts"), root);
     expect(r.code, `stdout: ${r.stdout}`).toBe(1);
     expect(r.stderr).toContain("docs-content/intro.md");
-    expect(r.stderr).toContain("segment=(email) (email with non-test domain)");
+    expect(r.stderr).toContain("segment=(email) line 3 (email with non-test domain)");
     expect(r.stderr).toMatch(/non-test domain/);
   }, 120_000);
 
