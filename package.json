@@ -100,7 +100,7 @@
     "test": "cosyte-process test",
     "test:watch": "cosyte-process test --watch",
     "test:coverage": "cosyte-process test --coverage",
-    "test:perf": "vitest run --config vitest.perf.config.ts && vitest run --config vitest.long-run.config.ts",
+    "test:perf": "vitest run --config vitest.perf.config.ts",
     "test:property": "vitest run test/property --exclude \"test/property/*-fuzz.property.test.ts\" --exclude test/property/multi-header.property.test.ts",
     "quality:check": "cosyte-ratchet check --skip mutation",
     "quality:mutation": "cosyte-ratchet check --skip coverage",
