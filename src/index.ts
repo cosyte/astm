@@ -63,7 +63,7 @@
  * console.log(VERSION);
  * ```
  */
-export const VERSION: string = "0.3.0";
+export const VERSION: string = "0.3.1";
 
 export { parseAstmRecords, attachComments } from "./records/parse.js";
 export {
