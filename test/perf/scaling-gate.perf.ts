@@ -58,16 +58,24 @@ const BUILD_SESSIONS = 24;
 const BUILD_RESULTS = 400;
 /** The chunk the regressed copy appends at a time. */
 const CHUNK = 8;
+/**
+ * The chunk for the build, whose written text is about four times as long, so that copying it 8
+ * bytes at a time costs 124 times the build. A larger chunk divides the quadratic work and leaves
+ * its shape alone. At 160 the regressed base phase is about 100 ms on a hosted runner, as the other
+ * gates' are: long enough to read steadily, and about 6 times the clean build, so the signal stays
+ * near the 16 of a pure quadratic.
+ */
+const BUILD_CHUNK = 160;
 
 /**
- * The bytes assembled the wrong way: each time a chunk arrives, everything received so far is
+ * The bytes assembled the wrong way: each time `chunk` bytes arrive, everything received so far is
  * copied again from the start, one byte at a time, as a buffer that re-flushes its whole contents
  * on every append does. The result is the same bytes; the cost grows with the square of their
  * length. One output is allocated, so the extra cost is copying alone and not the collector.
  */
-function assembleQuadratically(bytes: Uint8Array): Buffer {
+function assembleQuadratically(bytes: Uint8Array, chunk: number): Buffer {
   const out = Buffer.alloc(bytes.length);
-  for (let end = CHUNK; end < bytes.length + CHUNK; end += CHUNK) {
+  for (let end = chunk; end < bytes.length + chunk; end += chunk) {
     const stop = Math.min(end, bytes.length);
     for (let k = 0; k < stop; k++) out[k] = bytes[k] ?? 0;
   }
@@ -75,8 +83,8 @@ function assembleQuadratically(bytes: Uint8Array): Buffer {
 }
 
 /** Record text, assembled the wrong way. */
-function quadraticText(wire: string): string {
-  return assembleQuadratically(Buffer.from(wire, "latin1")).toString("latin1");
+function quadraticText(wire: string, chunk: number): string {
+  return assembleQuadratically(Buffer.from(wire, "latin1"), chunk).toString("latin1");
 }
 
 /** The parts of a message a reader compares: its write, and its warnings in order. */
@@ -156,7 +164,7 @@ describe("the scaling gate: parseAstmRecords", () => {
 
   it("has fixtures large enough for that gate to fail", () => {
     const report = assertScalingGateFires(parseOptions(), {
-      regressedParse: (wire) => astm.parseAstmRecords(quadraticText(wire)),
+      regressedParse: (wire) => astm.parseAstmRecords(quadraticText(wire, CHUNK)),
       equals: sameMessage,
     });
     expect(report.margin).toBeGreaterThan(1);
@@ -170,7 +178,7 @@ describe("the scaling gate: strict parse, then messages", () => {
 
   it("has fixtures large enough for that gate to fail", () => {
     const report = assertScalingGateFires(validateOptions(), {
-      regressedParse: (wire) => validate(astm, quadraticText(wire)),
+      regressedParse: (wire) => validate(astm, quadraticText(wire, CHUNK)),
     });
     expect(report.margin).toBeGreaterThan(1);
   });
@@ -183,7 +191,7 @@ describe("the scaling gate: buildAstmMessage", () => {
 
   it("has fixtures large enough for that gate to fail", () => {
     const report = assertScalingGateFires(buildOptions(), {
-      regressedParse: (input) => quadraticText(astm.buildAstmMessage(input)),
+      regressedParse: (input) => quadraticText(astm.buildAstmMessage(input), BUILD_CHUNK),
     });
     expect(report.margin).toBeGreaterThan(1);
   });
@@ -196,7 +204,7 @@ describe("the scaling gate: parseFramedAstm", () => {
 
   it("has fixtures large enough for that gate to fail", () => {
     const report = assertScalingGateFires(framedOptions(), {
-      regressedParse: (wire) => astm.parseFramedAstm(assembleQuadratically(wire)).message,
+      regressedParse: (wire) => astm.parseFramedAstm(assembleQuadratically(wire, CHUNK)).message,
       equals: sameMessage,
     });
     expect(report.margin).toBeGreaterThan(1);

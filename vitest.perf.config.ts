@@ -6,11 +6,14 @@ import { defineConfig } from "vitest/config";
  * measured function, at a cost that does not cancel cleanly in a ratio, so `@cosyte/test-utils/perf`
  * asks for a run of its own.
  *
- * One file at a time in one fork, so no other test shares the machine with a timed phase.
+ * One file at a time in one fork, so no other test shares the machine with a timed phase. The long
+ * run reads the heap and no clock, so `pnpm test:perf` runs it after this, from
+ * `vitest.long-run.config.ts`, its files side by side.
  */
 export default defineConfig({
   test: {
     include: ["test/perf/**/*.perf.ts"],
+    exclude: ["test/perf/long-run/**"],
     pool: "forks",
     fileParallelism: false,
     // A phase is well under a second, but the warmup may take up to its 5 s bound per axis, and

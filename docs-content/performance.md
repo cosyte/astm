@@ -41,6 +41,10 @@ without asserting a throughput figure that would depend on the machine.
 They fail when the record parse, the strict validation, the record build or the framed parse grows
 faster than its input. They run apart from `pnpm test` and never under coverage.
 
+The same command then runs the long run in `test/perf/long-run/`: 20,000 calls each of the framed
+parse, the strict validation and the framed write on a 66 KiB payload, which fail when the settled
+heap grows with the calls.
+
 ## The guards in the test suite
 
 | Guard                | Fails when                                                                                                                            | Where                                                          |
